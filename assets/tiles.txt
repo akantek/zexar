@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+
+-- brick
+00000000
+11111001
+11111001
+00000000
+00000000
+10011111
+10011111
+00000000
+

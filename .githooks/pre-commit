@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+# Skip if nothing is staged (avoids accidental version-only commits)
+if git diff --cached --quiet; then
+  exit 0
+fi
+
+VERSION_FILE="VERSION"
+
+if [ -f "$VERSION_FILE" ]; then
+  current=$(tr -d '[:space:]' < "$VERSION_FILE")
+else
+  current=0
+fi
+
+next=$((current + 1))
+printf '%s\n' "$next" > "$VERSION_FILE"
+git add "$VERSION_FILE"
