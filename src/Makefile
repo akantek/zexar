@@ -9,7 +9,7 @@ $(OUT_DIR):
 	mkdir -p $(OUT_DIR)
 
 $(OUT_DIR)/zexar.rom: rom.asm | $(OUT_DIR)
-	pasmo ${INCLUDES} rom.asm $(OUT_DIR)/bloke.rom
+	pasmo ${INCLUDES} rom.asm $(OUT_DIR)/zexar.rom
 
 .PHONY: clean
 clean:

@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexari)
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 include "header.asm"
 
@@ -12,4 +12,8 @@ header:
   dw 0, 0, 0
 
 include "main.asm"
+include "intro.asm"
+include "assets.asm"
+include "tilesheet.asm"
+include "vdp.asm"
   ds $c000 - $, 0
