@@ -16,6 +16,7 @@ WRTVRM:  equ $004D  ; MSX BIOS: Write single byte in A to VRAM address HL
 
 ; --- MSX System Variables ---
 CLIKSW:  equ $F3DB  ; Key Click Switch (0=Off, 1=On)
+RG1SAV:  equ $F3E0  ; Mirror of VDP Register 1 (Display/IRQ/Sprite Size)
 FORCLR:  equ $F3E9  ; Foreground Color Storage
 BAKCLR:  equ $F3EA  ; Background Color Storage
 BDRCLR:  equ $F3EB  ; Border Color Storage
@@ -27,6 +28,20 @@ VDP_DATA_PORT:          equ $98  ; VRAM Data Read/Write
 VDP_CONTROL_PORT:       equ $99  ; Register Write / Status Read
 VDP_PALETTE_PORT:       equ $9A  ; Palette Register Write
 VDP_INDIRECT_PORT:      equ $9B  ; VDP Command Engine / Indirect Register Write
+
+; --- SCREEN 2 VRAM Layout ---
+VRAM_PGT_BANK0: equ $0000  ; Pattern Generator Table - Bank 0 (Rows  0-7)
+VRAM_PGT_BANK1: equ $0800  ; Pattern Generator Table - Bank 1 (Rows  8-15)
+VRAM_PGT_BANK2: equ $1000  ; Pattern Generator Table - Bank 2 (Rows 16-23)
+VRAM_PNT:       equ $1800  ; Pattern Name Table (32x24 Tile Map, 768 bytes)
+VRAM_SAT:       equ $1B00  ; Sprite Attribute Table (32 sprites x 4 bytes)
+VRAM_CT_BANK0:  equ $2000  ; Color Table - Bank 0 (Rows  0-7)
+VRAM_CT_BANK1:  equ $2800  ; Color Table - Bank 1 (Rows  8-15)
+VRAM_CT_BANK2:  equ $3000  ; Color Table - Bank 2 (Rows 16-23)
+VRAM_SPT:       equ $3800  ; Sprite Pattern Generator Table
+
+SCREEN_COLS:    equ 32     ; Tiles per horizontal row
+SCREEN_ROWS:    equ 24     ; Tile rows on screen
 
 ; --- MSX Colors ---
 TRANSPARENT:  equ 0

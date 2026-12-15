@@ -46,42 +46,50 @@ draw_tile_row:
 
 
 ; ==============================================================================
-; write_vram_large (MSX1 VERSION)
-; Transfers a block of data from RAM to VRAM using a 16-bit counter.
-;
-; INPUTS:
-;   HL = Source Address (RAM)
-;   DE = Destination Address (VRAM)
-;   BC = Length (Bytes)
+; Routine:      write_vram_large (MSX1 VERSION)
+; Description:  Transfers a block of data from ROM or RAM to VRAM using a
+;               16-bit byte counter. Safe to call during active display or
+;               while the screen is disabled (50 Z80 T-states / 57 MSX1 T-states
+;               per byte).
 ;
 ; [!] CRITICAL WARNING:
-;   You MUST execute DI (Disable Interrupts) before calling this function.
-;   If an interrupt fires during the VDP address setup, the VDP latch 
-;   will be corrupted, writing data to the wrong address.
+;   Interrupts MUST be disabled (execute 'di') before calling this routine.
+;   (Note: MSX BIOS calls such as CHGMOD/CHGCLR/DISSCR re-enable interrupts.)
+;   If an interrupt fires during the VDP address setup, the VDP latch
+;   will be corrupted, writing data to the wrong VRAM address.
+;
+; Inputs:
+;   HL = Source Address (ROM or RAM)
+;   DE = Destination Address (VRAM, $0000-$3FFF)
+;   BC = Length in bytes
+;
+; Destroys:
+;   A, BC, HL (DE is preserved)
 ; ==============================================================================
 write_vram_large:
-  ; --- 1. Set VRAM Address ---
-  ld  a, e
-  out (VDP_CONTROL_PORT), a  ; Send Low Byte (A0-A7)
+  ; --- 1. Validate Transfer Length ---
+  ld  a, b                         ; Load high byte of length into A
+  or  c                            ; Combine with low byte to test if BC == 0
+  ret z                            ; Return immediately without touching VDP if 0
 
-  ld  a, d
-  and $3f                    ; Safety: Mask to valid 14-bit address range
-  or  $40                    ; Set Bit 6: Enable "Write" Mode
-  out (VDP_CONTROL_PORT), a  ; Send High Byte (A8-A13) + Latch Address
+  ; --- 2. Set VRAM Write Address ---
+  ld  a, e                         ; Load low byte of VRAM address (A0-A7)
+  out (VDP_CONTROL_PORT), a        ; Send low address byte to VDP control port
 
-  ; --- 2. Transfer Data ---
-  ld  a, b
-  or  c
-  ret z                      ; Return immediately if BC (Size) is 0
+  ld  a, d                         ; Load high byte of VRAM address (A8-A13)
+  and $3F                          ; Mask bits 6-7 to keep valid 14-bit VRAM range
+  or  $40                          ; Set bit 6 to enable VDP VRAM write mode
+  out (VDP_CONTROL_PORT), a        ; Send high byte and latch VRAM write address
 
+  ; --- 3. Transfer Data to VRAM ---
 .write_vram_large_loop:
-  ld  a, (hl)                ; Read byte from RAM (7 T-states)
-  out (VDP_DATA_PORT), a     ; Write byte to VDP (11 T-states)
-  inc hl                     ; Next RAM address (6 T-states)
-  dec bc                     ; Decrement 16-bit counter (6 T-states)
-  ld  a, b                   ; (4 T-states)
-  or  c                      ; Check if BC == 0 (4 T-states)
-  jr  nz, .write_vram_large_loop ; (12 T-states) -> Total: 50 T-states
-  
-  ret
+  ld  a, (hl)                      ; Read next byte from source (7 T-states)
+  out (VDP_DATA_PORT), a           ; Write byte to VDP data port (11 T-states)
+  inc hl                           ; Advance source pointer (6 T-states)
+  dec bc                           ; Decrement 16-bit byte counter (6 T-states)
+  ld  a, b                         ; Load counter high byte into A (4 T-states)
+  or  c                            ; Check if remaining count BC == 0 (4 T-states)
+  jr  nz, .write_vram_large_loop   ; Repeat until BC reaches 0 (12 T-states)
+
+  ret                              ; Return to caller (DE preserved)
 

@@ -2,32 +2,51 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 main:
-  ld sp, $f380  ; Move stack to top-of-RAM
-  di
-  call boot
-  jp intro
+  ld sp, $F380                    ; Move stack pointer to top of user RAM
+  di                              ; Disable interrupts during startup
+  call boot                       ; Initialize hardware, SCREEN 2, and static VRAM assets
+  jp intro                        ; Jump to intro state (no return address pushed)
 
 
+; ==============================================================================
+; Routine:      boot
+; Description:  Initializes MSX1 video mode (SCREEN 2, 16x16 sprites), colors,
+;               disables key click, and uploads static tile assets while the
+;               display is blanked and interrupts are disabled.
+;
+; Destroys:
+;   A, BC, DE, HL
+; ==============================================================================
 boot:
-  ; COLOR 15,1,1
-  ld a, WHITE
-  ld (FORCLR), a  ; Store in Foreground system variable ($F3E9)
-  ld a, BLACK
-  ld (BAKCLR), a  ; Store in Background system variable ($F3EA)
-  ld (BDRCLR), a  ; Store in Border system variable ($F3EB)
-  call CHGCLR     ; BIOS Call ($0062): Update VDP registers with new colors
+  ; --- 1. Disable Keyboard Click (CLICK OFF) ---
+  xor a                           ; A = 0
+  ld (CLIKSW), a                  ; Set key click switch ($F3DB) to 0 (Off)
 
-  ; CLICK OFF
-  xor a
-  ld (CLIKSW), a  ; Set Click Switch ($F3DB) to 0
+  ; --- 2. Configure Default Colors (COLOR 15, 1, 1) ---
+  ld a, WHITE                     ; Load foreground color (15)
+  ld (FORCLR), a                  ; Store in BIOS foreground variable ($F3E9)
+  ld a, BLACK                     ; Load background/border color (1)
+  ld (BAKCLR), a                  ; Store in BIOS background variable ($F3EA)
+  ld (BDRCLR), a                  ; Store in BIOS border variable ($F3EB)
 
-  ; SCREEN 2
-  ld a, 2
-  call CHGMOD
+  ; --- 3. Initialize SCREEN 2 (Graphics II) ---
+  ld a, 2                         ; Select SCREEN 2 mode
+  call CHGMOD                     ; BIOS ($005F): Init SCREEN 2 & apply colors (enables EI)
 
-  ; Load all static assets
-  call load_tile_patterns
+  ; --- 4. Enable 16x16 Sprites & Blank Display for Safe Fast VRAM Upload ---
+  ld a, (RG1SAV)                  ; Read VDP Register 1 mirror ($F3E0)
+  or $02                          ; Set Bit 1 (SI = 1) for 16x16 hardware sprites
+  ld (RG1SAV), a                  ; Update VDP Register 1 mirror
+  call DISSCR                     ; BIOS ($0041): Blank display & write RG1SAV to VDP R#1
 
-  ret
+  ; --- 5. Load Static Assets into VRAM ---
+  di                              ; Re-disable interrupts (CHGMOD/DISSCR re-enabled EI)
+  call load_tile_patterns         ; Copy tile patterns into all 3 SCREEN 2 VRAM banks
+
+  ; --- 6. Re-enable Display ---
+  call ENASCR                     ; BIOS ($0044): Turn screen display back on (enables EI)
+  di                              ; Return with interrupts disabled until VBlank is ready
+
+  ret                             ; Return to main
 
 
