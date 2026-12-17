@@ -1,11 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+import re
 import sys
+
+
+def tile_constant_name(tile_name):
+    """Convert a tile name (e.g. 'brick', 'floor-left') into a TILE_* constant."""
+    return "TILE_" + re.sub(r"[^A-Za-z0-9]", "_", tile_name).upper()
+
+
+def read_tile_names(input_path):
+    """Return tile names in file order, as declared by '-- name' lines."""
+    names = []
+    with open(input_path, "r") as f_in:
+        for line in f_in:
+            line = line.split(";", 1)[0].strip()
+            if line.startswith("--"):
+                names.append(line.replace("--", "").strip())
+    return names
 
 
 def convert_asset_data(input_path, output_path, asset_name):
     try:
+        tile_names = read_tile_names(input_path)
+
         with open(input_path, "r") as f_in, open(output_path, "w") as f_out:
 
             # --- Write the auto-generated warning header to the output file ---
@@ -16,6 +35,11 @@ def convert_asset_data(input_path, output_path, asset_name):
             )
             f_out.write("; Any manual modifications will be overwritten.\n")
             f_out.write("; " + "=" * 65 + "\n\n")
+
+            # --- Tile ID constants (index of each tile in the pattern table) ---
+            for tile_id, tile_name in enumerate(tile_names):
+                f_out.write(f"{tile_constant_name(tile_name)}: equ {tile_id}\n")
+            f_out.write("\n")
 
             f_out.write(f"{asset_name}_start:\n")
 

@@ -63,8 +63,19 @@ draw_tile_row:
 ;   DE = Destination Address (VRAM, $0000-$3FFF)
 ;   BC = Length in bytes
 ;
+; Notes:
+;   - VRAM is 16 KB: DE bits 14-15 are ignored, so DE >= $4000 wraps
+;     ($4000 -> $0000, $6000 -> $2000).
+;   - The VDP address auto-increments and wraps from $3FFF to $0000, so
+;     DE + BC must not exceed $4000 or the overflow silently overwrites
+;     the start of VRAM (SCREEN 2 Pattern Generator Table).
+;
+; Outputs:
+;   HL = Source + Length (points to the byte after the copied block, so
+;        consecutive blocks can be sent without reloading HL)
+;
 ; Destroys:
-;   A, BC, HL (DE is preserved)
+;   A, BC (DE is preserved)
 ; ==============================================================================
 write_vram_large:
   ; --- 1. Validate Transfer Length ---
@@ -77,7 +88,7 @@ write_vram_large:
   out (VDP_CONTROL_PORT), a        ; Send low address byte to VDP control port
 
   ld  a, d                         ; Load high byte of VRAM address (A8-A13)
-  and $3F                          ; Mask bits 6-7 to keep valid 14-bit VRAM range
+  and $3F                          ; Ignore bits 14-15 (VRAM is 16 KB; DE >= $4000 wraps)
   or  $40                          ; Set bit 6 to enable VDP VRAM write mode
   out (VDP_CONTROL_PORT), a        ; Send high byte and latch VRAM write address
 
@@ -91,5 +102,5 @@ write_vram_large:
   or  c                            ; Check if remaining count BC == 0 (4 T-states)
   jr  nz, .write_vram_large_loop   ; Repeat until BC reaches 0 (12 T-states)
 
-  ret                              ; Return to caller (DE preserved)
+  ret                              ; Return (HL = source + length, DE preserved)
 

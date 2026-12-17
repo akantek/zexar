@@ -1,9 +1,9 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
-TILE_BRICK:  equ (_brick_pattern - tile_patterns_start) / 8 ; Brick Tile ID ($00)
 TILE_EMPTY:  equ $FF                                        ; Unused blank Tile ID
 BRICK_COLOR: equ (RED << 4) | WHITE                         ; FG (1s) = RED, BG (0s) = WHITE
+BERZERK_COLOR: equ (YELLOW << 4) | BLACK
 
 ; ==============================================================================
 ; Routine:      intro
@@ -42,6 +42,19 @@ intro:
   ld hl, VRAM_PNT + (1 * SCREEN_COLS)     ; Row 1, Column 0 in Name Table ($1820)
   ld b, SCREEN_COLS                       ; Full row = 32 columns
   call draw_tile_row                      ; Fill VRAM $1820-$183F with brick tile ID
+
+
+      ld a, BERZERK_COLOR                       ; FG (1s) = YELLOW, BG (0s) = BLACK
+      ld hl, VRAM_CT_BANK1 + (TILE_BERZERK * 8) ; Bank 1 Color Table for berzerk ($2808)
+      ld b, 8                                   ; 8 pixel rows in the 8x8 tile
+      call draw_tile_row                        ; Fill VRAM $2808-$280F
+
+
+      ld a, TILE_BERZERK                        ; Berzerk tile ID (1)
+      ld hl, VRAM_PNT + (10 * SCREEN_COLS) + 12 ; Row 10, Column 12 ($194C)
+      ld b, 1                                   ; Draw 1 tile
+      call draw_tile_row                        ; Write tile ID to VRAM $194C
+
 
   ; --- 5. Re-enable Display & Hold Intro Screen ---
   call ENASCR                             ; BIOS ($0044): Turn screen display back on

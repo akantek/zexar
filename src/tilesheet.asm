@@ -4,6 +4,9 @@
 ; Any manual modifications will be overwritten.
 ; =================================================================
 
+TILE_BRICK: equ 0
+TILE_BERZERK: equ 1
+
 tile_patterns_start:
 _brick_pattern:
   defb %00000000    ; Row 0
@@ -14,4 +17,13 @@ _brick_pattern:
   defb %10011111    ; Row 5
   defb %10011111    ; Row 6
   defb %00000000    ; Row 7
+_berzerk_pattern:
+  defb %00000000    ; Row 0
+  defb %00011000    ; Row 1
+  defb %01100110    ; Row 2
+  defb %01011010    ; Row 3
+  defb %01011010    ; Row 4
+  defb %00111100    ; Row 5
+  defb %00100100    ; Row 6
+  defb %01100110    ; Row 7
 tile_patterns_end:
