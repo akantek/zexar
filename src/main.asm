@@ -43,10 +43,11 @@ boot:
   di                              ; Re-disable interrupts (CHGMOD/DISSCR re-enabled EI)
   call load_tile_patterns         ; Copy tile patterns into all 3 SCREEN 2 VRAM banks
 
-  ; --- 6. Re-enable Display ---
-  call ENASCR                     ; BIOS ($0044): Turn screen display back on (enables EI)
-  di                              ; Return with interrupts disabled until VBlank is ready
+  ; --- 6. Install VBlank Hook ---
+  xor a                           ; A = 0
+  ld (frame_count), a             ; Reset frame counter in RAM
+  ld (vsync_flag), a              ; Clear VBlank flag before hook is used
+  call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
-  ret                             ; Return to main
-
+  ret                             ; Return to main (display blanked, interrupts disabled)
 

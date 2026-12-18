@@ -4,7 +4,7 @@
 ; ==============================================================================
 ; Routine:      draw_tile_row
 ; Description:  Fills a sequence of VRAM addresses with a single Tile ID.
-;               Extremely fast (24 T-states/byte), ideal for drawing floors or 
+;               Extremely fast (24 T-states/byte), ideal for drawing floors or
 ;               walls while the screen display is disabled.
 ;
 ; [!] WARNING:  Interrupts MUST be disabled (execute 'di') before calling this
@@ -21,28 +21,27 @@
 ;   A, B, D
 ; ==============================================================================
 draw_tile_row:
-  ; 1. Temporarily backup the Tile ID into D so we can use A for VDP setup
-  ld d, a
+  ; --- 1. Backup Tile ID ---
+  ld d, a                         ; Save Tile ID in D while A is used for VDP setup
 
-  ; 2. Set up VDP VRAM Write Address
-  ld a, l
-  out (VDP_CONTROL_PORT), a   ; Send Low Byte of VRAM Address
+  ; --- 2. Set VRAM Write Address ---
+  ld a, l                         ; Load low byte of VRAM address (A0-A7)
+  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
 
-  ld a, h
-  and $3F                     ; Clear VDP command bits (6/7) to isolate the
-                              ; 14-bit VRAM address
-  or $40                      ; Set Bit 6 to enable VDP "Write VRAM" mode
-  out (VDP_CONTROL_PORT), a   ; Send High Byte and Latch Address
+  ld a, h                         ; Load high byte of VRAM address (A8-A13)
+  and $3F                         ; Clear VDP command bits (6-7) for 14-bit address
+  or $40                          ; Set bit 6 to enable VDP VRAM write mode
+  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
 
-  ; 3. Restore Tile ID to A for the fast loop
-  ld a, d
+  ; --- 3. Restore Tile ID ---
+  ld a, d                         ; Restore Tile ID into A for the fill loop
 
-  ; 4. Blast the data to the VDP
+  ; --- 4. Write Data to VDP ---
 .fill_loop:
-  out (VDP_DATA_PORT), a      ; Write Tile ID to VDP (11 T-states)
-  djnz .fill_loop             ; Decrement B, jump if not zero (13 T-states)
+  out (VDP_DATA_PORT), a          ; Write Tile ID to VDP data port (11 T-states)
+  djnz .fill_loop                 ; Decrement B, loop until B == 0 (13 T-states)
 
-  ret
+  ret                             ; Return to caller
 
 
 ; ==============================================================================
@@ -79,28 +78,28 @@ draw_tile_row:
 ; ==============================================================================
 write_vram_large:
   ; --- 1. Validate Transfer Length ---
-  ld  a, b                         ; Load high byte of length into A
-  or  c                            ; Combine with low byte to test if BC == 0
-  ret z                            ; Return immediately without touching VDP if 0
+  ld a, b                         ; Load high byte of length into A
+  or c                            ; Combine with low byte to test if BC == 0
+  ret z                           ; Return immediately without touching VDP if 0
 
   ; --- 2. Set VRAM Write Address ---
-  ld  a, e                         ; Load low byte of VRAM address (A0-A7)
-  out (VDP_CONTROL_PORT), a        ; Send low address byte to VDP control port
+  ld a, e                         ; Load low byte of VRAM address (A0-A7)
+  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
 
-  ld  a, d                         ; Load high byte of VRAM address (A8-A13)
-  and $3F                          ; Ignore bits 14-15 (VRAM is 16 KB; DE >= $4000 wraps)
-  or  $40                          ; Set bit 6 to enable VDP VRAM write mode
-  out (VDP_CONTROL_PORT), a        ; Send high byte and latch VRAM write address
+  ld a, d                         ; Load high byte of VRAM address (A8-A13)
+  and $3F                         ; Ignore bits 14-15 (VRAM is 16 KB; DE >= $4000 wraps)
+  or $40                          ; Set bit 6 to enable VDP VRAM write mode
+  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
 
   ; --- 3. Transfer Data to VRAM ---
 .write_vram_large_loop:
-  ld  a, (hl)                      ; Read next byte from source (7 T-states)
-  out (VDP_DATA_PORT), a           ; Write byte to VDP data port (11 T-states)
-  inc hl                           ; Advance source pointer (6 T-states)
-  dec bc                           ; Decrement 16-bit byte counter (6 T-states)
-  ld  a, b                         ; Load counter high byte into A (4 T-states)
-  or  c                            ; Check if remaining count BC == 0 (4 T-states)
-  jr  nz, .write_vram_large_loop   ; Repeat until BC reaches 0 (12 T-states)
+  ld a, (hl)                      ; Read next byte from source (7 T-states)
+  out (VDP_DATA_PORT), a          ; Write byte to VDP data port (11 T-states)
+  inc hl                          ; Advance source pointer (6 T-states)
+  dec bc                          ; Decrement 16-bit byte counter (6 T-states)
+  ld a, b                         ; Load counter high byte into A (4 T-states)
+  or c                            ; Check if remaining count BC == 0 (4 T-states)
+  jr nz, .write_vram_large_loop   ; Repeat until BC reaches 0 (12 T-states)
 
-  ret                              ; Return (HL = source + length, DE preserved)
+  ret                             ; Return (HL = source + length, DE preserved)
 

@@ -16,4 +16,7 @@ include "intro.asm"
 include "assets.asm"
 include "tilesheet.asm"
 include "vdp.asm"
-  ds $c000 - $, 0
+include "vblank.asm"
+include "ram.asm"
+
+  ds $C000 - $, 0

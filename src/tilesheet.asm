@@ -6,6 +6,7 @@
 
 TILE_BRICK: equ 0
 TILE_BERZERK: equ 1
+TILE_ROBO_TILE_0: equ 2
 
 tile_patterns_start:
 _brick_pattern:
@@ -26,4 +27,13 @@ _berzerk_pattern:
   defb %00111100    ; Row 5
   defb %00100100    ; Row 6
   defb %01100110    ; Row 7
+_robo_tile_0_pattern:
+  defb %111111111    ; Row 0
+  defb %110000000    ; Row 1
+  defb %111111111    ; Row 2
+  defb %001100000    ; Row 3
+  defb %111111111    ; Row 4
+  defb %000011000    ; Row 5
+  defb %111111111    ; Row 6
+  defb %000000110    ; Row 7
 tile_patterns_end:
