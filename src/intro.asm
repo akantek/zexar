@@ -56,7 +56,10 @@ intro:
   ld b, 1                                       ; Draw 1 tile
   call draw_tile_row                            ; Write tile ID to VRAM $194C
 
-  ; --- 7. Re-enable Display & Start VBlank-Synced Intro Loop ---
+  ; --- 7. Initialize Hardware Sprites ---
+  call init_sprite_attributes                   ; Populate shadow_sat and upload to VRAM_SAT
+
+  ; --- 8. Re-enable Display & Start VBlank-Synced Intro Loop ---
   xor a                                         ; A = 0
   ld (vsync_flag), a                            ; Clear any stale VBlank flag before loop
   call ENASCR                                   ; BIOS ($0044): Turn display on (enables EI)
@@ -80,3 +83,57 @@ intro:
 
 .not_60_frames:
   jr .intro_loop                                ; Loop indefinitely on intro screen
+
+
+; ==============================================================================
+; Routine:      init_sprite_attributes
+; Description:  Initializes the Sprite Attribute Table (SAT) at startup.
+;               First, it copies the default sprite configuration data (Y, X, 
+;               Pattern, Color) from ROM into the shadow SAT in RAM. Then, it 
+;               transfers this freshly initialized shadow memory into the VDP 
+;               VRAM so sprites are correctly positioned for the first frame.
+;
+; [!] WARNING:  Interrupts MUST be disabled (DI) before calling this routine,
+;               as it relies on 'write_vram_large' which uses direct VDP port
+;               I/O and will corrupt if a VBlank interrupts the address setup.
+;
+; Inputs:       None (Relies on INIT_NUM_SPRITES constant)
+; Outputs:      - Populates 'shadow_sat' buffer in RAM
+;               - Writes to VRAM $1B00 (SCREEN 2 Sprite Attribute Table)
+; Destroys:     A, BC, DE, HL (from LDIR and write_vram_large)
+; ==============================================================================
+init_sprite_attributes:
+  ; 1. Fill all 128 bytes of shadow_sat with $D0 (hide all 32 sprites)
+  ld hl, shadow_sat                 ; Start at first byte of shadow SAT in RAM
+  ld a, $D0                         ; Y = $D0 hides sprite and all following sprites
+  ld b, 128                         ; 32 sprites * 4 bytes = 128 bytes total
+.clear_shadow_sat_loop:
+  ld (hl), a                        ; Write $D0 to current shadow SAT byte
+  inc hl                            ; Advance to next byte in shadow SAT
+  djnz .clear_shadow_sat_loop       ; Repeat for all 128 bytes
+
+  ; 2. Copy initial sprite attributes into shadow_sat (if BC > 0)
+  ld hl, stage1_sprites_attributes_data ; Source sprite attributes in ROM
+  ld de, shadow_sat                     ; Destination shadow SAT in RAM
+  ld bc, INIT_NUM_SPRITES * 4           ; Number of active sprite bytes
+  ld a, b                               ; Load high byte of BC into A
+  or c                                  ; Check if BC == 0
+  jr z, .skip_sat_copy                  ; Skip LDIR if 0 (avoids 64 KB copy)
+  ldir                                  ; Copy active sprites into shadow_sat
+.skip_sat_copy:
+
+  ; 3. Copy full 128-byte shadow_sat to VRAM_SAT ($1B00)
+  ld hl, shadow_sat                     ; Source shadow SAT in RAM
+  ld de, VRAM_SAT                       ; Destination Sprite Attribute Table ($1B00)
+  ld bc, 128                            ; Copy all 32 sprites * 4 bytes (128 bytes)
+  call write_vram_large                 ; Upload entire SAT so RAM and VRAM match
+  ret                                   ; Return to caller
+
+
+; --- Initial Sprite Attributes (Y - 1, X, Pattern Index, Color) ---
+INIT_NUM_SPRITES: equ 2
+
+stage1_sprites_attributes_data:
+  db 96 - 1, 120, SPRITE_ZEXAR_HEAD_GRAY, GRAY        ; Sprite 0: gray helmet layer
+  db 96 - 1, 120, SPRITE_ZEXAR_HEAD_BLUE, LIGHT_BLUE  ; Sprite 1: blue visor layer
+

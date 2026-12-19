@@ -103,3 +103,27 @@ write_vram_large:
 
   ret                             ; Return (HL = source + length, DE preserved)
 
+
+; ==============================================================================
+; Routine:      enable_16x16_sprites
+; Description:  One-time VDP initialization to set hardware sprite size to
+;               16x16 pixels by updating VDP Register 1 and its RG1SAV mirror.
+;
+; [!] WARNING:  Interrupts MUST be disabled (execute 'di') before calling this
+;               routine so an ISR cannot corrupt the 2-byte VDP register write.
+;               Call before DISSCR during boot so reading RG1SAV does not
+;               unblank the display on real MSX1 BIOS ROMs.
+;
+; Destroys:
+;   A
+; ==============================================================================
+enable_16x16_sprites:
+  ld a, (RG1SAV)                  ; Read current VDP Register 1 value from BIOS mirror
+  or $02                          ; Set Bit 1 (SI = 1) for 16x16 sprites (0=8x8, 1=16x16)
+  ld (RG1SAV), a                  ; Update RG1SAV mirror so BIOS calls preserve 16x16 mode
+
+  out (VDP_CONTROL_PORT), a       ; Step 1: Send register data byte to VDP latch
+  ld a, $80 | 1                   ; Step 2: Bit 7 ($80 = register write) | Bit 0 (1 = R#1) = $81
+  out (VDP_CONTROL_PORT), a       ; Latch data into VDP Register 1
+  ret                             ; Return to caller
+

@@ -26,3 +26,18 @@ load_tile_patterns:
   call write_vram_large                          ; Copy patterns to Bank 2
 
   ret                                            ; Return to caller
+
+
+; ==============================================================================
+; Routine:      load_sprite_patterns
+; Description:  Copies all 16x16 sprite patterns to the SCREEN 2 Sprite Pattern
+;               Generator Table ($3800).
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+load_sprite_patterns:
+  ld hl, sprite_patterns_start                       ; Source start in ROM
+  ld de, VRAM_SPT                                    ; Destination: Sprite Pattern Table ($3800)
+  ld bc, sprite_patterns_end - sprite_patterns_start ; Total sprite pattern bytes to copy
+  call write_vram_large                              ; Copy sprite patterns to VRAM
+
+  ret                                                ; Return to caller

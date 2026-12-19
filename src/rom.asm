@@ -14,9 +14,9 @@ header:
 include "main.asm"
 include "intro.asm"
 include "assets.asm"
-include "tilesheet.asm"
 include "vdp.asm"
 include "vblank.asm"
 include "ram.asm"
-
+include "tilesheet.asm"
+include "spritesheet.asm"
   ds $C000 - $, 0

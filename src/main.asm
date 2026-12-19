@@ -34,14 +34,14 @@ boot:
   call CHGMOD                     ; BIOS ($005F): Init SCREEN 2 & apply colors (enables EI)
 
   ; --- 4. Enable 16x16 Sprites & Blank Display for Safe Fast VRAM Upload ---
-  ld a, (RG1SAV)                  ; Read VDP Register 1 mirror ($F3E0)
-  or $02                          ; Set Bit 1 (SI = 1) for 16x16 hardware sprites
-  ld (RG1SAV), a                  ; Update VDP Register 1 mirror
-  call DISSCR                     ; BIOS ($0041): Blank display & write RG1SAV to VDP R#1
+  di                              ; Disable interrupts before direct VDP register write
+  call enable_16x16_sprites       ; Set 16x16 sprite mode in RG1SAV and VDP R#1
+  call DISSCR                     ; BIOS ($0041): Blank display (preserves 16x16 in R#1)
 
   ; --- 5. Load Static Assets into VRAM ---
   di                              ; Re-disable interrupts (CHGMOD/DISSCR re-enabled EI)
   call load_tile_patterns         ; Copy tile patterns into all 3 SCREEN 2 VRAM banks
+  call load_sprite_patterns       ; Copy 16x16 sprite patterns into VRAM_SPT ($3800)
 
   ; --- 6. Install VBlank Hook ---
   xor a                           ; A = 0
