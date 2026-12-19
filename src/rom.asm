@@ -20,4 +20,5 @@ include "vblank.asm"
 include "ram.asm"
 include "tilesheet.asm"
 include "spritesheet.asm"
+include "screenmaps.asm"
   ds $C000 - $, 0

@@ -4,11 +4,21 @@
 ; Any manual modifications will be overwritten.
 ; =================================================================
 
-TILE_BRICK: equ 0
-TILE_BERZERK: equ 1
-TILE_ROBO_TILE_0: equ 2
+TILE_EMPTY: equ 0
+TILE_BRICK: equ 1
+TILE_BERZERK: equ 2
+TILE_ROBO_TILE_0: equ 3
 
 tile_patterns_start:
+_empty_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
 _brick_pattern:
   defb %00000000    ; Row 0
   defb %11111001    ; Row 1
@@ -28,12 +38,12 @@ _berzerk_pattern:
   defb %00100100    ; Row 6
   defb %01100110    ; Row 7
 _robo_tile_0_pattern:
-  defb %111111111    ; Row 0
-  defb %110000000    ; Row 1
-  defb %111111111    ; Row 2
-  defb %001100000    ; Row 3
-  defb %111111111    ; Row 4
-  defb %000011000    ; Row 5
-  defb %111111111    ; Row 6
-  defb %000000110    ; Row 7
+  defb %11111111    ; Row 0
+  defb %11000000    ; Row 1
+  defb %11111111    ; Row 2
+  defb %00110000    ; Row 3
+  defb %11111111    ; Row 4
+  defb %00001100    ; Row 5
+  defb %11111111    ; Row 6
+  defb %00000011    ; Row 7
 tile_patterns_end:

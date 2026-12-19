@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import re
+import sys
+
+MSX_COLORS = {
+    "TRANSPARENT": 0,
+    "BLACK": 1,
+    "DARK_GREEN": 2,
+    "LIGHT_GREEN": 3,
+    "DARK_BLUE": 4,
+    "CYAN": 5,
+    "RED": 6,
+    "LIGHT_BLUE": 7,
+    "DARK_RED": 8,
+    "LIGHT_RED": 9,
+    "YELLOW": 10,
+    "LIGHT_YELLOW": 11,
+    "GREEN": 12,
+    "MAGENTA": 13,
+    "GRAY": 14,
+    "WHITE": 15,
+}
+
+
+def strip_comment(raw_line):
+    """Strip ';' comments while preserving a leading ';' glyph literal."""
+    stripped = raw_line.lstrip()
+    if stripped.startswith("';'"):
+        prefix_end = raw_line.find("';'") + 3
+        rest = raw_line[prefix_end:].split(";", 1)[0]
+        return (raw_line[:prefix_end] + rest).strip()
+    return raw_line.split(";", 1)[0].strip()
+
+
+def sanitize_ident(name):
+    """Convert a name into a valid assembler identifier."""
+    return re.sub(r"[^A-Za-z0-9]", "_", name)
+
+
+def read_known_tiles(tiles_path):
+    """Read valid tile pattern names from tiles.txt."""
+    known = set()
+    with open(tiles_path, "r") as f_in:
+        for raw_line in f_in:
+            line = raw_line.split(";", 1)[0].strip()
+            if line.startswith("--"):
+                tile_name = line[2:].strip()
+                if tile_name:
+                    known.add(tile_name)
+    return known
+
+
+def parse_color_token(token, line_num):
+    """Parse an MSX color name (or 0..15 / $0..$F literal) into 0..15."""
+    t = token.strip().upper()
+    if t in MSX_COLORS:
+        return MSX_COLORS[t]
+    try:
+        val = int(t[1:], 16) if t.startswith("$") else int(t, 0)
+    except ValueError:
+        val = -1
+    if 0 <= val <= 15:
+        return val
+    raise ValueError(f"Line {line_num}: Unknown MSX color '{token.strip()}'")
+
+
+def parse_color_pair(text, line_num):
+    """Parse 'FG, BG' into a single SCREEN 2 color byte ((FG << 4) | BG)."""
+    parts = text.split(",")
+    if len(parts) != 2:
+        raise ValueError(
+            f"Line {line_num}: Expected 'FG_COLOR, BG_COLOR' pair, got '{text}'"
+        )
+    fg = parse_color_token(parts[0], line_num)
+    bg = parse_color_token(parts[1], line_num)
+    return (fg << 4) | bg
+
+
+def parse_tile_id(token, line_num):
+    """Parse an explicit tile ID (decimal or $hex) in 0..255."""
+    t = token.strip()
+    try:
+        val = int(t[1:], 16) if t.startswith("$") else int(t, 0)
+    except ValueError:
+        val = -1
+    if not (0 <= val <= 255):
+        raise ValueError(f"Line {line_num}: Tile ID '{token}' must be in 0..255")
+    return val
+
+
+def parse_screenmaps(screenmaps_path, known_tiles):
+    """Parse and validate all screenmaps, returning (screens, color_pool)."""
+    with open(screenmaps_path, "r") as f_in:
+        raw_lines = list(enumerate(f_in, start=1))
+
+    screens = []
+    global_palettes = {}
+    current_screen = None
+    section = None  # ('palette', name) | ('bank', 0..2) | ('matrix', 0..2)
+    palette_rows = []
+    palette_start_line = 0
+
+    def finalize_palette():
+        nonlocal palette_rows
+        if section is None or section[0] != "palette":
+            return
+        pal_name = section[1]
+        if len(palette_rows) == 1:
+            color_bytes = tuple(palette_rows * 8)
+        elif len(palette_rows) == 8:
+            color_bytes = tuple(palette_rows)
+        else:
+            raise ValueError(
+                f"Line {palette_start_line}: Palette '{pal_name}' has "
+                f"{len(palette_rows)} row(s) (expected 1 or 8)"
+            )
+        target = (
+            current_screen["palettes"]
+            if current_screen is not None
+            else global_palettes
+        )
+        target[pal_name] = color_bytes
+        palette_rows = []
+
+    def finalize_screen():
+        finalize_palette()
+        if current_screen is None:
+            return
+        sname = current_screen["name"]
+        sline = current_screen["line"]
+        for b in range(3):
+            if not current_screen["banks"][b]:
+                raise ValueError(
+                    f"Line {sline}: Screen '{sname}' has no tiles mapped in [bank {b}]"
+                )
+            rows = current_screen["matrices"][b]
+            if len(rows) != 8:
+                raise ValueError(
+                    f"Line {sline}: Screen '{sname}' [matrix {b}] has "
+                    f"{len(rows)} row(s) (expected 8)"
+                )
+        screens.append(current_screen)
+
+    idx = 0
+    total = len(raw_lines)
+
+    while idx < total:
+        line_num, raw_line = raw_lines[idx]
+        idx += 1
+
+        # In matrix sections, preserve exact characters (skip blank/comment lines)
+        if section is not None and section[0] == "matrix":
+            stripped_check = raw_line.strip()
+            if not stripped_check or stripped_check.startswith(";"):
+                continue
+            if not (stripped_check.startswith("--") or stripped_check.startswith("[")):
+                row_text = raw_line.split(";", 1)[0].rstrip("\r\n").strip()
+                bank_idx = section[1]
+                if len(row_text) != 32:
+                    raise ValueError(
+                        f"Line {line_num}: [matrix {bank_idx}] row must be "
+                        f"32 characters wide (got {len(row_text)}: '{row_text}')"
+                    )
+                if len(current_screen["matrices"][bank_idx]) >= 8:
+                    raise ValueError(
+                        f"Line {line_num}: [matrix {bank_idx}] has more than 8 rows"
+                    )
+                glyph_map = current_screen["glyph_to_id"][bank_idx]
+                row_ids = []
+                for col_idx, ch in enumerate(row_text):
+                    if ch not in glyph_map:
+                        raise ValueError(
+                            f"Line {line_num}: Undeclared character '{ch}' at "
+                            f"col {col_idx} in [matrix {bank_idx}] "
+                            f"(declare it in [bank {bank_idx}])"
+                        )
+                    row_ids.append(glyph_map[ch])
+                current_screen["matrices"][bank_idx].append(row_ids)
+                continue
+
+        line = strip_comment(raw_line)
+        if not line:
+            continue
+
+        # Screen header: -- <screen_name>
+        if line.startswith("--"):
+            finalize_screen()
+            section = None
+            screen_name = line[2:].strip()
+            if not screen_name:
+                raise ValueError(f"Line {line_num}: Empty screen name after '--'")
+            if any(s["name"] == screen_name for s in screens):
+                raise ValueError(
+                    f"Line {line_num}: Duplicate screen name '{screen_name}'"
+                )
+            current_screen = {
+                "name": screen_name,
+                "line": line_num,
+                "palettes": dict(global_palettes),
+                "banks": [[], [], []],
+                "glyph_to_id": [{}, {}, {}],
+                "used_ids": [set(), set(), set()],
+                "matrices": [[], [], []],
+            }
+            continue
+
+        # Section header: [palette <name>] | [bank 0..2] | [matrix 0..2]
+        if line.startswith("[") and line.endswith("]"):
+            finalize_palette()
+            inner = line[1:-1].strip()
+            parts = inner.split()
+            if len(parts) == 2 and parts[0].lower() == "palette":
+                section = ("palette", parts[1])
+                palette_rows = []
+                palette_start_line = line_num
+                continue
+            if len(parts) == 2 and parts[0].lower() in ("bank", "matrix"):
+                if current_screen is None:
+                    raise ValueError(
+                        f"Line {line_num}: '[{inner}]' must appear after '-- <screen_name>'"
+                    )
+                if parts[1] not in ("0", "1", "2"):
+                    raise ValueError(
+                        f"Line {line_num}: Bank/matrix index must be 0, 1, or 2 (got '{parts[1]}')"
+                    )
+                section = (parts[0].lower(), int(parts[1]))
+                continue
+            raise ValueError(f"Line {line_num}: Unknown section header '[{inner}]'")
+
+        # Section body
+        if section is None:
+            raise ValueError(
+                f"Line {line_num}: Unexpected content outside section: '{line}'"
+            )
+
+        if section[0] == "palette":
+            palette_rows.append(parse_color_pair(line, line_num))
+
+        elif section[0] == "bank":
+            bank_idx = section[1]
+            # Match: [optional_id] '<char>' = <tile_name> : [color_spec]
+            m = re.match(
+                r"^(?:(\$[0-9A-Fa-f]+|\d+)\s+)?'(.)'\s*=\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$",
+                line,
+            )
+            if not m:
+                raise ValueError(
+                    f"Line {line_num}: Invalid [bank {bank_idx}] mapping '{line}' "
+                    f"(expected \"'c' = tile_name: FG, BG\" or '@palette' or 8-row block)"
+                )
+            explicit_id_str, glyph, tile_name, color_spec = m.groups()
+            color_spec = color_spec.strip()
+
+            if tile_name not in known_tiles:
+                raise ValueError(
+                    f"Line {line_num}: Tile '{tile_name}' not found in tiles.txt"
+                )
+            if glyph in current_screen["glyph_to_id"][bank_idx]:
+                raise ValueError(
+                    f"Line {line_num}: Duplicate character '{glyph}' in [bank {bank_idx}]"
+                )
+
+            used_ids = current_screen["used_ids"][bank_idx]
+            if explicit_id_str is not None:
+                tile_id = parse_tile_id(explicit_id_str, line_num)
+                if tile_id in used_ids:
+                    raise ValueError(
+                        f"Line {line_num}: Duplicate Tile ID {tile_id} in [bank {bank_idx}]"
+                    )
+            else:
+                tile_id = 0
+                while tile_id in used_ids:
+                    tile_id += 1
+                if tile_id > 255:
+                    raise ValueError(
+                        f"Line {line_num}: Too many tiles in [bank {bank_idx}] (max 256)"
+                    )
+
+            # Resolve 8-byte color tuple via Style 1A:
+            # 1) @palette_name  2) inline FG, BG shorthand  3) 8-row indented block
+            if color_spec.startswith("@"):
+                pal_name = color_spec[1:].strip()
+                if pal_name not in current_screen["palettes"]:
+                    raise ValueError(
+                        f"Line {line_num}: Unknown palette '@{pal_name}'"
+                    )
+                color_bytes = current_screen["palettes"][pal_name]
+            elif color_spec:
+                byte_val = parse_color_pair(color_spec, line_num)
+                color_bytes = tuple([byte_val] * 8)
+            else:
+                inline_rows = []
+                while idx < total and len(inline_rows) < 8:
+                    sub_line_num, sub_raw = raw_lines[idx]
+                    sub_line = strip_comment(sub_raw)
+                    if not sub_line:
+                        idx += 1
+                        continue
+                    if (
+                        sub_line.startswith("--")
+                        or sub_line.startswith("[")
+                        or re.match(r"^(?:(\$[0-9A-Fa-f]+|\d+)\s+)?'.'\s*=", sub_line)
+                    ):
+                        break
+                    idx += 1
+                    inline_rows.append(parse_color_pair(sub_line, sub_line_num))
+
+                if len(inline_rows) != 8:
+                    raise ValueError(
+                        f"Line {line_num}: Inline color block for '{glyph}' "
+                        f"({tile_name}) has {len(inline_rows)} row(s) (expected 8)"
+                    )
+                color_bytes = tuple(inline_rows)
+
+            if len(current_screen["banks"][bank_idx]) >= 255:
+                raise ValueError(
+                    f"Line {line_num}: [bank {bank_idx}] exceeds 255 descriptor entries"
+                )
+
+            used_ids.add(tile_id)
+            current_screen["glyph_to_id"][bank_idx][glyph] = tile_id
+            current_screen["banks"][bank_idx].append((tile_id, tile_name, color_bytes))
+
+    finalize_screen()
+
+    if not screens:
+        raise ValueError("No '-- <screen_name>' definitions found")
+
+    # Build deduplicated 8-byte color pool (Option 3B)
+    color_pool = []
+    color_to_label = {}
+    for screen in screens:
+        for bank_entries in screen["banks"]:
+            for tile_id, tile_name, color_bytes in bank_entries:
+                if color_bytes not in color_to_label:
+                    label = f"_sm_color_{len(color_pool)}"
+                    color_to_label[color_bytes] = label
+                    color_pool.append((label, color_bytes))
+
+    return screens, color_pool, color_to_label
+
+
+def convert_screenmaps(screenmaps_path, tiles_path, output_path):
+    try:
+        known_tiles = read_known_tiles(tiles_path)
+        screens, color_pool, color_to_label = parse_screenmaps(
+            screenmaps_path, known_tiles
+        )
+
+        with open(output_path, "w") as f_out:
+            f_out.write("; " + "=" * 65 + "\n")
+            f_out.write("; AUTOGENERATED SCREENMAP FILE - DO NOT EDIT MANUALLY\n")
+            f_out.write(
+                "; This file was automatically generated by the screenmap_parser.py tool.\n"
+            )
+            f_out.write("; Format: Idea 1 + Option 3B (5-byte tile entries + shared color pool)\n")
+            f_out.write("; " + "=" * 65 + "\n\n")
+
+            for screen in screens:
+                sname = sanitize_ident(screen["name"])
+                f_out.write(f"{sname}:\n")
+
+                for bank_idx in range(3):
+                    entries = screen["banks"][bank_idx]
+                    f_out.write(
+                        f"  ; --- Bank {bank_idx} Descriptor ({len(entries)} mapped tile(s)) ---\n"
+                    )
+                    f_out.write(f"  defb {len(entries)}\n")
+                    for tile_id, tile_name, color_bytes in entries:
+                        pat_label = f"_{sanitize_ident(tile_name)}_pattern"
+                        col_label = color_to_label[color_bytes]
+                        f_out.write(f"  defb ${tile_id:02X}\n")
+                        f_out.write(f"  defw {pat_label}, {col_label}\n")
+
+                f_out.write("  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---\n")
+                for bank_idx in range(3):
+                    for row_idx, row_ids in enumerate(screen["matrices"][bank_idx]):
+                        hex_bytes = ", ".join(f"${tid:02X}" for tid in row_ids)
+                        f_out.write(
+                            f"  defb {hex_bytes} ; Bank {bank_idx} Row {row_idx}\n"
+                        )
+                f_out.write("\n")
+
+            f_out.write("; --- Shared Deduplicated 8-Byte Color Pool ---\n")
+            for label, color_bytes in color_pool:
+                hex_bytes = ", ".join(f"${b:02X}" for b in color_bytes)
+                f_out.write(f"{label}:\n")
+                f_out.write(f"  defb {hex_bytes}\n")
+
+        print(
+            f"Successfully converted {len(screens)} screenmap(s) "
+            f"({len(color_pool)} unique 8-row color block(s)) to {output_path}"
+        )
+
+    except FileNotFoundError as e:
+        print(f"Error: File not found: {e.filename}", file=sys.stderr)
+        sys.exit(1)
+    except ValueError as e:
+        print(f"Validation error in '{screenmaps_path}': {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"An error occurred: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        print(
+            "Usage: python3 screenmap_parser.py <screenmaps.txt> <tiles.txt> <output_file.asm>"
+        )
+        sys.exit(1)
+
+    convert_screenmaps(sys.argv[1], sys.argv[2], sys.argv[3])
