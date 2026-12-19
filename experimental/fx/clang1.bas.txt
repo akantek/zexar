@@ -1,0 +1,11 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. SHARP STEEL CLANG ---
+20 SOUND 0,67:SOUND 1,0       ' Ch A: high steel tone (~1670 Hz)
+30 SOUND 2,97:SOUND 3,0       ' Ch B: inharmonic partial (~1153 Hz)
+40 SOUND 4,151:SOUND 5,0      ' Ch C: lower metal body (~740 Hz)
+50 SOUND 6,12                 ' Mid-grit stone/wall noise
+60 SOUND 7,&B10011000         ' Tones A+B+C ON, Noise ON for Ch C only
+70 SOUND 8,16:SOUND 9,16:SOUND 10,16  ' Use hardware envelope on A, B, C
+80 SOUND 11,0:SOUND 12,6      ' Snappy decay speed (~0.22 sec)
+90 SOUND 13,0                 ' Trigger single decay (\) to silence

@@ -68,7 +68,19 @@ intro:
 .intro_loop:
   call wait_vsync                               ; Spin until next VBlank interrupt fires
 .intro_vblank_trace_start:
+  ; ==========================================================================
+  ; Phase: Render
+  ; ==========================================================================
+  ; Update sprites immediately while the VDP is guaranteed to be blanking.
+  ld a, INIT_NUM_SPRITES                        ; Number of active sprites to upload
+  call loadSpriteAttributes                     ; Copy active shadow_sat entries to VRAM_SAT
+
 .intro_vblank_trace_end:
+
+  ; ==========================================================================
+  ; Phase: Input & Update
+  ; ==========================================================================
+  call move_player                              ; Poll keypad and update player in shadow_sat
 
   ; --- Increment Frame Counter (Beep Every 60 Frames / ~1 Second) ---
   ld hl, frame_count                            ; Point HL to frame_count in RAM
@@ -83,6 +95,71 @@ intro:
 
 .not_60_frames:
   jr .intro_loop                                ; Loop indefinitely on intro screen
+
+
+; ==============================================================================
+; Routine:      move_player
+; Description:  Scans the keypad and updates both stacked player sprites
+;               (Sprite 0 and Sprite 1) in shadow_sat for 8-way movement and
+;               left/right sprite facing. Opposing inputs on the same axis
+;               (UP+DOWN or LEFT+RIGHT) cancel out and are ignored.
+; Inputs:       None
+; Outputs:      Updates sprite0/sprite1 X, Y, and Pattern bytes in shadow_sat
+; Destroys:     A, B, C
+; ==============================================================================
+move_player:
+  call scan_keypad                              ; Read keypad into A (0 = pressed, 1 = released)
+  ld b, a                                       ; Save key state in B across direction checks
+
+  ; --- 1. Vertical Axis (Ignore if Both UP and DOWN are Pressed) ---
+  bit KEY_UP_BIT, b                             ; Test Up Arrow bit (Z = pressed)
+  jr nz, .move_player_check_down                ; Up not pressed -> check if only Down is pressed
+  bit KEY_DOWN_BIT, b                           ; Up is pressed -> check if Down is also pressed
+  jr z, .move_player_horizontal                 ; Both Up + Down pressed -> ignore vertical input
+
+  ld a, (sprite0_y)                             ; Load current shared Y coordinate
+  dec a                                         ; Move 1 pixel up
+  ld (sprite0_y), a                             ; Update Sprite 0 (gray layer) Y in shadow_sat
+  ld (sprite1_y), a                             ; Update Sprite 1 (blue layer) Y in shadow_sat
+  jr .move_player_horizontal                    ; Up handled; proceed to horizontal axis
+
+.move_player_check_down:
+  bit KEY_DOWN_BIT, b                           ; Up not pressed; test Down Arrow bit (Z = pressed)
+  jr nz, .move_player_horizontal                ; Neither Up nor Down pressed -> check horizontal
+  ld a, (sprite0_y)                             ; Load current shared Y coordinate
+  inc a                                         ; Move 1 pixel down
+  ld (sprite0_y), a                             ; Update Sprite 0 (gray layer) Y in shadow_sat
+  ld (sprite1_y), a                             ; Update Sprite 1 (blue layer) Y in shadow_sat
+
+.move_player_horizontal:
+  ; --- 2. Horizontal Axis (Ignore if Both LEFT and RIGHT are Pressed) ---
+  bit KEY_LEFT_BIT, b                           ; Test Left Arrow bit (Z = pressed)
+  jr nz, .move_player_check_right               ; Left not pressed -> check if only Right is pressed
+  bit KEY_RIGHT_BIT, b                          ; Left is pressed -> check if Right is also pressed
+  ret z                                         ; Both Left + Right pressed -> ignore horizontal
+
+  ld a, (sprite0_x)                             ; Load current shared X coordinate
+  dec a                                         ; Move 1 pixel left
+  ld (sprite0_x), a                             ; Update Sprite 0 (gray layer) X in shadow_sat
+  ld (sprite1_x), a                             ; Update Sprite 1 (blue layer) X in shadow_sat
+  ld a, SPRITE_ZEXAR_LEFT_HEAD_GRAY             ; Select left-facing gray helmet pattern (8)
+  ld (sprite0_pat), a                           ; Update Sprite 0 pattern in shadow_sat
+  ld a, SPRITE_ZEXAR_LEFT_HEAD_BLUE             ; Select left-facing blue visor pattern (12)
+  ld (sprite1_pat), a                           ; Update Sprite 1 pattern in shadow_sat
+  ret                                           ; Return to caller
+
+.move_player_check_right:
+  bit KEY_RIGHT_BIT, b                          ; Left not pressed; test Right Arrow (Z = pressed)
+  ret nz                                        ; Neither Left nor Right pressed -> return
+  ld a, (sprite0_x)                             ; Load current shared X coordinate
+  inc a                                         ; Move 1 pixel right
+  ld (sprite0_x), a                             ; Update Sprite 0 (gray layer) X in shadow_sat
+  ld (sprite1_x), a                             ; Update Sprite 1 (blue layer) X in shadow_sat
+  ld a, SPRITE_ZEXAR_RIGHT_HEAD_GRAY            ; Select right-facing gray helmet pattern (0)
+  ld (sprite0_pat), a                           ; Update Sprite 0 pattern in shadow_sat
+  ld a, SPRITE_ZEXAR_RIGHT_HEAD_BLUE            ; Select right-facing blue visor pattern (4)
+  ld (sprite1_pat), a                           ; Update Sprite 1 pattern in shadow_sat
+  ret                                           ; Return to caller
 
 
 ; ==============================================================================
@@ -134,6 +211,6 @@ init_sprite_attributes:
 INIT_NUM_SPRITES: equ 2
 
 stage1_sprites_attributes_data:
-  db 96 - 1, 120, SPRITE_ZEXAR_HEAD_GRAY, GRAY        ; Sprite 0: gray helmet layer
-  db 96 - 1, 120, SPRITE_ZEXAR_HEAD_BLUE, LIGHT_BLUE  ; Sprite 1: blue visor layer
+  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_HEAD_GRAY, GRAY        ; Sprite 0: gray helmet layer
+  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_HEAD_BLUE, DARK_BLUE  ; Sprite 1: blue visor layer
 

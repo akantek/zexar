@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. SHEET METAL SMASH ---
+20 SOUND 0,83:SOUND 1,0       ' Ch A partial (~1348 Hz)
+30 SOUND 2,118:SOUND 3,0      ' Ch B partial (~948 Hz)
+40 SOUND 4,179:SOUND 5,0      ' Ch C partial (~625 Hz)
+50 SOUND 6,9                  ' Crisp impact noise
+60 SOUND 7,&B10011000         ' Tones A+B+C + Noise C
+70 SOUND 8,16:SOUND 9,16:SOUND 10,16
+80 SOUND 11,37:SOUND 12,0     ' Audio-rate envelope (~190 Hz buzz)
+90 SOUND 13,8                 ' Repeating sawtooth (\\\) for harsh crash
+100 FOR T=1 TO 80:NEXT T      ' Hold harsh metallic crash briefly
+110 SOUND 11,0:SOUND 12,7     ' Switch envelope to ~0.25s smooth decay
+120 SOUND 13,0                ' Let metallic ring fade to silence

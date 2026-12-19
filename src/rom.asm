@@ -13,6 +13,7 @@ header:
 
 include "main.asm"
 include "intro.asm"
+include "keypad.asm"
 include "assets.asm"
 include "vdp.asm"
 include "vblank.asm"

@@ -4,11 +4,13 @@
 ; MSX Hardware Order: Top-Left, Bottom-Left, Top-Right, Bottom-Right
 ; =================================================================
 
-SPRITE_ZEXAR_HEAD_GRAY: equ 0
-SPRITE_ZEXAR_HEAD_BLUE: equ 4
+SPRITE_ZEXAR_RIGHT_HEAD_GRAY: equ 0
+SPRITE_ZEXAR_RIGHT_HEAD_BLUE: equ 4
+SPRITE_ZEXAR_LEFT_HEAD_GRAY: equ 8
+SPRITE_ZEXAR_LEFT_HEAD_BLUE: equ 12
 
 sprite_patterns_start:
-_zexar_head_gray_pattern:
+_zexar_right_head_gray_pattern:
   ; Top-Left
   defb %00000111
   defb %00000001
@@ -20,8 +22,8 @@ _zexar_head_gray_pattern:
   defb %00000000
   ; Bottom-Left
   defb %00000000
-  defb %00000000
-  defb %00000000
+  defb %00000001
+  defb %00000001
   defb %00000000
   defb %00000000
   defb %00000000
@@ -35,17 +37,17 @@ _zexar_head_gray_pattern:
   defb %01000000
   defb %10000000
   defb %11000000
-  defb %00000000
+  defb %11000000
   ; Bottom-Right
+  defb %11000000
+  defb %10000000
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
-  defb %00000000
-_zexar_head_blue_pattern:
+_zexar_right_head_blue_pattern:
   ; Top-Left
   defb %00000000
   defb %00000010
@@ -72,6 +74,80 @@ _zexar_head_blue_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_zexar_left_head_gray_pattern:
+  ; Top-Left
+  defb %00000001
+  defb %00000011
+  defb %00000001
+  defb %00000011
+  defb %00000010
+  defb %00000001
+  defb %00000011
+  defb %00000011
+  ; Bottom-Left
+  defb %00000011
+  defb %00000001
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %11100000
+  defb %10000000
+  defb %00000000
+  defb %00000000
+  defb %11110000
+  defb %10001000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %10000000
+  defb %10000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_zexar_left_head_blue_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000010
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %01000000
+  defb %11100000
+  defb %00110000
+  defb %00000000
+  defb %00000000
+  defb %01100000
   defb %00000000
   ; Bottom-Right
   defb %00000000

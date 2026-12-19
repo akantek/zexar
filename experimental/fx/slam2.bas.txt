@@ -1,0 +1,16 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. HEAVY HULL WALL SLAM ---
+20 SOUND 6,28                 ' Deep wall-crunch noise
+30 SOUND 0,40:SOUND 1,2       ' Low bass thump on Ch A (~202 Hz)
+40 SOUND 7,&B10110110         ' Ch A Tone + Ch A Noise ON
+50 SOUND 8,15:SOUND 9,0:SOUND 10,0
+60 FOR T=1 TO 45:NEXT T       ' Brief 40ms impact punch
+70 SOUND 0,193:SOUND 1,0      ' Switch to 3 hollow iron partials
+80 SOUND 2,15:SOUND 3,1       ' TP = 271 (~413 Hz)
+90 SOUND 4,133:SOUND 5,1      ' TP = 389 (~287 Hz)
+100 SOUND 6,18                ' Lighter trailing dust noise
+110 SOUND 7,&B10011000        ' Tones A+B+C ON + Noise C
+120 SOUND 8,16:SOUND 9,16:SOUND 10,16
+130 SOUND 11,0:SOUND 12,10    ' Longer ~0.36s iron ring decay
+140 SOUND 13,0

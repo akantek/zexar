@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. METALLIC RICOCHET ---
+20 SOUND 6,4                  ' Sharp high-frequency spark noise
+30 SOUND 7,&B10011100         ' Tone A+B ON, Noise-only on Ch C
+40 SOUND 10,15                ' Initial contact spark burst
+50 FOR I=0 TO 15
+60 V=15-I                     ' Volume decay 15 -> 0
+70 P=85-I*3                   ' Upward pitch bend (period 85 -> 40)
+80 Q=INT(P*1.41)              ' Irrational sqrt(2) ratio = metallic shimmer
+90 SOUND 0,P:SOUND 1,0
+100 SOUND 2,Q:SOUND 3,0
+110 SOUND 8,V:SOUND 9,V
+120 IF I=2 THEN SOUND 10,0    ' Cut noise spark after initial hit
+130 NEXT I

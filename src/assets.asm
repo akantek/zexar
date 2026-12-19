@@ -41,3 +41,40 @@ load_sprite_patterns:
   call write_vram_large                              ; Copy sprite patterns to VRAM
 
   ret                                                ; Return to caller
+
+
+; ==============================================================================
+; Routine:      loadSpriteAttributes
+; Description:  Transfers Shadow RAM to VRAM for a specific number of sprites.
+; Inputs:       A = Number of sprites to transfer (0 to 32)
+; Destroys:     A, B, C, HL
+; ==============================================================================
+loadSpriteAttributes:
+  or a                           ; Fast way to check if A is 0
+  ret z                          ; If 0 sprites, exit immediately
+
+  ; Multiply A by 4 (4 bytes per sprite)
+  add a, a                       
+  add a, a                       
+  ld b, a                        ; Store total byte count in B for OTIR
+
+  ld hl, shadow_sat              ; Source RAM
+  ld c, VDP_DATA_PORT            ; VDP data port
+
+  di                             ; Disable interrupts for VDP setup AND transfer
+
+  ; Set VRAM address: low byte 
+  ld a, VRAM_SAT & $FF  
+  out (VDP_CONTROL_PORT), a
+
+  ; Set VRAM address: high byte 
+  ld a, VRAM_SAT >> 8   
+  and $3f                        ; Clear top 2 bits (safety mask)
+  or $40                         ; Set bit 6 to enable VDP WRITE mode
+  out (VDP_CONTROL_PORT), a
+
+  ; Transfer data
+  otir                           ; Output (HL) -> PORT C, HL++, B--
+  ei                             ; Re-enable interrupts AFTER transfer
+  ret
+
