@@ -33,7 +33,7 @@ intro:
   ; ==========================================================================
   ; Update sprites immediately while the VDP is guaranteed to be blanking.
   ld a, INIT_NUM_SPRITES                        ; Number of active sprites to upload
-  call loadSpriteAttributes                     ; Copy active shadow_sat entries to VRAM_SAT
+  call load_sprite_attributes                   ; Copy active shadow_sat entries to VRAM_SAT
 
 .intro_vblank_trace_end:
 

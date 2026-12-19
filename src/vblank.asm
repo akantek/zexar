@@ -7,19 +7,19 @@
 ;               a jump ($C3) to the custom 'vblank_hook' handler.
 ;
 ; Requires:     - Interrupts must be disabled (DI) before calling.
-;               - 'OLD_HTIMI' must be defined as a 5-byte buffer.
+;               - 'old_htimi' must be defined as a 5-byte buffer.
 ;               - 'vblank_hook' label must exist.
 ;
 ; Inputs:       None
 ; Outputs:      (HTIMI) modified to jump to vblank_hook
-;               (OLD_HTIMI) contains the original 5 bytes of the hook
+;               (old_htimi) contains the original 5 bytes of the hook
 ;
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 install_vblank_hook:
   ; --- 1. Save Old Hook (5 bytes at $FD9F) ---
   ld hl, HTIMI                    ; Source: Address of system interrupt hook
-  ld de, OLD_HTIMI                ; Dest: Address of our backup buffer
+  ld de, old_htimi                ; Dest: Address of our backup buffer
   ld bc, 5                        ; Count: Hooks are 5 bytes long
   ldir                            ; Copy original hook bytes to backup storage
 
@@ -39,7 +39,7 @@ vblank_hook:
   ld a, 1                         ; Set flag value to 1 (V-Blank occurred)
   ld (vsync_flag), a              ; Store flag in RAM
   pop af                          ; Restore AF register pair
-  jp OLD_HTIMI                    ; Chain to original BIOS HTIMI hook
+  jp old_htimi                    ; Chain to original BIOS HTIMI hook
 
 
 ; ==============================================================================

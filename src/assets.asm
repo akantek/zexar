@@ -44,12 +44,12 @@ load_sprite_patterns:
 
 
 ; ==============================================================================
-; Routine:      loadSpriteAttributes
+; Routine:      load_sprite_attributes
 ; Description:  Transfers Shadow RAM to VRAM for a specific number of sprites.
 ; Inputs:       A = Number of sprites to transfer (0 to 32)
 ; Destroys:     A, B, C, HL
 ; ==============================================================================
-loadSpriteAttributes:
+load_sprite_attributes:
   or a                           ; Fast way to check if A is 0
   ret z                          ; If 0 sprites, exit immediately
 
@@ -69,7 +69,7 @@ loadSpriteAttributes:
 
   ; Set VRAM address: high byte 
   ld a, VRAM_SAT >> 8   
-  and $3f                        ; Clear top 2 bits (safety mask)
+  and $3F                        ; Clear top 2 bits (safety mask)
   or $40                         ; Set bit 6 to enable VDP WRITE mode
   out (VDP_CONTROL_PORT), a
 
