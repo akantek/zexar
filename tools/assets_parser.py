@@ -5,19 +5,42 @@ import re
 import sys
 
 
+VALID_TILE_FLAGS = ("passable", "solid")
+
+
 def tile_constant_name(tile_name):
     """Convert a tile name (e.g. 'brick', 'floor-left') into a TILE_* constant."""
     return "TILE_" + re.sub(r"[^A-Za-z0-9]", "_", tile_name).upper()
 
 
+def parse_tile_header(line, line_num):
+    """Parse '-- <tile_name> [passable|solid]' and return (tile_name, flag)."""
+    parts = line[2:].strip().split()
+    if not parts:
+        raise ValueError(f"Line {line_num}: Empty tile name after '--'")
+    if len(parts) > 2:
+        raise ValueError(
+            f"Line {line_num}: Expected '-- <name> [passable|solid]', got '{line}'"
+        )
+    tile_name = parts[0]
+    flag = parts[1].lower() if len(parts) == 2 else "passable"
+    if flag not in VALID_TILE_FLAGS:
+        raise ValueError(
+            f"Line {line_num}: Invalid collision flag '{parts[1]}' "
+            f"for tile '{tile_name}' (expected 'passable' or 'solid')"
+        )
+    return tile_name, flag
+
+
 def read_tile_names(input_path):
-    """Return tile names in file order, as declared by '-- name' lines."""
+    """Return tile names in file order, as declared by '-- name [flag]' lines."""
     names = []
     with open(input_path, "r") as f_in:
-        for line in f_in:
-            line = line.split(";", 1)[0].strip()
+        for line_num, raw_line in enumerate(f_in, start=1):
+            line = raw_line.split(";", 1)[0].strip()
             if line.startswith("--"):
-                names.append(line.replace("--", "").strip())
+                tile_name, _ = parse_tile_header(line, line_num)
+                names.append(tile_name)
     return names
 
 
@@ -44,9 +67,9 @@ def convert_asset_data(input_path, output_path, asset_name):
             f_out.write(f"{asset_name}_start:\n")
 
             row = 0
-            for line in f_in:
+            for line_num, raw_line in enumerate(f_in, start=1):
                 # Ignore comments starting with ';'
-                line = line.split(";", 1)[0].strip()
+                line = raw_line.split(";", 1)[0].strip()
 
                 # Skip empty lines
                 if not line:
@@ -54,7 +77,7 @@ def convert_asset_data(input_path, output_path, asset_name):
 
                 # Handle the tile label
                 if line.startswith("--"):
-                    tile_name = line.replace("--", "").strip()
+                    tile_name, _ = parse_tile_header(line, line_num)
                     f_out.write(f"_{tile_name}_pattern:\n")
                     row = 0
 
@@ -68,9 +91,14 @@ def convert_asset_data(input_path, output_path, asset_name):
         print(f"Successfully converted tiles to {output_path}")
 
     except FileNotFoundError:
-        print(f"Error: Could not find the input file '{input_path}'")
+        print(f"Error: Could not find the input file '{input_path}'", file=sys.stderr)
+        sys.exit(1)
+    except ValueError as e:
+        print(f"Validation error in '{input_path}': {e}", file=sys.stderr)
+        sys.exit(1)
     except Exception as e:
-        print(f"An error occurred: {e}")
+        print(f"An error occurred: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -202,5 +202,9 @@ sprite31_x:      equ $C19D   ; Byte 1: X Coordinate
 sprite31_pat:    equ $C19E   ; Byte 2: Pattern Number
 sprite31_color:  equ $C19F   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
+; --- Screen Collision Map (Page-Aligned) ---
+collision_map:   equ $C200   ; 768 Bytes ($C200-$C4FF): 32x24 grid (0=passable, 1=solid)
+bank_flag_lut:   equ $C500   ; 768 Bytes ($C500-$C7FF): 3x256 scratch LUT used at screen load
+
 
 
