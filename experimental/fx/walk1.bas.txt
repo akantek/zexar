@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. STEEL CATWALK STRIDE ---
+20 SOUND 6,9                  ' Crisp metal grate impact noise
+30 SOUND 7,&B10011000         ' Tones A+B+C ON, Noise ON for Ch C
+40 SOUND 8,16:SOUND 9,16:SOUND 10,16
+50 FOR S=1 TO 8
+60 P=(S MOD 2)*11             ' Alternate Left / Right foot pitch
+70 SOUND 0,138+P:SOUND 1,0    ' Steel partial 1
+80 SOUND 2,197+P:SOUND 3,0    ' Steel partial 2 (~1.43 ratio)
+90 SOUND 4,45+P:SOUND 5,1     ' Hollow lower metal plate (301+P)
+100 SOUND 11,80:SOUND 12,2    ' Tight ~85ms footstep decay
+110 SOUND 13,0                ' Trigger step!
+120 FOR T=1 TO 280:NEXT T     ' Walking cadence pause
+130 NEXT S

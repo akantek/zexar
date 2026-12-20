@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. BRISK ARCADE SCOUT WALK (1-CHANNEL) ---
+20 SOUND 6,5                  ' Bright metallic tap noise
+30 SOUND 7,&B10110110         ' Ch A Tone + Ch A Noise ONLY (B & C free!)
+40 SOUND 8,16:SOUND 9,0:SOUND 10,0
+50 FOR S=1 TO 12
+60 P=(S MOD 2)*13
+70 SOUND 0,79+P:SOUND 1,0     ' Crisp metallic tap (~1415 / 1215 Hz)
+80 SOUND 11,160:SOUND 12,1    ' Ultra-short ~60ms tick
+90 SOUND 13,0
+100 FOR T=1 TO 150:NEXT T     ' Brisk arcade walking tempo
+110 NEXT S

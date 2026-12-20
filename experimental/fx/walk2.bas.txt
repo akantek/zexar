@@ -1,0 +1,22 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. SERVO WHIR + METAL DECK CLANK ---
+20 FOR S=1 TO 8
+30 REM -- Short hydraulic leg servo whir --
+40 SOUND 7,&B10111110         ' Ch A Tone only
+50 SOUND 8,6:SOUND 9,0:SOUND 10,0
+60 FOR W=0 TO 5
+70 SOUND 0,170-W*12:SOUND 1,0 ' Rising servo whine
+80 NEXT W
+90 REM -- Boot lands on metal plate --
+100 P=(S MOD 2)*14
+110 SOUND 0,181+P:SOUND 1,0
+120 SOUND 2,5+P:SOUND 3,1     ' TP = 261+P
+130 SOUND 4,98+P:SOUND 5,1    ' TP = 354+P (heavy deck resonance)
+140 SOUND 6,19                ' Heavy boot-on-metal thud noise
+150 SOUND 7,&B10011000        ' Tones A+B+C + Noise C
+160 SOUND 8,16:SOUND 9,16:SOUND 10,16
+170 SOUND 11,180:SOUND 12,3   ' ~135ms heavy metallic decay
+180 SOUND 13,0
+190 FOR T=1 TO 260:NEXT T
+200 NEXT S

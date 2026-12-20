@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. HOLLOW IRON BULKHEAD STEPS ---
+20 SOUND 6,25                 ' Low resonant deck thud noise
+30 SOUND 7,&B10011000         ' Tones A+B+C + Noise C
+40 SOUND 8,16:SOUND 9,16:SOUND 10,16
+50 FOR S=1 TO 8
+60 P=(S MOD 2)*19             ' Left / Right foot alternation
+70 SOUND 0,54+P:SOUND 1,1     ' TP = 310+P (~360 Hz)
+80 SOUND 2,187+P:SOUND 3,1    ' TP = 443+P (~252 Hz)
+90 SOUND 4,105+P:SOUND 5,2    ' TP = 617+P (~181 Hz)
+100 SOUND 11,0:SOUND 12,3     ' Punchy ~110ms hull resonance
+110 SOUND 13,0
+120 FOR T=1 TO 300:NEXT T
+130 NEXT S
