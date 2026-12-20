@@ -51,7 +51,7 @@ intro:
   jr nz, .not_60_frames                         ; Skip reset/beep if frame_count != 60
 
   ld (hl), 0                                    ; Reset frame_count back to 0
-  call BEEP                                     ; BIOS ($00C0): Play debug beep (~1 Hz)
+  ; call BEEP                                     ; BIOS ($00C0): Play debug beep (~1 Hz)
 
 .not_60_frames:
   jr .intro_loop                                ; Loop indefinitely on intro screen
@@ -114,9 +114,9 @@ move_player:
   bit KEY_RIGHT_BIT, b                          ; Left is pressed -> check if Right is also pressed
   ret z                                         ; Both Left + Right pressed -> ignore horizontal
 
-  ld a, SPRITE_ZEXAR_LEFT_HEAD_GRAY             ; Select left-facing gray helmet pattern (8)
+  ld a, SPRITE_ZEXAR_LEFT_ARMOR                 ; Select left-facing armor pattern (8)
   ld (sprite0_pat), a                           ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR_LEFT_HEAD_BLUE             ; Select left-facing blue visor pattern (12)
+  ld a, SPRITE_ZEXAR_LEFT_TRIM                  ; Select left-facing red trim pattern (12)
   ld (sprite1_pat), a                           ; Update Sprite 1 pattern in shadow_sat
 
   ld a, (sprite0_y)                             ; Load current (or newly updated) SAT Y
@@ -136,9 +136,9 @@ move_player:
   bit KEY_RIGHT_BIT, b                          ; Left not pressed; test Right Arrow (Z = pressed)
   ret nz                                        ; Neither Left nor Right pressed -> return
 
-  ld a, SPRITE_ZEXAR_RIGHT_HEAD_GRAY            ; Select right-facing gray helmet pattern (0)
+  ld a, SPRITE_ZEXAR_RIGHT_ARMOR                ; Select right-facing armor pattern (0)
   ld (sprite0_pat), a                           ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR_RIGHT_HEAD_BLUE            ; Select right-facing blue visor pattern (4)
+  ld a, SPRITE_ZEXAR_RIGHT_TRIM                 ; Select right-facing red trim pattern (4)
   ld (sprite1_pat), a                           ; Update Sprite 1 pattern in shadow_sat
 
   ld a, (sprite0_y)                             ; Load current (or newly updated) SAT Y
@@ -204,6 +204,6 @@ init_sprite_attributes:
 INIT_NUM_SPRITES: equ 2
 
 stage1_sprites_attributes_data:
-  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_HEAD_GRAY, GRAY        ; Sprite 0: gray helmet layer
-  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_HEAD_BLUE, DARK_BLUE  ; Sprite 1: blue visor layer
+  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_ARMOR, WHITE      ; Sprite 0: white/gray mech armor
+  db 96 - 1, 120, SPRITE_ZEXAR_RIGHT_TRIM,  RED        ; Sprite 1: red visor, chest & boots
 
