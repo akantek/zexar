@@ -11,8 +11,10 @@ main:
 ; ==============================================================================
 ; Routine:      boot
 ; Description:  Initializes MSX1 video mode (SCREEN 2, 16x16 sprites), colors,
-;               disables key click, and uploads static tile assets while the
-;               display is blanked and interrupts are disabled.
+;               disables key click, uploads sprite patterns, and installs the
+;               VBlank hook while the display is blanked and interrupts are
+;               disabled. Tile patterns, colors, and the Name Table are loaded
+;               per screen by draw_screen_map (see intro).
 ;
 ; Destroys:
 ;   A, BC, DE, HL
@@ -38,9 +40,8 @@ boot:
   call enable_16x16_sprites       ; Set 16x16 sprite mode in RG1SAV and VDP R#1
   call DISSCR                     ; BIOS ($0041): Blank display (preserves 16x16 in R#1)
 
-  ; --- 5. Load Static Assets into VRAM ---
+  ; --- 5. Load Static Sprite Patterns into VRAM ---
   di                              ; Re-disable interrupts (CHGMOD/DISSCR re-enabled EI)
-  call load_tile_patterns         ; Copy tile patterns into all 3 SCREEN 2 VRAM banks
   call load_sprite_patterns       ; Copy 16x16 sprite patterns into VRAM_SPT ($3800)
 
   ; --- 6. Install VBlank Hook ---
