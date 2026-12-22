@@ -177,10 +177,10 @@ init_sprite_attributes:
   ld hl, shadow_sat               ; Start at first byte of shadow SAT in RAM
   ld a, SPRITE_HIDE_Y             ; Y = $D0 hides sprite and all following sprites
   ld b, SAT_SIZE                  ; 32 sprites * 4 bytes = 128 bytes total
-.clear_shadow_sat_loop:
+.init_sprite_attributes_clear_loop:
   ld (hl), a                      ; Write SPRITE_HIDE_Y to current shadow SAT byte
   inc hl                          ; Advance to next byte in shadow SAT
-  djnz .clear_shadow_sat_loop     ; Repeat for all SAT_SIZE bytes
+  djnz .init_sprite_attributes_clear_loop ; Repeat for all SAT_SIZE bytes
 
   ; --- 2. Copy Initial Sprite Attributes into shadow_sat (If BC > 0) ---
   ld hl, stage1_sprites_attributes_data ; Source sprite attributes in ROM
@@ -188,9 +188,9 @@ init_sprite_attributes:
   ld bc, INIT_NUM_SPRITES * SAT_ENTRY_SIZE ; Number of active sprite bytes
   ld a, b                         ; Load high byte of BC into A
   or c                            ; Check if BC == 0
-  jr z, .skip_sat_copy            ; Skip LDIR if 0 (avoids 64 KB copy)
+  jr z, .init_sprite_attributes_skip_copy ; Skip LDIR if 0 (avoids 64 KB copy)
   ldir                            ; Copy active sprites into shadow_sat
-.skip_sat_copy:
+.init_sprite_attributes_skip_copy:
 
   ; --- 3. Copy Full SAT_SIZE-Byte shadow_sat to VRAM_SAT ($1B00) ---
   ld hl, shadow_sat               ; Source shadow SAT in RAM

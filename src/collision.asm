@@ -75,12 +75,12 @@ check_sprite_collision:
   ; --- 1. Check 256x192 Screen Boundaries ---
   ld a, d                         ; Load candidate sprite X
   cp 256 - SPRITE_HIT_RIGHT       ; Check if right edge exceeds X = 255 (or X wrapped < 0)
-  jr nc, .sprite_blocked_bounds   ; Out of horizontal bounds -> blocked
+  jr nc, .check_sprite_collision_blocked ; Out of horizontal bounds -> blocked
 
   ld a, e                         ; Load candidate SAT Y (actual_y - 1)
   inc a                           ; Convert to actual screen Y (0..191; $FF -> 0)
   cp 192 - SPRITE_HIT_BOTTOM      ; Check if bottom edge exceeds Y = 191 (or Y wrapped < 0)
-  jr nc, .sprite_blocked_bounds   ; Out of vertical bounds -> blocked
+  jr nc, .check_sprite_collision_blocked ; Out of vertical bounds -> blocked
 
   ; --- 2. Test All 8 Perimeter Sample Points Against collision_map ---
   push bc                         ; Preserve caller's BC (e.g. keypad bitmask)
@@ -88,10 +88,10 @@ check_sprite_collision:
   ld c, a                         ; C = candidate actual screen Y
   ld hl, sprite_hitbox_offsets    ; Start of (dx, dy) perimeter offset table
 
-.check_point_loop:
+.check_sprite_collision_loop:
   ld a, (hl)                      ; Read dx offset (or $FF end-of-table sentinel)
   cp $FF                          ; Reached end of sample table?
-  jr z, .sprite_clear             ; All 8 points clear -> Z flag is set!
+  jr z, .check_sprite_collision_clear ; All 8 points clear -> Z flag is set!
   add a, b                        ; Compute sample pixel X = base_x + dx
   ld d, a                         ; D = sample pixel X
   inc hl                          ; Advance to dy offset
@@ -103,16 +103,16 @@ check_sprite_collision:
   push hl                         ; Save offset table pointer
   call is_pixel_solid             ; Test collision_map at (D, E) (preserves BC)
   pop hl                          ; Restore offset table pointer (flags untouched)
-  jr z, .check_point_loop         ; Passable (Z) -> continue testing remaining points
+  jr z, .check_sprite_collision_loop ; Passable (Z) -> continue testing remaining points
 
   pop bc                          ; Solid tile hit (NZ already set); restore BC
   ret                             ; Return NZ (blocked)
 
-.sprite_clear:
+.check_sprite_collision_clear:
   pop bc                          ; Restore caller's BC (Z flag still set from cp $FF)
   ret                             ; Return Z (clear)
 
-.sprite_blocked_bounds:
+.check_sprite_collision_blocked:
   or 1                            ; Force NZ flag to report blocked
   ret                             ; Return NZ (BC was untouched)
 

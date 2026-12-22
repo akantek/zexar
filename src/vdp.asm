@@ -37,9 +37,9 @@ draw_tile_row:
   ld a, d                         ; Restore Tile ID into A for the fill loop
 
   ; --- 4. Write Data to VDP ---
-.fill_loop:
+.draw_tile_row_loop:
   out (VDP_DATA_PORT), a          ; Write Tile ID to VDP data port (11 T-states)
-  djnz .fill_loop                 ; Decrement B, loop until B == 0 (13 T-states)
+  djnz .draw_tile_row_loop        ; Decrement B, loop until B == 0 (13 T-states)
 
   ret                             ; Return to caller
 
@@ -154,26 +154,26 @@ draw_screen_map:
   xor a                           ; Default flag = $00 (TILE_PASSABLE)
   ld de, bank_flag_lut            ; Start of 3-bank flag lookup table ($C500)
   ld c, 3                         ; 3 pages ($C5xx=Bank 0, $C6xx=Bank 1, $C7xx=Bank 2)
-.draw_screen_clear_lut:
+.draw_screen_map_clear_lut:
   ld b, 0                         ; 0 = 256 entries per bank page
-.draw_screen_clear_lut_byte:
+.draw_screen_map_clear_lut_byte:
   ld (de), a                      ; Initialize LUT entry to passable ($00)
   inc de                          ; Advance LUT pointer
-  djnz .draw_screen_clear_lut_byte ; Clear all 256 entries of current bank
+  djnz .draw_screen_map_clear_lut_byte ; Clear all 256 entries of current bank
   dec c                           ; Next bank page
-  jr nz, .draw_screen_clear_lut   ; Repeat for all 3 banks (HL preserved)
+  jr nz, .draw_screen_map_clear_lut ; Repeat for all 3 banks (HL preserved)
 
   ; --- 2. Load Mapped Patterns, 8-Row Colors & Flags for Banks 0, 1, and 2 ---
   ld c, $00                       ; Start at Bank 0 PGT high byte ($00 -> $08 -> $10)
 
-.draw_screen_bank_loop:
+.draw_screen_map_bank_loop:
   ld b, (hl)                      ; Read number of mapped tiles in current bank
   inc hl                          ; Advance to first 6-byte tile entry
   ld a, b                         ; Copy count to A to test for 0
   or a                            ; Check if bank has 0 mapped tiles
-  jr z, .draw_screen_next_bank    ; Skip entry loop if count == 0
+  jr z, .draw_screen_map_next_bank ; Skip entry loop if count == 0
 
-.draw_screen_entry_loop:
+.draw_screen_map_entry_loop:
   push bc                         ; Save B (remaining entries) and C (bank PGT high byte)
 
   ; Read tile_id and collision flag, storing flag into bank_flag_lut[bank][tile_id]
@@ -206,7 +206,7 @@ draw_screen_map:
   push hl                         ; Save descriptor pointer on stack
   ld h, (hl)                      ; Read high byte of pattern_ptr
   ld l, a                         ; HL = pattern_ptr in ROM
-  call .draw_screen_copy_8        ; Copy 8 pattern bytes to VRAM address DE
+  call .draw_screen_map_copy_8    ; Copy 8 pattern bytes to VRAM address DE
   pop hl                          ; Restore descriptor pointer
   inc hl                          ; Advance to color_ptr low byte
 
@@ -217,19 +217,19 @@ draw_screen_map:
   push hl                         ; Save descriptor pointer on stack
   ld h, (hl)                      ; Read high byte of color_ptr
   ld l, a                         ; HL = color_ptr in ROM
-  call .draw_screen_copy_8        ; Copy 8 color bytes to VRAM address DE
+  call .draw_screen_map_copy_8    ; Copy 8 color bytes to VRAM address DE
   pop hl                          ; Restore descriptor pointer
   inc hl                          ; Advance to next 6-byte tile entry
 
   pop bc                          ; Restore B (remaining entries) and C (bank high byte)
-  djnz .draw_screen_entry_loop    ; Repeat for remaining mapped tiles in bank
+  djnz .draw_screen_map_entry_loop ; Repeat for remaining mapped tiles in bank
 
-.draw_screen_next_bank:
+.draw_screen_map_next_bank:
   ld a, c                         ; Load current bank PGT high byte ($00, $08, $10)
   add a, $08                      ; Step to next bank (+$0800 -> +$08 in high byte)
   ld c, a                         ; Update bank PGT high byte
   cp $18                          ; Check if all 3 banks ($00, $08, $10) are done
-  jr nz, .draw_screen_bank_loop   ; Loop until C reaches $18
+  jr nz, .draw_screen_map_bank_loop ; Loop until C reaches $18
 
   ; --- 3. Stream 768 Matrix Bytes to VRAM_PNT ($1800) & Build collision_map ($C200) ---
   ld a, VRAM_PNT & $FF            ; Low byte of VRAM_PNT ($00)
@@ -240,10 +240,10 @@ draw_screen_map:
   ld de, collision_map            ; Destination 32x24 RAM collision grid ($C200-$C4FF)
   ld c, bank_flag_lut >> 8        ; Start at Bank 0 LUT page ($C5 -> $C6 -> $C7)
 
-.draw_screen_matrix_bank:
+.draw_screen_map_matrix_bank:
   ld b, 0                         ; 256 matrix cells per bank (32 cols * 8 rows)
 
-.draw_screen_matrix_cell:
+.draw_screen_map_matrix_cell:
   ld a, (hl)                      ; Read tile_id from ROM screen matrix
   out (VDP_DATA_PORT), a          ; Write tile_id to VRAM_PNT ($1800..$1AFF)
   inc hl                          ; Advance ROM matrix pointer
@@ -255,16 +255,16 @@ draw_screen_map:
   ld (de), a                      ; Store flag into collision_map cell in RAM
   inc de                          ; Advance collision_map pointer
   pop hl                          ; Restore ROM matrix pointer
-  djnz .draw_screen_matrix_cell   ; Repeat for all 256 cells in current bank
+  djnz .draw_screen_map_matrix_cell ; Repeat for all 256 cells in current bank
 
   inc c                           ; Advance to next bank LUT page ($C5 -> $C6 -> $C7)
   ld a, c                         ; Copy LUT page high byte into A
   cp 3 + (bank_flag_lut >> 8)     ; Check if all 3 banks ($C5, $C6, $C7) are done
-  jr nz, .draw_screen_matrix_bank ; Loop until C reaches $C8
+  jr nz, .draw_screen_map_matrix_bank ; Loop until C reaches $C8
 
   ret                             ; Return to caller
 
-.draw_screen_copy_8:
+.draw_screen_map_copy_8:
   ld a, e                         ; Load low byte of VRAM destination address
   out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
   ld a, d                         ; Load high byte of VRAM destination address
