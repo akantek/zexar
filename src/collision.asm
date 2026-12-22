@@ -119,12 +119,12 @@ check_sprite_collision:
 
 ; --- 8 Perimeter Sample Offsets (dx, dy) Around the 16x16 Sprite ---
 sprite_hitbox_offsets:
-  defb SPRITE_HIT_LEFT,  SPRITE_HIT_TOP     ; Top-left corner
-  defb SPRITE_HIT_MID_X, SPRITE_HIT_TOP     ; Top-center edge
-  defb SPRITE_HIT_RIGHT, SPRITE_HIT_TOP     ; Top-right corner
-  defb SPRITE_HIT_LEFT,  SPRITE_HIT_MID_Y   ; Middle-left edge
-  defb SPRITE_HIT_RIGHT, SPRITE_HIT_MID_Y   ; Middle-right edge
-  defb SPRITE_HIT_LEFT,  SPRITE_HIT_BOTTOM  ; Bottom-left corner
-  defb SPRITE_HIT_MID_X, SPRITE_HIT_BOTTOM  ; Bottom-center edge
-  defb SPRITE_HIT_RIGHT, SPRITE_HIT_BOTTOM  ; Bottom-right corner
-  defb $FF                                  ; End-of-table sentinel
+  defb SPRITE_HIT_LEFT,  SPRITE_HIT_TOP    ; Top-left corner
+  defb SPRITE_HIT_MID_X, SPRITE_HIT_TOP    ; Top-center edge
+  defb SPRITE_HIT_RIGHT, SPRITE_HIT_TOP    ; Top-right corner
+  defb SPRITE_HIT_LEFT,  SPRITE_HIT_MID_Y  ; Middle-left edge
+  defb SPRITE_HIT_RIGHT, SPRITE_HIT_MID_Y  ; Middle-right edge
+  defb SPRITE_HIT_LEFT,  SPRITE_HIT_BOTTOM ; Bottom-left corner
+  defb SPRITE_HIT_MID_X, SPRITE_HIT_BOTTOM ; Bottom-center edge
+  defb SPRITE_HIT_RIGHT, SPRITE_HIT_BOTTOM ; Bottom-right corner
+  defb $FF                                 ; End-of-table sentinel

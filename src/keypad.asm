@@ -1,15 +1,18 @@
-; Bit definitions in Register A as returned by the scan_keypad routine.
-KEY_SPACE_BIT:	equ 0
-KEY_SHIFT_BIT:	equ 1
-KEY_CTRL_BIT:	equ 2
-KEY_LEFT_BIT:   equ 4
-KEY_UP_BIT:     equ 5
-KEY_DOWN_BIT:   equ 6
-KEY_RIGHT_BIT:  equ 7
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+
+; --- Key Bits in Register A as Returned by scan_keypad (0 = pressed) ---
+KEY_SPACE_BIT:          equ 0   ; Space Bar
+KEY_SHIFT_BIT:          equ 1   ; SHIFT
+KEY_CTRL_BIT:           equ 2   ; CTRL
+KEY_LEFT_BIT:           equ 4   ; Left Arrow
+KEY_UP_BIT:             equ 5   ; Up Arrow
+KEY_DOWN_BIT:           equ 6   ; Down Arrow
+KEY_RIGHT_BIT:          equ 7   ; Right Arrow
 
 ; --- Keyboard Matrix Rows Used by scan_keypad ---
-KEYBOARD_ROW_MODIFIERS: equ 6           ; Row 6: SHIFT (bit 0), CTRL (bit 1)
-KEYBOARD_ROW_ARROWS:    equ 8           ; Row 8: SPACE (bit 0), arrows (bits 4-7)
+KEYBOARD_ROW_MODIFIERS: equ 6   ; Row 6: SHIFT (bit 0), CTRL (bit 1)
+KEYBOARD_ROW_ARROWS:    equ 8   ; Row 8: SPACE (bit 0), arrows (bits 4-7)
 
 ; ==============================================================================
 ; Routine:      scan_keypad
@@ -108,4 +111,3 @@ scan_keypad:
   ret po                          ; Caller had interrupts disabled -> return with DI
   ei                              ; Caller had interrupts enabled -> re-enable them
   ret                             ; Return with A = key state
-

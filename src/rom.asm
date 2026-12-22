@@ -1,16 +1,19 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
+; --- Declarations (equ only, emit no bytes) ---
 include "header.asm"
+include "ram.asm"
 
 org $8000
 
 header:
-  db "AB"
-  dw main
-  dw 0, 0, 0
-  dw 0, 0, 0
+  defb "AB"
+  defw main
+  defw 0, 0, 0
+  defw 0, 0, 0
 
+; --- Code ---
 include "main.asm"
 include "intro.asm"
 include "keypad.asm"
@@ -18,8 +21,10 @@ include "collision.asm"
 include "assets.asm"
 include "vdp.asm"
 include "vblank.asm"
-include "ram.asm"
+
+; --- Generated Data (tools/*.sh) ---
 include "tilesheet.asm"
 include "spritesheet.asm"
 include "screenmaps.asm"
+
   ds $C000 - $, 0

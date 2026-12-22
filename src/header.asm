@@ -40,14 +40,13 @@ VRAM_CT_BANK1:     equ $2800  ; Color Table - Bank 1 (Rows  8-15)
 VRAM_CT_BANK2:     equ $3000  ; Color Table - Bank 2 (Rows 16-23)
 VRAM_SPT:          equ $3800  ; Sprite Pattern Generator Table
 
-
 SCREEN_COLS:       equ 32     ; Tiles per horizontal row
 SCREEN_ROWS:       equ 24     ; Tile rows on screen
 
 ; --- PPI (Programmable Peripheral Interface) ---
 ; Used for Keyboard scanning, Memory mapping, etc.
-PPI_PORT_B:       equ $A9         ; Read: Keyboard Column Status
-PPI_PORT_C:       equ $AA         ; Write: Select Keyboard Row
+PPI_PORT_B:        equ $A9    ; Read: Keyboard Column Status
+PPI_PORT_C:        equ $AA    ; Write: Select Keyboard Row
 
 ; --- MSX Colors ---
 TRANSPARENT:       equ 0
@@ -66,4 +65,3 @@ GREEN:             equ 12
 MAGENTA:           equ 13
 GRAY:              equ 14
 WHITE:             equ 15
-

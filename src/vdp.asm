@@ -275,4 +275,3 @@ draw_screen_map:
   ld c, VDP_DATA_PORT             ; VDP data port ($98) for OTIR
   otir                            ; Blast 8 bytes from (HL) to VRAM
   ret                             ; Return (DE preserved)
-

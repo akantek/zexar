@@ -59,4 +59,3 @@ wait_vsync:
   xor a                           ; Fast way to clear A (A = 0)
   ld (vsync_flag), a              ; Reset the flag for the next frame
   ret                             ; Return to caller
-

@@ -50,4 +50,3 @@ boot:
   call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
   ret                             ; Return to main (display blanked, interrupts disabled)
-
