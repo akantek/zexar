@@ -4,13 +4,17 @@
 ; MSX Hardware Order: Top-Left, Bottom-Left, Top-Right, Bottom-Right
 ; =================================================================
 
-SPRITE_ZEXAR_RIGHT_ARMOR: equ 0
-SPRITE_ZEXAR_RIGHT_TRIM: equ 4
-SPRITE_ZEXAR_LEFT_ARMOR: equ 8
-SPRITE_ZEXAR_LEFT_TRIM: equ 12
+SPRITE_ZEXAR1_RIGHT_ARMOR: equ 0
+SPRITE_ZEXAR1_RIGHT_TRIM: equ 4
+SPRITE_ZEXAR1_LEFT_ARMOR: equ 8
+SPRITE_ZEXAR1_LEFT_TRIM: equ 12
+SPRITE_ZEXAR2_RIGHT_ARMOR: equ 16
+SPRITE_ZEXAR2_RIGHT_TRIM: equ 20
+SPRITE_ZEXAR2_LEFT_ARMOR: equ 24
+SPRITE_ZEXAR2_LEFT_TRIM: equ 28
 
 sprite_patterns_start:
-_zexar_right_armor_pattern:
+_zexar1_right_armor_pattern:
   ; Top-Left
   defb %00000011
   defb %00000001
@@ -47,7 +51,7 @@ _zexar_right_armor_pattern:
   defb %00001000
   defb %00000000
   defb %00000000
-_zexar_right_trim_pattern:
+_zexar1_right_trim_pattern:
   ; Top-Left
   defb %00000000
   defb %00000010
@@ -84,10 +88,10 @@ _zexar_right_trim_pattern:
   defb %00010100
   defb %00110110
   defb %00000011
-_zexar_left_armor_pattern:
+_zexar1_left_armor_pattern:
   ; Top-Left
   defb %00000011
-  defb %00000111
+  defb %00000011
   defb %00000110
   defb %00000011
   defb %00000110
@@ -121,10 +125,158 @@ _zexar_left_armor_pattern:
   defb %00001100
   defb %00000000
   defb %00000000
-_zexar_left_trim_pattern:
+_zexar1_left_trim_pattern:
   ; Top-Left
   defb %00000000
+  defb %00000100
   defb %00000000
+  defb %00000000
+  defb %00100000
+  defb %01110000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000111
+  defb %00000011
+  defb %00001000
+  defb %00000000
+  defb %00000000
+  defb %00101000
+  defb %01101100
+  defb %11000000
+  ; Top-Right
+  defb %00000000
+  defb %01000000
+  defb %11100000
+  defb %00000000
+  defb %00000000
+  defb %11000000
+  defb %00000100
+  defb %00100000
+  ; Bottom-Right
+  defb %00000000
+  defb %01100000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000010
+  defb %00001111
+  defb %00011101
+_zexar2_right_armor_pattern:
+  ; Top-Left
+  defb %00000011
+  defb %00000001
+  defb %00000000
+  defb %00000011
+  defb %00001110
+  defb %00011100
+  defb %00011110
+  defb %00111001
+  ; Bottom-Left
+  defb %00011100
+  defb %00000000
+  defb %00001110
+  defb %00011100
+  defb %00111000
+  defb %00110000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %11000000
+  defb %11000000
+  defb %01100000
+  defb %11000000
+  defb %01100000
+  defb %01100000
+  defb %01101100
+  defb %11101000
+  ; Bottom-Right
+  defb %00000000
+  defb %00011000
+  defb %00001100
+  defb %00011100
+  defb %00011100
+  defb %00001000
+  defb %00000000
+  defb %00000000
+_zexar2_right_trim_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000010
+  defb %00000111
+  defb %00000000
+  defb %00000000
+  defb %00000011
+  defb %00100000
+  defb %00000100
+  ; Bottom-Left
+  defb %00000000
+  defb %00000110
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01000000
+  defb %11110000
+  defb %10111000
+  ; Top-Right
+  defb %00000000
+  defb %00100000
+  defb %00000000
+  defb %00000000
+  defb %00000100
+  defb %00001110
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %11100000
+  defb %11000000
+  defb %00010000
+  defb %00000000
+  defb %00000000
+  defb %00010100
+  defb %00110110
+  defb %00000011
+_zexar2_left_armor_pattern:
+  ; Top-Left
+  defb %00000011
+  defb %00000011
+  defb %00000110
+  defb %00000011
+  defb %00000110
+  defb %00000110
+  defb %00110110
+  defb %00010111
+  ; Bottom-Left
+  defb %00000000
+  defb %00011000
+  defb %00110000
+  defb %00111000
+  defb %00111000
+  defb %00010000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %11000000
+  defb %10000000
+  defb %00000000
+  defb %11000000
+  defb %01110000
+  defb %00111000
+  defb %01111000
+  defb %10011100
+  ; Bottom-Right
+  defb %00111000
+  defb %00000000
+  defb %01110000
+  defb %00111000
+  defb %00011100
+  defb %00001100
+  defb %00000000
+  defb %00000000
+_zexar2_left_trim_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000100
   defb %00000000
   defb %00000000
   defb %00100000

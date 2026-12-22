@@ -114,9 +114,9 @@ move_player:
   bit KEY_RIGHT_BIT, b            ; Left is pressed -> check if Right is also pressed
   ret z                           ; Both Left + Right pressed -> ignore horizontal
 
-  ld a, SPRITE_ZEXAR_LEFT_ARMOR   ; Select left-facing armor pattern (8)
+  ld a, SPRITE_ZEXAR1_LEFT_ARMOR   ; Select left-facing armor pattern (8)
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR_LEFT_TRIM    ; Select left-facing red trim pattern (12)
+  ld a, SPRITE_ZEXAR1_LEFT_TRIM    ; Select left-facing red trim pattern (12)
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
 
   ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
@@ -136,9 +136,9 @@ move_player:
   bit KEY_RIGHT_BIT, b            ; Left not pressed; test Right Arrow (Z = pressed)
   ret nz                          ; Neither Left nor Right pressed -> return
 
-  ld a, SPRITE_ZEXAR_RIGHT_ARMOR  ; Select right-facing armor pattern (0)
+  ld a, SPRITE_ZEXAR1_RIGHT_ARMOR  ; Select right-facing armor pattern (0)
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR_RIGHT_TRIM   ; Select right-facing red trim pattern (4)
+  ld a, SPRITE_ZEXAR1_RIGHT_TRIM   ; Select right-facing red trim pattern (4)
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
 
   ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
@@ -207,5 +207,5 @@ PLAYER_START_Y:    equ 96     ; Player start screen Y (pixels)
 FRAMES_PER_SECOND: equ 60     ; VBlank interrupts per second (60 Hz NTSC)
 
 stage1_sprites_attributes_data:
-  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR_RIGHT_ARMOR, WHITE ; Sprite 0: armor
-  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR_RIGHT_TRIM,  RED   ; Sprite 1: trim
+  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, WHITE ; Sprite 0: armor
+  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  RED   ; Sprite 1: trim

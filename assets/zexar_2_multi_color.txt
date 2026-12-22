@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-color sprite shrunk from thex2.png (16x24, 4 colors -> 16x16, 3 colors).
+; Blue pixels were merged into red so the sprite uses 3 colors (2 MSX1 sprite layers):
+;   0 = black (transparent)
+;   1 = white / light-blue armor
+;   2 = red (original red + blue)
+
+-- zexar_2 1=white 2=red
+
+00000001 11100000
+00000002 22120000
+00000022 00110000
+00000001 11010000
+00000002 20110000
+00000221 11010000
+00000221 11000200
+00000221 12111220
+
+00000022 21112200
+00000002 22222000
+00000110 11112000
+00001111 12222000
+00221111 11122000
+02211111 11222000
+00222000 00222000
+00200000 02202220

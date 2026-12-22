@@ -1,0 +1,55 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; Multi-color 16x16 MSX1 meta-sprite definitions.
+;   0 = transparent
+;   1 = color layer 1
+;   2 = color layer 2
+;   3 = color layer 3
+;
+; Header format:
+;   -- <name> [1=<suffix> 2=<suffix> 3=<suffix>]
+;   If layer suffixes are omitted, output sprites default to <name>_color1, _color2, _color3.
+;   Only colors actually used in a sprite are emitted.
+;
+; Rows may be written as two 8-digit blocks ('00000011 11000000') or 16 contiguous digits.
+
+-- zexar_right 1=armor 2=trim
+
+00000011 11000000
+00000021 11200000
+00000222 01100000
+00000011 11000000
+00001110 01100200
+00011122 01102220
+00211110 01101100
+00111201 11101000
+
+00011100 22200000
+00000220 22011000
+00001110 00021100
+00011100 00011100
+00111000 00011100
+02110000 00021200
+22220000 00220220
+20222000 00000022
+
+-- zexar_left 1=armor 2=trim
+
+00000011 11000000
+00000211 12000000
+00000110 22200000
+00000011 11000000
+00200110 01110000
+02220110 22111000
+00110110 01111200
+00010111 10211100
+
+00000222 00111000
+00011022 02200000
+00112000 01110000
+00111000 00111000
+00111000 00011100
+00212000 00001120
+02202200 00002222
+22000000 00022202
