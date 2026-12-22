@@ -58,9 +58,9 @@ load_sprite_attributes:
   or a                            ; Test if A (sprite count) is 0
   ret z                           ; If 0 sprites, exit immediately
 
-  ; --- 2. Compute Byte Count & Source ---
+  ; --- 2. Compute Byte Count & Source (Count * SAT_ENTRY_SIZE) ---
   add a, a                        ; A = sprite count * 2
-  add a, a                        ; A = sprite count * 4 (4 bytes per sprite)
+  add a, a                        ; A = sprite count * 4 (SAT_ENTRY_SIZE)
   ld b, a                         ; B = total byte count for OTIR
   ld hl, shadow_sat               ; Source: shadow SAT in RAM
   ld c, VDP_DATA_PORT             ; C = VDP data port ($98) for OTIR

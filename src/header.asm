@@ -43,6 +43,13 @@ VRAM_SPT:          equ $3800  ; Sprite Pattern Generator Table
 SCREEN_COLS:       equ 32     ; Tiles per horizontal row
 SCREEN_ROWS:       equ 24     ; Tile rows on screen
 
+; --- Sprite Attribute Table (SAT) Layout ---
+SAT_NUM_SPRITES:   equ 32                               ; Hardware sprite slots
+SAT_ENTRY_SIZE:    equ 4                                ; Bytes per sprite (Y, X, Pattern, Color)
+SAT_SIZE:          equ SAT_NUM_SPRITES * SAT_ENTRY_SIZE ; 128 bytes
+SPRITE_HIDE_Y:     equ $D0    ; SAT Y value that hides this and all following sprites
+SPRITE_Y_BIAS:     equ 1      ; VDP draws a sprite at screen Y = SAT Y + 1
+
 ; --- PPI (Programmable Peripheral Interface) ---
 ; Used for Keyboard scanning, Memory mapping, etc.
 PPI_PORT_B:        equ $A9    ; Read: Keyboard Column Status

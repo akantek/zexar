@@ -42,18 +42,18 @@ intro:
   ; ==========================================================================
   call move_player                ; Poll keypad and update player in shadow_sat
 
-  ; --- Increment Frame Counter (Beep Every 60 Frames / ~1 Second) ---
+  ; --- Increment Frame Counter (Reset Every FRAMES_PER_SECOND / ~1 Second) ---
   ld hl, frame_count              ; Point HL to frame_count in RAM
   inc (hl)                        ; frame_count++
 
   ld a, (hl)                      ; Load updated frame_count into A
-  cp 60                           ; Compare A against 60 frames
-  jr nz, .not_60_frames           ; Skip reset/beep if frame_count != 60
+  cp FRAMES_PER_SECOND            ; Has one second (60 frames) elapsed?
+  jr nz, .intro_not_one_second    ; Skip reset/beep if not yet one second
 
   ld (hl), 0                      ; Reset frame_count back to 0
   ; call BEEP                                     ; BIOS ($00C0): Play debug beep (~1 Hz)
 
-.not_60_frames:
+.intro_not_one_second:
   jr .intro_loop                  ; Loop indefinitely on intro screen
 
 
@@ -173,36 +173,39 @@ move_player:
 ; Destroys:     A, BC, DE, HL (from LDIR and write_vram_large)
 ; ==============================================================================
 init_sprite_attributes:
-  ; --- 1. Fill All 128 Bytes of shadow_sat with $D0 (Hide All 32 Sprites) ---
+  ; --- 1. Fill All SAT_SIZE Bytes of shadow_sat with SPRITE_HIDE_Y (Hide All Sprites) ---
   ld hl, shadow_sat               ; Start at first byte of shadow SAT in RAM
-  ld a, $D0                       ; Y = $D0 hides sprite and all following sprites
-  ld b, 128                       ; 32 sprites * 4 bytes = 128 bytes total
+  ld a, SPRITE_HIDE_Y             ; Y = $D0 hides sprite and all following sprites
+  ld b, SAT_SIZE                  ; 32 sprites * 4 bytes = 128 bytes total
 .clear_shadow_sat_loop:
-  ld (hl), a                      ; Write $D0 to current shadow SAT byte
+  ld (hl), a                      ; Write SPRITE_HIDE_Y to current shadow SAT byte
   inc hl                          ; Advance to next byte in shadow SAT
-  djnz .clear_shadow_sat_loop     ; Repeat for all 128 bytes
+  djnz .clear_shadow_sat_loop     ; Repeat for all SAT_SIZE bytes
 
   ; --- 2. Copy Initial Sprite Attributes into shadow_sat (If BC > 0) ---
   ld hl, stage1_sprites_attributes_data ; Source sprite attributes in ROM
   ld de, shadow_sat               ; Destination shadow SAT in RAM
-  ld bc, INIT_NUM_SPRITES * 4     ; Number of active sprite bytes
+  ld bc, INIT_NUM_SPRITES * SAT_ENTRY_SIZE ; Number of active sprite bytes
   ld a, b                         ; Load high byte of BC into A
   or c                            ; Check if BC == 0
   jr z, .skip_sat_copy            ; Skip LDIR if 0 (avoids 64 KB copy)
   ldir                            ; Copy active sprites into shadow_sat
 .skip_sat_copy:
 
-  ; --- 3. Copy Full 128-Byte shadow_sat to VRAM_SAT ($1B00) ---
+  ; --- 3. Copy Full SAT_SIZE-Byte shadow_sat to VRAM_SAT ($1B00) ---
   ld hl, shadow_sat               ; Source shadow SAT in RAM
   ld de, VRAM_SAT                 ; Destination Sprite Attribute Table ($1B00)
-  ld bc, 128                      ; Copy all 32 sprites * 4 bytes (128 bytes)
+  ld bc, SAT_SIZE                 ; Copy all 32 sprites * 4 bytes (128 bytes)
   call write_vram_large           ; Upload entire SAT so RAM and VRAM match
   ret                             ; Return to caller
 
 
-; --- Initial Sprite Attributes (Y - 1, X, Pattern Index, Color) ---
-INIT_NUM_SPRITES: equ 2
+; --- Initial Sprite Attributes (SAT Y, X, Pattern Index, Color) ---
+INIT_NUM_SPRITES:  equ 2      ; Player armor + trim layers
+PLAYER_START_X:    equ 120    ; Player start X (pixels)
+PLAYER_START_Y:    equ 96     ; Player start screen Y (pixels)
+FRAMES_PER_SECOND: equ 60     ; VBlank interrupts per second (60 Hz NTSC)
 
 stage1_sprites_attributes_data:
-  defb 96 - 1, 120, SPRITE_ZEXAR_RIGHT_ARMOR, WHITE ; Sprite 0: white/gray mech armor
-  defb 96 - 1, 120, SPRITE_ZEXAR_RIGHT_TRIM,  RED   ; Sprite 1: red visor, chest & boots
+  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR_RIGHT_ARMOR, WHITE ; Sprite 0: armor
+  defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR_RIGHT_TRIM,  RED   ; Sprite 1: trim
