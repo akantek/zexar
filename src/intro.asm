@@ -22,6 +22,7 @@ intro:
   ; --- 4. Re-enable Display & Start VBlank-Synced Intro Loop ---
   xor a                           ; A = 0
   ld (vsync_flag), a              ; Clear any stale VBlank flag before loop
+  ld (player_anim_frame), a       ; Start player animation on frame 0 (ZEXAR1)
   call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
   ei                              ; Ensure interrupts are enabled for wait_vsync
 
@@ -114,10 +115,8 @@ move_player:
   bit KEY_RIGHT_BIT, b            ; Left is pressed -> check if Right is also pressed
   ret z                           ; Both Left + Right pressed -> ignore horizontal
 
-  ld a, SPRITE_ZEXAR1_LEFT_ARMOR   ; Select left-facing armor pattern (8)
-  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR1_LEFT_TRIM    ; Select left-facing red trim pattern (12)
-  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ld hl, player_left_anim_table   ; Point to left-facing 3-frame pattern table
+  call .move_player_step_anim     ; Advance 8-frame counter & update patterns
 
   ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
   ld e, a                         ; E = candidate SAT Y
@@ -136,10 +135,8 @@ move_player:
   bit KEY_RIGHT_BIT, b            ; Left not pressed; test Right Arrow (Z = pressed)
   ret nz                          ; Neither Left nor Right pressed -> return
 
-  ld a, SPRITE_ZEXAR1_RIGHT_ARMOR  ; Select right-facing armor pattern (0)
-  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEXAR1_RIGHT_TRIM   ; Select right-facing red trim pattern (4)
-  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ld hl, player_right_anim_table  ; Point to right-facing 3-frame pattern table
+  call .move_player_step_anim     ; Advance 8-frame counter & update patterns
 
   ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
   ld e, a                         ; E = candidate SAT Y
@@ -153,6 +150,30 @@ move_player:
   ld (sprite0_x), a               ; Update Sprite 0 (gray layer) X in shadow_sat
   ld (sprite1_x), a               ; Update Sprite 1 (blue layer) X in shadow_sat
   ret                             ; Return to caller
+
+; Internal helper: advances player_anim_frame (0..23, 8 frames per pattern)
+; and writes the active (armor, trim) pair from HL into shadow_sat.
+.move_player_step_anim:
+  ld a, (player_anim_frame)       ; Load walk frame counter (0..23)
+  inc a                           ; Advance counter by 1 frame
+  cp PLAYER_ANIM_CYCLE_LEN        ; Reached end of 3-frame cycle (24)?
+  jr c, .move_player_anim_no_wrap ; Still in 0..23 -> keep value
+  xor a                           ; Wrap counter back to 0
+.move_player_anim_no_wrap:
+  ld (player_anim_frame), a       ; Store updated counter in RAM
+  srl a                           ; A = counter / 2
+  srl a                           ; A = counter / 4
+  srl a                           ; A = counter / 8 (frame index 0, 1, or 2)
+  add a, a                        ; A = frame index * 2 (table offset: 0, 2, or 4)
+  ld e, a                         ; DE = byte offset into pattern table
+  ld d, 0                         ; Zero-extend offset into DE
+  add hl, de                      ; HL = &anim_table[frame]
+  ld a, (hl)                      ; Read armor sprite pattern index
+  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
+  inc hl                          ; Advance to trim pattern byte
+  ld a, (hl)                      ; Read trim sprite pattern index
+  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ret                             ; Return to move_player
 
 
 ; ==============================================================================
@@ -201,10 +222,23 @@ init_sprite_attributes:
 
 
 ; --- Initial Sprite Attributes (SAT Y, X, Pattern Index, Color) ---
-INIT_NUM_SPRITES:  equ 2      ; Player armor + trim layers
-PLAYER_START_X:    equ 120    ; Player start X (pixels)
-PLAYER_START_Y:    equ 96     ; Player start screen Y (pixels)
-FRAMES_PER_SECOND: equ 60     ; VBlank interrupts per second (60 Hz NTSC)
+INIT_NUM_SPRITES:      equ 2      ; Player armor + trim layers
+PLAYER_START_X:        equ 120    ; Player start X (pixels)
+PLAYER_START_Y:        equ 96     ; Player start screen Y (pixels)
+FRAMES_PER_SECOND:     equ 60     ; VBlank interrupts per second (60 Hz NTSC)
+PLAYER_ANIM_DELAY:     equ 8      ; Frames to wait before advancing pattern
+PLAYER_ANIM_FRAMES:    equ 3      ; Number of frames in walk cycle (ZEXAR1..3)
+PLAYER_ANIM_CYCLE_LEN: equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
+
+player_left_anim_table:
+  defb SPRITE_ZEXAR1_LEFT_ARMOR,  SPRITE_ZEXAR1_LEFT_TRIM   ; Frame 0 (counter 0..7)
+  defb SPRITE_ZEXAR2_LEFT_ARMOR,  SPRITE_ZEXAR2_LEFT_TRIM   ; Frame 1 (counter 8..15)
+  defb SPRITE_ZEXAR3_LEFT_ARMOR,  SPRITE_ZEXAR3_LEFT_TRIM   ; Frame 2 (counter 16..23)
+
+player_right_anim_table:
+  defb SPRITE_ZEXAR1_RIGHT_ARMOR, SPRITE_ZEXAR1_RIGHT_TRIM  ; Frame 0 (counter 0..7)
+  defb SPRITE_ZEXAR2_RIGHT_ARMOR, SPRITE_ZEXAR2_RIGHT_TRIM  ; Frame 1 (counter 8..15)
+  defb SPRITE_ZEXAR3_RIGHT_ARMOR, SPRITE_ZEXAR3_RIGHT_TRIM  ; Frame 2 (counter 16..23)
 
 stage1_sprites_attributes_data:
   defb PLAYER_START_Y - SPRITE_Y_BIAS, PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, WHITE ; Sprite 0: armor

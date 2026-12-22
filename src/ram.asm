@@ -4,9 +4,10 @@
 ; ==============================================================================
 ; RAM VARIABLES
 ; ==============================================================================
-old_htimi:   equ $C000  ; 5 Bytes ($C000-$C004)
-vsync_flag:  equ $C00A  ; 1 Byte
-frame_count: equ $C00B  ; 1 Byte
+old_htimi:         equ $C000  ; 5 Bytes ($C000-$C004)
+vsync_flag:        equ $C00A  ; 1 Byte
+frame_count:       equ $C00B  ; 1 Byte
+player_anim_frame: equ $C00C  ; 1 Byte (walk counter 0..23; /8 selects ZEXAR1..3)
 
 shadow_sat:      equ $C120
 
