@@ -10,9 +10,22 @@ import sys
 VALID_TILE_FLAGS = ("passable", "solid")
 
 
-def tile_constant_name(tile_name):
-    """Convert a tile name (e.g. 'brick', 'floor-left') into a TILE_* constant."""
-    return "TILE_" + re.sub(r"[^A-Za-z0-9]", "_", tile_name).upper()
+def sanitize_ident(name):
+    """Convert a tile/glyph name into a valid assembler identifier."""
+    return re.sub(r"[^A-Za-z0-9]", "_", name)
+
+
+def tile_constant_name(tile_name, const_prefix="TILE"):
+    """Convert a tile name (e.g. 'brick', 'A') into a <PREFIX>_* constant."""
+    return f"{const_prefix}_{sanitize_ident(tile_name).upper()}"
+
+
+def pattern_label_name(tile_name, const_prefix="TILE"):
+    """Convert a tile/glyph name into its assembler pattern label."""
+    ident = sanitize_ident(tile_name)
+    if const_prefix == "TILE":
+        return f"_{ident}_pattern"
+    return f"_{const_prefix.lower()}_{ident}_pattern"
 
 
 def parse_tile_header(line, line_num):
@@ -46,8 +59,9 @@ def read_tile_names(input_path):
     return names
 
 
-def convert_asset_data(input_path, output_path, asset_name):
+def convert_asset_data(input_path, output_path, asset_name, const_prefix="TILE"):
     try:
+        const_prefix = sanitize_ident(const_prefix).upper()
         tile_names = read_tile_names(input_path)
 
         with open(input_path, "r") as f_in, open(output_path, "w") as f_out:
@@ -61,9 +75,11 @@ def convert_asset_data(input_path, output_path, asset_name):
             f_out.write("; Any manual modifications will be overwritten.\n")
             f_out.write("; " + "=" * 65 + "\n\n")
 
-            # --- Tile ID constants (index of each tile in the pattern table) ---
+            # --- Tile/Font ID constants (index of each pattern in the table) ---
             for tile_id, tile_name in enumerate(tile_names):
-                f_out.write(f"{tile_constant_name(tile_name)}: equ {tile_id}\n")
+                f_out.write(
+                    f"{tile_constant_name(tile_name, const_prefix)}: equ {tile_id}\n"
+                )
             f_out.write("\n")
 
             f_out.write(f"{asset_name}_start:\n")
@@ -80,17 +96,21 @@ def convert_asset_data(input_path, output_path, asset_name):
                 # Handle the tile label
                 if line.startswith("--"):
                     tile_name, _ = parse_tile_header(line, line_num)
-                    f_out.write(f"_{tile_name}_pattern:\n")
+                    f_out.write(f"{pattern_label_name(tile_name, const_prefix)}:\n")
                     row = 0
 
                 # Handle the binary rows
                 else:
+                    if len(line) != 8 or any(ch not in "01" for ch in line):
+                        raise ValueError(
+                            f"Line {line_num}: Expected 8 bits of 0/1, got '{line}'"
+                        )
                     # Pad the binary string with spaces to align the comments nicely
                     f_out.write(f"  defb %{line:8}    ; Row {row}\n")
                     row += 1
             f_out.write(f"{asset_name}_end:\n")
 
-        print(f"Successfully converted tiles to {output_path}")
+        print(f"Successfully converted {len(tile_names)} pattern(s) to {output_path}")
 
     except FileNotFoundError:
         print(f"Error: Could not find the input file '{input_path}'", file=sys.stderr)
@@ -104,9 +124,12 @@ def convert_asset_data(input_path, output_path, asset_name):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("Usage: python tiles_parser.py <input_file.txt> <output_file.asm> <asset_name>")
+    if len(sys.argv) not in (4, 5):
+        print(
+            "Usage: python3 assets_parser.py <input_file.txt> <output_file.asm> "
+            "<asset_name> [const_prefix]"
+        )
         sys.exit(1)
 
-    convert_asset_data(sys.argv[1], sys.argv[2], sys.argv[3])
-
+    prefix = sys.argv[4] if len(sys.argv) == 5 else "TILE"
+    convert_asset_data(sys.argv[1], sys.argv[2], sys.argv[3], prefix)

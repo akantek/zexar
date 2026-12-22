@@ -13,7 +13,18 @@
   RED,       WHITE      ; Row 6: lower brick body
   WHITE,     WHITE      ; Row 7: mortar
 
+[palette font_color]
+  GRAY,  BLACK          ; Row 0
+  GRAY,  BLACK          ; Row 1
+  WHITE, BLACK          ; Row 2
+  WHITE, BLACK          ; Row 3
+  WHITE, BLACK          ; Row 4
+  WHITE, BLACK          ; Row 5
+  GRAY,  BLACK          ; Row 6
+  GRAY,  BLACK          ; Row 7
+
 [bank 0]
+@font: @font_color
 '.' = empty: BLACK, BLACK
 '#' = brick: @brick_red
 
@@ -30,6 +41,7 @@
   DARK_BLUE,  WHITE     ; Row 7
 
 [bank 2]
+@font: @font_color
 '.' = empty: BLACK, BLACK
 
 [matrix 0]
@@ -58,6 +70,6 @@
 ................................
 ................................
 ................................
-................................
+.....A..........................
 ................................
 ................................

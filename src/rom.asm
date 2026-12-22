@@ -25,6 +25,7 @@ include "vblank.asm"
 
 ; --- Generated Data (tools/*.sh) ---
 include "tilesheet.asm"
+include "fonts.asm"
 include "spritesheet.asm"
 include "screenmaps.asm"
 

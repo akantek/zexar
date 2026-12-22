@@ -25,6 +25,21 @@ MSX_COLORS = {
     "WHITE": 15,
 }
 
+TILE_FLAGS = {
+    "passable": 0,
+    "solid": 1,
+}
+
+# Default single-character mappings for named punctuation/space glyphs in fonts.txt
+FONT_SPECIAL_GLYPHS = {
+    "interrogation": "!",
+    "exclamation": "!",
+    "question": "?",
+    "semi_colon": ";",
+    "colon": ":",
+    "space": " ",
+}
+
 
 def strip_comment(raw_line):
     """Strip ';' comments while preserving a leading ';' glyph literal."""
@@ -36,42 +51,53 @@ def strip_comment(raw_line):
     return raw_line.split(";", 1)[0].strip()
 
 
-TILE_FLAGS = {
-    "passable": 0,
-    "solid": 1,
-}
-
-
 def sanitize_ident(name):
     """Convert a name into a valid assembler identifier."""
     return re.sub(r"[^A-Za-z0-9]", "_", name)
 
 
-def read_known_tiles(tiles_path):
-    """Read valid tile names and their collision flag bytes from tiles.txt."""
-    known = {}
-    with open(tiles_path, "r") as f_in:
+def read_tile_catalog(path, label_prefix=""):
+    """Read tile/font names, collision flags, and pattern labels from a .txt file."""
+    catalog = {}
+    with open(path, "r") as f_in:
         for line_num, raw_line in enumerate(f_in, start=1):
             line = raw_line.split(";", 1)[0].strip()
             if line.startswith("--"):
                 parts = line[2:].strip().split()
                 if not parts:
                     raise ValueError(
-                        f"{tiles_path}:{line_num}: Empty tile name after '--'"
+                        f"{path}:{line_num}: Empty tile name after '--'"
                     )
                 if len(parts) > 2:
                     raise ValueError(
-                        f"{tiles_path}:{line_num}: Expected '-- <name> [passable|solid]'"
+                        f"{path}:{line_num}: Expected '-- <name> [passable|solid]'"
                     )
                 tile_name = parts[0]
                 flag_name = parts[1].lower() if len(parts) == 2 else "passable"
                 if flag_name not in TILE_FLAGS:
                     raise ValueError(
-                        f"{tiles_path}:{line_num}: Unknown collision flag '{parts[1]}' "
+                        f"{path}:{line_num}: Unknown collision flag '{parts[1]}' "
                         f"for tile '{tile_name}'"
                     )
-                known[tile_name] = TILE_FLAGS[flag_name]
-    return known
+                ident = sanitize_ident(tile_name)
+                if label_prefix:
+                    pat_label = f"_{label_prefix}_{ident}_pattern"
+                else:
+                    pat_label = f"_{ident}_pattern"
+                catalog[tile_name] = (TILE_FLAGS[flag_name], pat_label)
+    return catalog
+
+
+def build_font_char_map(font_catalog):
+    """Map printable characters (e.g. 'A', '0', '!', ' ') to font catalog names."""
+    char_map = {}
+    for name in font_catalog:
+        if len(name) == 1:
+            char_map[name] = name
+        elif name.lower() in FONT_SPECIAL_GLYPHS:
+            ch = FONT_SPECIAL_GLYPHS[name.lower()]
+            char_map.setdefault(ch, name)
+    return char_map
 
 
 def parse_color_token(token, line_num):
@@ -112,10 +138,12 @@ def parse_tile_id(token, line_num):
     return val
 
 
-def parse_screenmaps(screenmaps_path, known_tiles):
-    """Parse and validate all screenmaps, returning (screens, color_pool)."""
+def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
+    """Parse and validate all screenmaps, returning (screens, color_pool, color_to_label)."""
     with open(screenmaps_path, "r") as f_in:
         raw_lines = list(enumerate(f_in, start=1))
+
+    font_char_map = build_font_char_map(font_catalog)
 
     screens = []
     global_palettes = {}
@@ -165,6 +193,55 @@ def parse_screenmaps(screenmaps_path, known_tiles):
                 )
         screens.append(current_screen)
 
+    def resolve_color_spec(color_spec, line_num, label_desc):
+        """Resolve Style 1A color spec (@palette, FG, BG, or 8-row indented block)."""
+        nonlocal idx
+        if color_spec.startswith("@"):
+            pal_name = color_spec[1:].strip()
+            if pal_name not in current_screen["palettes"]:
+                raise ValueError(
+                    f"Line {line_num}: Unknown palette '@{pal_name}'"
+                )
+            return current_screen["palettes"][pal_name]
+        if color_spec:
+            byte_val = parse_color_pair(color_spec, line_num)
+            return tuple([byte_val] * 8)
+
+        inline_rows = []
+        while idx < total and len(inline_rows) < 8:
+            sub_line_num, sub_raw = raw_lines[idx]
+            sub_line = strip_comment(sub_raw)
+            if not sub_line:
+                idx += 1
+                continue
+            if (
+                sub_line.startswith("--")
+                or sub_line.startswith("[")
+                or sub_line.startswith("@font")
+                or re.match(r"^(?:(\$[0-9A-Fa-f]+|\d+)\s+)?'.'\s*=", sub_line)
+            ):
+                break
+            idx += 1
+            inline_rows.append(parse_color_pair(sub_line, sub_line_num))
+
+        if len(inline_rows) != 8:
+            raise ValueError(
+                f"Line {line_num}: Inline color block for {label_desc} "
+                f"has {len(inline_rows)} row(s) (expected 8)"
+            )
+        return tuple(inline_rows)
+
+    def alloc_next_tile_id(bank_idx, line_num):
+        used_ids = current_screen["used_ids"][bank_idx]
+        tile_id = 0
+        while tile_id in used_ids:
+            tile_id += 1
+        if tile_id > 255:
+            raise ValueError(
+                f"Line {line_num}: Too many tiles in [bank {bank_idx}] (max 256)"
+            )
+        return tile_id
+
     idx = 0
     total = len(raw_lines)
 
@@ -172,13 +249,22 @@ def parse_screenmaps(screenmaps_path, known_tiles):
         line_num, raw_line = raw_lines[idx]
         idx += 1
 
-        # In matrix sections, preserve exact characters (skip blank/comment lines)
+        # In matrix sections, preserve exact 32-character rows (skip blank/comment lines)
         if section is not None and section[0] == "matrix":
             stripped_check = raw_line.strip()
             if not stripped_check or stripped_check.startswith(";"):
                 continue
             if not (stripped_check.startswith("--") or stripped_check.startswith("[")):
-                row_text = raw_line.split(";", 1)[0].rstrip("\r\n").strip()
+                row_raw = raw_line.rstrip("\r\n")
+                if len(row_raw) >= 32 and (
+                    len(row_raw) == 32
+                    or not row_raw[32:].strip()
+                    or row_raw[32:].lstrip().startswith(";")
+                ):
+                    row_text = row_raw[:32]
+                else:
+                    row_text = row_raw.split(";", 1)[0].strip()
+
                 bank_idx = section[1]
                 if len(row_text) != 32:
                     raise ValueError(
@@ -190,15 +276,35 @@ def parse_screenmaps(screenmaps_path, known_tiles):
                         f"Line {line_num}: [matrix {bank_idx}] has more than 8 rows"
                     )
                 glyph_map = current_screen["glyph_to_id"][bank_idx]
+                font_color = current_screen["font_colors"][bank_idx]
                 row_ids = []
                 for col_idx, ch in enumerate(row_text):
-                    if ch not in glyph_map:
+                    if ch in glyph_map:
+                        row_ids.append(glyph_map[ch])
+                    elif font_color is not None and ch in font_char_map:
+                        font_name = font_char_map[ch]
+                        flag_byte, pat_label = font_catalog[font_name]
+                        if len(current_screen["banks"][bank_idx]) >= 255:
+                            raise ValueError(
+                                f"Line {line_num}: [bank {bank_idx}] exceeds 255 descriptor entries"
+                            )
+                        tile_id = alloc_next_tile_id(bank_idx, line_num)
+                        current_screen["used_ids"][bank_idx].add(tile_id)
+                        glyph_map[ch] = tile_id
+                        current_screen["banks"][bank_idx].append(
+                            (tile_id, f"font:{font_name}", flag_byte, pat_label, font_color)
+                        )
+                        row_ids.append(tile_id)
+                    else:
+                        hint = (
+                            f"declare it in [bank {bank_idx}]"
+                            if font_color is not None or not font_catalog
+                            else f"declare it in [bank {bank_idx}] or add '@font: FG, BG'"
+                        )
                         raise ValueError(
                             f"Line {line_num}: Undeclared character '{ch}' at "
-                            f"col {col_idx} in [matrix {bank_idx}] "
-                            f"(declare it in [bank {bank_idx}])"
+                            f"col {col_idx} in [matrix {bank_idx}] ({hint})"
                         )
-                    row_ids.append(glyph_map[ch])
                 current_screen["matrices"][bank_idx].append(row_ids)
                 continue
 
@@ -224,6 +330,7 @@ def parse_screenmaps(screenmaps_path, known_tiles):
                 "banks": [[], [], []],
                 "glyph_to_id": [{}, {}, {}],
                 "used_ids": [set(), set(), set()],
+                "font_colors": [None, None, None],
                 "matrices": [[], [], []],
             }
             continue
@@ -262,7 +369,22 @@ def parse_screenmaps(screenmaps_path, known_tiles):
 
         elif section[0] == "bank":
             bank_idx = section[1]
-            # Match: [optional_id] '<char>' = <tile_name> : [color_spec]
+
+            # Optional bank-wide font directive: @font: <color_spec>
+            m_font = re.match(r"^@font\s*:\s*(.*)$", line, re.IGNORECASE)
+            if m_font:
+                if not font_catalog:
+                    raise ValueError(
+                        f"Line {line_num}: '@font' used in [bank {bank_idx}] "
+                        f"but no fonts.txt file was provided"
+                    )
+                color_bytes = resolve_color_spec(
+                    m_font.group(1).strip(), line_num, f"@font in [bank {bank_idx}]"
+                )
+                current_screen["font_colors"][bank_idx] = color_bytes
+                continue
+
+            # Match: [optional_id] '<char>' = <tile_or_font_name> : [color_spec]
             m = re.match(
                 r"^(?:(\$[0-9A-Fa-f]+|\d+)\s+)?'(.)'\s*=\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$",
                 line,
@@ -270,15 +392,22 @@ def parse_screenmaps(screenmaps_path, known_tiles):
             if not m:
                 raise ValueError(
                     f"Line {line_num}: Invalid [bank {bank_idx}] mapping '{line}' "
-                    f"(expected \"'c' = tile_name: FG, BG\" or '@palette' or 8-row block)"
+                    f"(expected \"'c' = tile_name: FG, BG\", '@font: FG, BG', '@palette', or 8-row block)"
                 )
             explicit_id_str, glyph, tile_name, color_spec = m.groups()
             color_spec = color_spec.strip()
 
-            if tile_name not in known_tiles:
+            if tile_name in tile_catalog:
+                flag_byte, pat_label = tile_catalog[tile_name]
+                display_name = tile_name
+            elif tile_name in font_catalog:
+                flag_byte, pat_label = font_catalog[tile_name]
+                display_name = f"font:{tile_name}"
+            else:
                 raise ValueError(
-                    f"Line {line_num}: Tile '{tile_name}' not found in tiles.txt"
+                    f"Line {line_num}: Tile '{tile_name}' not found in tiles.txt or fonts.txt"
                 )
+
             if glyph in current_screen["glyph_to_id"][bank_idx]:
                 raise ValueError(
                     f"Line {line_num}: Duplicate character '{glyph}' in [bank {bank_idx}]"
@@ -292,49 +421,11 @@ def parse_screenmaps(screenmaps_path, known_tiles):
                         f"Line {line_num}: Duplicate Tile ID {tile_id} in [bank {bank_idx}]"
                     )
             else:
-                tile_id = 0
-                while tile_id in used_ids:
-                    tile_id += 1
-                if tile_id > 255:
-                    raise ValueError(
-                        f"Line {line_num}: Too many tiles in [bank {bank_idx}] (max 256)"
-                    )
+                tile_id = alloc_next_tile_id(bank_idx, line_num)
 
-            # Resolve 8-byte color tuple via Style 1A:
-            # 1) @palette_name  2) inline FG, BG shorthand  3) 8-row indented block
-            if color_spec.startswith("@"):
-                pal_name = color_spec[1:].strip()
-                if pal_name not in current_screen["palettes"]:
-                    raise ValueError(
-                        f"Line {line_num}: Unknown palette '@{pal_name}'"
-                    )
-                color_bytes = current_screen["palettes"][pal_name]
-            elif color_spec:
-                byte_val = parse_color_pair(color_spec, line_num)
-                color_bytes = tuple([byte_val] * 8)
-            else:
-                inline_rows = []
-                while idx < total and len(inline_rows) < 8:
-                    sub_line_num, sub_raw = raw_lines[idx]
-                    sub_line = strip_comment(sub_raw)
-                    if not sub_line:
-                        idx += 1
-                        continue
-                    if (
-                        sub_line.startswith("--")
-                        or sub_line.startswith("[")
-                        or re.match(r"^(?:(\$[0-9A-Fa-f]+|\d+)\s+)?'.'\s*=", sub_line)
-                    ):
-                        break
-                    idx += 1
-                    inline_rows.append(parse_color_pair(sub_line, sub_line_num))
-
-                if len(inline_rows) != 8:
-                    raise ValueError(
-                        f"Line {line_num}: Inline color block for '{glyph}' "
-                        f"({tile_name}) has {len(inline_rows)} row(s) (expected 8)"
-                    )
-                color_bytes = tuple(inline_rows)
+            color_bytes = resolve_color_spec(
+                color_spec, line_num, f"'{glyph}' ({tile_name})"
+            )
 
             if len(current_screen["banks"][bank_idx]) >= 255:
                 raise ValueError(
@@ -343,7 +434,9 @@ def parse_screenmaps(screenmaps_path, known_tiles):
 
             used_ids.add(tile_id)
             current_screen["glyph_to_id"][bank_idx][glyph] = tile_id
-            current_screen["banks"][bank_idx].append((tile_id, tile_name, color_bytes))
+            current_screen["banks"][bank_idx].append(
+                (tile_id, display_name, flag_byte, pat_label, color_bytes)
+            )
 
     finalize_screen()
 
@@ -355,7 +448,7 @@ def parse_screenmaps(screenmaps_path, known_tiles):
     color_to_label = {}
     for screen in screens:
         for bank_entries in screen["banks"]:
-            for tile_id, tile_name, color_bytes in bank_entries:
+            for _, _, _, _, color_bytes in bank_entries:
                 if color_bytes not in color_to_label:
                     label = f"_sm_color_{len(color_pool)}"
                     color_to_label[color_bytes] = label
@@ -364,11 +457,14 @@ def parse_screenmaps(screenmaps_path, known_tiles):
     return screens, color_pool, color_to_label
 
 
-def convert_screenmaps(screenmaps_path, tiles_path, output_path):
+def convert_screenmaps(screenmaps_path, tiles_path, output_path, fonts_path=None):
     try:
-        known_tiles = read_known_tiles(tiles_path)
+        tile_catalog = read_tile_catalog(tiles_path)
+        font_catalog = (
+            read_tile_catalog(fonts_path, label_prefix="font") if fonts_path else {}
+        )
         screens, color_pool, color_to_label = parse_screenmaps(
-            screenmaps_path, known_tiles
+            screenmaps_path, tile_catalog, font_catalog
         )
 
         with open(output_path, "w") as f_out:
@@ -377,7 +473,9 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path):
             f_out.write(
                 "; This file was automatically generated by the screenmap_parser.py tool.\n"
             )
-            f_out.write("; Format: Idea 1 + Option 3B (6-byte tile entries + shared color pool)\n")
+            f_out.write(
+                "; Format: Idea 1 + Option 3B (6-byte tile entries + shared color pool)\n"
+            )
             f_out.write("; " + "=" * 65 + "\n\n")
 
             f_out.write("TILE_PASSABLE: equ $00\n")
@@ -393,17 +491,17 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path):
                         f"  ; --- Bank {bank_idx} Descriptor ({len(entries)} mapped tile(s)) ---\n"
                     )
                     f_out.write(f"  defb {len(entries)}\n")
-                    for tile_id, tile_name, color_bytes in entries:
-                        flag_byte = known_tiles[tile_name]
+                    for tile_id, display_name, flag_byte, pat_label, color_bytes in entries:
                         flag_label = "solid" if flag_byte == 1 else "passable"
-                        pat_label = f"_{sanitize_ident(tile_name)}_pattern"
                         col_label = color_to_label[color_bytes]
                         f_out.write(
-                            f"  defb ${tile_id:02X}, ${flag_byte:02X} ; {tile_name} ({flag_label})\n"
+                            f"  defb ${tile_id:02X}, ${flag_byte:02X} ; {display_name} ({flag_label})\n"
                         )
                         f_out.write(f"  defw {pat_label}, {col_label}\n")
 
-                f_out.write("  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---\n")
+                f_out.write(
+                    "  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---\n"
+                )
                 for bank_idx in range(3):
                     for row_idx, row_ids in enumerate(screen["matrices"][bank_idx]):
                         hex_bytes = ", ".join(f"${tid:02X}" for tid in row_ids)
@@ -435,10 +533,12 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         print(
-            "Usage: python3 screenmap_parser.py <screenmaps.txt> <tiles.txt> <output_file.asm>"
+            "Usage: python3 screenmap_parser.py <screenmaps.txt> <tiles.txt> "
+            "<output_file.asm> [fonts.txt]"
         )
         sys.exit(1)
 
-    convert_screenmaps(sys.argv[1], sys.argv[2], sys.argv[3])
+    fonts_arg = sys.argv[4] if len(sys.argv) == 5 else None
+    convert_screenmaps(sys.argv[1], sys.argv[2], sys.argv[3], fonts_arg)
