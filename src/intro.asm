@@ -64,8 +64,8 @@ intro:
 
 ; --- Initial Sprite Attributes (SAT Y, X, Pattern Index, Color) ---
 INIT_NUM_SPRITES:  equ 2          ; Player armor + trim layers
-PLAYER_START_X:    equ 120        ; Player start X (pixels)
-PLAYER_START_Y:    equ 96         ; Player start screen Y (pixels)
+PLAYER_START_X:    equ 120        ; Player start X (centered: (256 - 16) / 2)
+PLAYER_START_Y:    equ 175        ; Player start screen Y (16x16 sprite spans 175..190)
 FRAMES_PER_SECOND: equ 60         ; VBlank interrupts per second (60 Hz NTSC)
 
 stage1_sprites_attributes_data:
