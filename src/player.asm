@@ -12,9 +12,13 @@ TRANSFORM_TO_SHIP_DONE:  equ 16   ; Total frames to reach spaceship
 TRANSFORM_TO_ROBOT_STEP: equ 4    ; Frames on transformer2 (then 4 on transformer1)
 TRANSFORM_TO_ROBOT_DONE: equ 8    ; Total frames to return to robot
 
+; --- Movement Speeds (Pixels per Frame) ---
+PLAYER_SPEED_ROBOT:      equ 1    ; Robot / transforming speed (1 px/frame)
+PLAYER_SPEED_SPACESHIP:  equ 2    ; Spaceship speed (2 px/frame = 2x faster)
+
 ; --- Robot Walk Animation Timing ---
 PLAYER_ANIM_DELAY:       equ 8    ; Frames to wait before advancing pattern
-PLAYER_ANIM_FRAMES:      equ 4    ; Ping-pong walk cycle: ZEXAR1->2->3->2
+PLAYER_ANIM_FRAMES:      equ 6    ; Ping-pong walk cycle: ZEXAR1->2->3->4->3->2
 PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 
 
@@ -23,9 +27,10 @@ PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 ; Description:  Scans the keypad, handles SHIFT-triggered robot <-> spaceship
 ;               transformations, and updates both stacked player sprites
 ;               (Sprite 0 and Sprite 1) in shadow_sat for 8-way movement,
-;               collision checks, and robot walk animation (ZEXAR1->2->3->2).
-;               Spaceship mode keeps its right-facing pattern when moving left.
-;               Opposing inputs on the same axis (UP+DOWN or LEFT+RIGHT) cancel.
+;               collision checks, and robot walk animation (ZEXAR1->2->3->4->3->2).
+;               Spaceship mode moves 2x faster (2 px/frame) and keeps its
+;               right-facing pattern when moving left. Opposing inputs on the
+;               same axis (UP+DOWN or LEFT+RIGHT) cancel out.
 ; Inputs:       None
 ; Outputs:      Updates player_state/timers and sprite0/sprite1 in shadow_sat
 ; Destroys:     A, BC, DE, HL
@@ -45,35 +50,15 @@ move_player:
   jr nz, .move_player_check_down  ; Up not pressed -> check if only Down is pressed
   bit KEY_DOWN_BIT, b             ; Up is pressed -> check if Down is also pressed
   jr z, .move_player_horizontal   ; Both Up + Down pressed -> ignore vertical input
-
-  ld a, (sprite0_x)               ; Load current X coordinate
-  ld d, a                         ; D = candidate X (unchanged)
-  ld a, (sprite0_y)               ; Load current SAT Y coordinate
-  dec a                           ; Candidate SAT Y = Y - 1 (move 1 pixel up)
-  ld e, a                         ; E = candidate SAT Y for collision check
-  ld c, a                         ; Save candidate SAT Y in C (preserved)
-  call check_sprite_collision     ; Check screen bounds & solid tiles
-  jr nz, .move_player_horizontal  ; Blocked (NZ) -> keep old Y, check horizontal
-  ld a, c                         ; Restore clear candidate SAT Y
-  ld (sprite0_y), a               ; Update Sprite 0 (gray layer) Y in shadow_sat
-  ld (sprite1_y), a               ; Update Sprite 1 (blue layer) Y in shadow_sat
+  ld a, -1                        ; Delta = -1 pixel per step (move up)
+  call .move_player_step_y        ; Move 1 px (robot) or 2 px (spaceship)
   jr .move_player_horizontal      ; Up handled; proceed to horizontal axis
 
 .move_player_check_down:
   bit KEY_DOWN_BIT, b             ; Up not pressed; test Down Arrow bit (Z = pressed)
   jr nz, .move_player_horizontal  ; Neither Up nor Down pressed -> check horizontal
-
-  ld a, (sprite0_x)               ; Load current X coordinate
-  ld d, a                         ; D = candidate X (unchanged)
-  ld a, (sprite0_y)               ; Load current SAT Y coordinate
-  inc a                           ; Candidate SAT Y = Y + 1 (move 1 pixel down)
-  ld e, a                         ; E = candidate SAT Y for collision check
-  ld c, a                         ; Save candidate SAT Y in C (preserved)
-  call check_sprite_collision     ; Check screen bounds & solid tiles
-  jr nz, .move_player_horizontal  ; Blocked (NZ) -> keep old Y, check horizontal
-  ld a, c                         ; Restore clear candidate SAT Y
-  ld (sprite0_y), a               ; Update Sprite 0 (gray layer) Y in shadow_sat
-  ld (sprite1_y), a               ; Update Sprite 1 (blue layer) Y in shadow_sat
+  ld a, 1                         ; Delta = +1 pixel per step (move down)
+  call .move_player_step_y        ; Move 1 px (robot) or 2 px (spaceship)
 
 .move_player_horizontal:
   ; --- 3. Horizontal Axis (Ignore if Both LEFT and RIGHT are Pressed) ---
@@ -85,22 +70,12 @@ move_player:
   ld a, (player_state)            ; Load current player state
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_left_move   ; Spaceship/transforming -> do not mirror/animate
-  ld hl, player_left_anim_table   ; Point to left-facing 4-step ping-pong table
+  ld hl, player_left_anim_table   ; Point to left-facing 6-step ping-pong table
   call .move_player_step_anim     ; Advance 8-frame counter & update patterns
 
 .move_player_left_move:
-  ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
-  ld e, a                         ; E = candidate SAT Y
-  ld a, (sprite0_x)               ; Load current X coordinate
-  dec a                           ; Candidate X = X - 1 (move 1 pixel left)
-  ld d, a                         ; D = candidate X for collision check
-  ld c, a                         ; Save candidate X in C (preserved)
-  call check_sprite_collision     ; Check screen bounds & solid tiles
-  ret nz                          ; Blocked (NZ) -> keep old X and return
-  ld a, c                         ; Restore clear candidate X
-  ld (sprite0_x), a               ; Update Sprite 0 (armor layer) X in shadow_sat
-  ld (sprite1_x), a               ; Update Sprite 1 (trim layer) X in shadow_sat
-  ret                             ; Return to caller
+  ld a, -1                        ; Delta = -1 pixel per step (move left)
+  jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
 
 .move_player_check_right:
   bit KEY_RIGHT_BIT, b            ; Left not pressed; test Right Arrow (Z = pressed)
@@ -109,21 +84,68 @@ move_player:
   ld a, (player_state)            ; Load current player state
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_right_move  ; Spaceship/transforming -> keep current pattern
-  ld hl, player_right_anim_table  ; Point to right-facing 4-step ping-pong table
+  ld hl, player_right_anim_table  ; Point to right-facing 6-step ping-pong table
   call .move_player_step_anim     ; Advance 8-frame counter & update patterns
 
 .move_player_right_move:
-  ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
-  ld e, a                         ; E = candidate SAT Y
+  ld a, 1                         ; Delta = +1 pixel per step (move right)
+  jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
+
+; Internal helper: returns movement step count in B (2 in spaceship, 1 otherwise).
+; Destroys: A, B (preserves C)
+.move_player_get_speed:
+  ld b, PLAYER_SPEED_ROBOT        ; Default speed: 1 pixel per frame
+  ld a, (player_state)            ; Load current player form/state
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
+  ret nz                          ; Robot or transforming -> keep 1 px/frame
+  ld b, PLAYER_SPEED_SPACESHIP    ; Spaceship mode -> 2 pixels per frame
+  ret                             ; Return with B = step count
+
+; Internal helper: steps player vertically by A (-1 or +1), repeating per speed
+; so spaceship stops flush against walls and screen edges without tunneling.
+; Inputs:   A = per-step Y delta (-1 = up, +1 = down), B = keypad bitmask
+; Destroys: A, C, DE, HL (preserves B)
+.move_player_step_y:
+  push bc                         ; Preserve caller's keypad bitmask in B
+  ld c, a                         ; C = per-step Y delta (-1 or +1)
+  call .move_player_get_speed     ; B = step count (1 = robot, 2 = spaceship)
+.move_player_step_y_loop:
   ld a, (sprite0_x)               ; Load current X coordinate
-  inc a                           ; Candidate X = X + 1 (move 1 pixel right)
+  ld d, a                         ; D = candidate X (unchanged)
+  ld a, (sprite0_y)               ; Load current SAT Y coordinate
+  add a, c                        ; Candidate SAT Y = Y + delta
+  ld e, a                         ; E = candidate SAT Y for collision check
+  call check_sprite_collision     ; Check screen bounds & solid tiles (preserves BC)
+  jr nz, .move_player_step_y_done ; Blocked (NZ) -> stop flush at previous Y
+  ld a, (sprite0_y)               ; Reload current SAT Y (DE destroyed by collision)
+  add a, c                        ; A = accepted candidate SAT Y
+  ld (sprite0_y), a               ; Update Sprite 0 (armor layer) Y in shadow_sat
+  ld (sprite1_y), a               ; Update Sprite 1 (trim layer) Y in shadow_sat
+  djnz .move_player_step_y_loop   ; Repeat for remaining pixels this frame
+.move_player_step_y_done:
+  pop bc                          ; Restore caller's keypad bitmask in B
+  ret                             ; Return to move_player
+
+; Internal helper: steps player horizontally by A (-1 or +1), repeating per speed
+; so spaceship stops flush against walls and screen edges without tunneling.
+; Inputs:   A = per-step X delta (-1 = left, +1 = right)
+; Destroys: A, BC, DE, HL
+.move_player_step_x:
+  ld c, a                         ; C = per-step X delta (-1 or +1)
+  call .move_player_get_speed     ; B = step count (1 = robot, 2 = spaceship)
+.move_player_step_x_loop:
+  ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
+  ld e, a                         ; E = candidate SAT Y (unchanged)
+  ld a, (sprite0_x)               ; Load current X coordinate
+  add a, c                        ; Candidate X = X + delta
   ld d, a                         ; D = candidate X for collision check
-  ld c, a                         ; Save candidate X in C (preserved)
-  call check_sprite_collision     ; Check screen bounds & solid tiles
-  ret nz                          ; Blocked (NZ) -> keep old X and return
-  ld a, c                         ; Restore clear candidate X
+  call check_sprite_collision     ; Check screen bounds & solid tiles (preserves BC)
+  ret nz                          ; Blocked (NZ) -> stop flush at previous X
+  ld a, (sprite0_x)               ; Reload current X (DE destroyed by collision)
+  add a, c                        ; A = accepted candidate X
   ld (sprite0_x), a               ; Update Sprite 0 (armor layer) X in shadow_sat
   ld (sprite1_x), a               ; Update Sprite 1 (trim layer) X in shadow_sat
+  djnz .move_player_step_x_loop   ; Repeat for remaining pixels this frame
   ret                             ; Return to caller
 
 ; Internal helper: handles SHIFT edge triggers and transformation timers.
@@ -210,20 +232,20 @@ move_player:
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
   ret                             ; Return to move_player
 
-; Internal helper: advances player_anim_frame (0..31, 8 frames per pattern)
+; Internal helper: advances player_anim_frame (0..47, 8 frames per pattern)
 ; and writes the active (armor, trim) pair from HL into shadow_sat.
 .move_player_step_anim:
-  ld a, (player_anim_frame)       ; Load walk frame counter (0..31)
+  ld a, (player_anim_frame)       ; Load walk frame counter (0..47)
   inc a                           ; Advance counter by 1 frame
-  cp PLAYER_ANIM_CYCLE_LEN        ; Reached end of 4-step cycle (32)?
-  jr c, .move_player_anim_no_wrap ; Still in 0..31 -> keep value
+  cp PLAYER_ANIM_CYCLE_LEN        ; Reached end of 6-step cycle (48)?
+  jr c, .move_player_anim_no_wrap ; Still in 0..47 -> keep value
   xor a                           ; Wrap counter back to 0
 .move_player_anim_no_wrap:
   ld (player_anim_frame), a       ; Store updated counter in RAM
   srl a                           ; A = counter / 2
   srl a                           ; A = counter / 4
-  srl a                           ; A = counter / 8 (step index 0..3)
-  add a, a                        ; A = step index * 2 (table offset: 0, 2, 4, or 6)
+  srl a                           ; A = counter / 8 (step index 0..5)
+  add a, a                        ; A = step index * 2 (table offset: 0..10)
   ld e, a                         ; DE = byte offset into pattern table
   ld d, 0                         ; Zero-extend offset into DE
   add hl, de                      ; HL = &anim_table[step]
@@ -240,10 +262,14 @@ player_left_anim_table:
   defb SPRITE_ZEXAR1_LEFT_ARMOR,  SPRITE_ZEXAR1_LEFT_TRIM   ; Step 0 (counter 0..7)
   defb SPRITE_ZEXAR2_LEFT_ARMOR,  SPRITE_ZEXAR2_LEFT_TRIM   ; Step 1 (counter 8..15)
   defb SPRITE_ZEXAR3_LEFT_ARMOR,  SPRITE_ZEXAR3_LEFT_TRIM   ; Step 2 (counter 16..23)
-  defb SPRITE_ZEXAR2_LEFT_ARMOR,  SPRITE_ZEXAR2_LEFT_TRIM   ; Step 3 (counter 24..31)
+  defb SPRITE_ZEXAR4_LEFT_ARMOR,  SPRITE_ZEXAR4_LEFT_TRIM   ; Step 3 (counter 24..31)
+  defb SPRITE_ZEXAR3_LEFT_ARMOR,  SPRITE_ZEXAR3_LEFT_TRIM   ; Step 4 (counter 32..39)
+  defb SPRITE_ZEXAR2_LEFT_ARMOR,  SPRITE_ZEXAR2_LEFT_TRIM   ; Step 5 (counter 40..47)
 
 player_right_anim_table:
   defb SPRITE_ZEXAR1_RIGHT_ARMOR, SPRITE_ZEXAR1_RIGHT_TRIM  ; Step 0 (counter 0..7)
   defb SPRITE_ZEXAR2_RIGHT_ARMOR, SPRITE_ZEXAR2_RIGHT_TRIM  ; Step 1 (counter 8..15)
   defb SPRITE_ZEXAR3_RIGHT_ARMOR, SPRITE_ZEXAR3_RIGHT_TRIM  ; Step 2 (counter 16..23)
-  defb SPRITE_ZEXAR2_RIGHT_ARMOR, SPRITE_ZEXAR2_RIGHT_TRIM  ; Step 3 (counter 24..31)
+  defb SPRITE_ZEXAR4_RIGHT_ARMOR, SPRITE_ZEXAR4_RIGHT_TRIM  ; Step 3 (counter 24..31)
+  defb SPRITE_ZEXAR3_RIGHT_ARMOR, SPRITE_ZEXAR3_RIGHT_TRIM  ; Step 4 (counter 32..39)
+  defb SPRITE_ZEXAR2_RIGHT_ARMOR, SPRITE_ZEXAR2_RIGHT_TRIM  ; Step 5 (counter 40..47)
