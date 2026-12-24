@@ -1,6 +1,17 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
+; --- Global Palettes (shared across all screens) ---
+[palette font_color]
+  GRAY,  BLACK          ; Row 0
+  GRAY,  BLACK          ; Row 1
+  WHITE, BLACK          ; Row 2
+  WHITE, BLACK          ; Row 3
+  WHITE, BLACK          ; Row 4
+  WHITE, BLACK          ; Row 5
+  GRAY,  BLACK          ; Row 6
+  GRAY,  BLACK          ; Row 7
+
 -- intro_screen
 
 [palette brick_red]
@@ -12,16 +23,6 @@
   LIGHT_RED, WHITE      ; Row 5: lower brick top highlight
   RED,       WHITE      ; Row 6: lower brick body
   WHITE,     WHITE      ; Row 7: mortar
-
-[palette font_color]
-  GRAY,  BLACK          ; Row 0
-  GRAY,  BLACK          ; Row 1
-  WHITE, BLACK          ; Row 2
-  WHITE, BLACK          ; Row 3
-  WHITE, BLACK          ; Row 4
-  WHITE, BLACK          ; Row 5
-  GRAY,  BLACK          ; Row 6
-  GRAY,  BLACK          ; Row 7
 
 [palette robot_tile_color]
   LIGHT_BLUE, WHITE     ; Row 0

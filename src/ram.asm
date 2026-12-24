@@ -14,6 +14,7 @@ prev_keys:              equ $C00F  ; 1 Byte (previous frame keypad state for edg
 push_fire_timer:        equ $C010  ; 1 Byte (frames since last "PUSH FIRE" blink toggle)
 push_fire_visible:      equ $C011  ; 1 Byte (0 = hidden, 1 = shown)
 push_fire_dirty:        equ $C012  ; 1 Byte (1 = redraw text during next VBlank)
+push_fire_blink_rate:   equ $C013  ; 1 Byte (blink period: 90 idle, 20 after Space)
 
 shadow_sat:      equ $C120
 

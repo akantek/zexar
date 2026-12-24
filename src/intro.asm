@@ -17,7 +17,8 @@ ASCII_UNDERSCORE:           equ 95  ; Tile ID for underscore glyph
 PUSH_FIRE_ROW:              equ 15  ; Screen tile row (must stay in Bank 1: 8..15)
 PUSH_FIRE_COL:              equ 5   ; Screen tile column
 PUSH_FIRE_VRAM:             equ VRAM_PNT + PUSH_FIRE_ROW * SCREEN_COLS + PUSH_FIRE_COL
-PUSH_FIRE_BLINK_FRAMES:     equ 90  ; Blink interval in frames (~1.5s at 60 Hz)
+PUSH_FIRE_BLINK_SLOW:       equ 90  ; Idle blink interval in frames (~1.5s at 60 Hz)
+PUSH_FIRE_BLINK_FAST:       equ 10  ; Fast blink interval after Space (~0.33s at 60 Hz)
 PUSH_FIRE_EMPTY_TILE:       equ 0   ; Bank 1 '.' (empty) is the first mapped tile
 
 
@@ -56,6 +57,8 @@ intro:
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
+  ld a, PUSH_FIRE_BLINK_SLOW      ; Start at slow idle blink speed (90 frames)
+  ld (push_fire_blink_rate), a    ; Store active blink interval in RAM
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
   ld (prev_keys), a               ; Initialize previous key state for edge detection
   call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
@@ -79,7 +82,8 @@ intro:
   ; Phase: Input & Update
   ; ==========================================================================
   call intro_player               ; Advance attract-mode robot/spaceship across screen
-  call update_push_fire_blink     ; Tick 90-frame blink timer and flag redraws
+  call check_intro_start          ; Switch to fast blink once Space is pressed
+  call update_push_fire_blink     ; Tick active blink timer (90 or 20 frames)
   jr .intro_loop                  ; Loop indefinitely on intro screen
 
 
@@ -146,18 +150,43 @@ load_push_fire_font:
 
 
 ; ==============================================================================
+; Routine:      check_intro_start
+; Description:  Scans the keypad for Space (fire). On the first press, switches
+;               push_fire_blink_rate from PUSH_FIRE_BLINK_SLOW (90) to
+;               PUSH_FIRE_BLINK_FAST (20) and triggers an immediate blink toggle.
+; Destroys:     A, BC
+; ==============================================================================
+check_intro_start:
+  ld a, (push_fire_blink_rate)    ; Check if already in fast-blink start state
+  cp PUSH_FIRE_BLINK_FAST         ; Already switched to 20 frames?
+  ret z                           ; Yes -> ignore further Space presses
+
+  call scan_keypad                ; Read keypad into A (0 = pressed, 1 = released)
+  bit KEY_SPACE_BIT, a            ; Is Space pressed (Z = pressed)?
+  ret nz                          ; Not pressed -> stay in 90-frame idle blink
+
+  ld a, PUSH_FIRE_BLINK_FAST      ; Switch to fast blink (20 frames)
+  ld (push_fire_blink_rate), a    ; Save new blink rate in RAM
+  dec a                           ; A = 19 -> update_push_fire_blink hits 20 this frame
+  ld (push_fire_timer), a         ; Triggers immediate toggle + exact 20-frame cadence
+  ret                             ; Return to intro loop
+
+
+; ==============================================================================
 ; Routine:      update_push_fire_blink
-; Description:  Advances push_fire_timer by 1 frame. Every PUSH_FIRE_BLINK_FRAMES
-;               (90 frames), flips push_fire_visible and sets push_fire_dirty so
-;               draw_push_fire updates VRAM during the next VBlank.
-; Destroys:     A, HL
+; Description:  Advances push_fire_timer by 1 frame. When it reaches
+;               push_fire_blink_rate (90 idle, 20 after Space), flips
+;               push_fire_visible and sets push_fire_dirty for the next VBlank.
+; Destroys:     A, B, HL
 ; ==============================================================================
 update_push_fire_blink:
+  ld a, (push_fire_blink_rate)    ; Load active blink period (90 or 20 frames)
+  ld b, a                         ; Save period in B for compare
   ld hl, push_fire_timer          ; Point HL to blink timer in RAM
   inc (hl)                        ; push_fire_timer++
   ld a, (hl)                      ; Load updated timer into A
-  cp PUSH_FIRE_BLINK_FRAMES       ; Have 90 frames (~1.5s at 60 Hz) elapsed?
-  ret nz                          ; Not yet -> keep current state
+  cp b                            ; Reached active blink interval (>= B)?
+  ret c                           ; Still < B -> keep current state
 
   ld (hl), 0                      ; Reset blink timer
   ld a, (push_fire_visible)       ; Load current visibility (0 or 1)
