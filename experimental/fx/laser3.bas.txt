@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. PLASMA SPIT (SHORT MUZZLE CRACK + LASER SWEEP) ---
+20 REM Quick noise spark at muzzle paired with fast descending bolt
+30 SOUND 7,&B10011110              ' Tone A ON, Noise-only on Ch C
+40 P=40                            ' High initial zap
+50 FOR I=0 TO 6
+60   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+70   SOUND 8,15-I                  ' Tone A decays 15 -> 9
+80   IF I<3 THEN SOUND 6,3+I*2:SOUND 10,14-I*4 ELSE SOUND 10,0
+90   P=P+28+I*8                    ' Steep drop (40 -> 404)
+100 NEXT I
+110 SOUND 8,0:SOUND 10,0           ' Silence Ch A+C

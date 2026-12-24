@@ -1,0 +1,23 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. 3-STAGE FOLDING MECH (MATCHES 3 TRANSFORM FRAMES) ---
+20 REM Stage 1: legs fold -> Stage 2: wings snap -> Stage 3: jet ignite
+30 SOUND 7,&B10011100              ' Tone A+B ON, Noise on Ch C
+40 REM -- Stage 1 (transformer1): mechanical fold down --
+50 FOR I=0 TO 10
+60   P=260+I*24                    ' Descending mechanical shift
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   SOUND 2,(P+90) AND 255:SOUND 3,INT((P+90)/256)
+90   SOUND 6,18:SOUND 8,14:SOUND 9,10:SOUND 10,9
+100 NEXT I
+110 REM -- Stage 2 (transformer2): wings snap out --
+120 FOR I=0 TO 10
+130   P=440-I*28                   ' Sharp rising snap
+140   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+150   SOUND 2,INT(P*0.67) AND 255:SOUND 3,INT(INT(P*0.67)/256)
+160   SOUND 6,10:SOUND 8,15:SOUND 9,12:SOUND 10,11
+170 NEXT I
+180 REM -- Stage 3 (spaceship): jet lock + thruster whoosh --
+190 SOUND 0,84:SOUND 1,0:SOUND 2,112:SOUND 3,0
+200 SOUND 6,5:SOUND 8,16:SOUND 9,16:SOUND 10,16
+210 SOUND 11,0:SOUND 12,9:SOUND 13,0 ' Smooth decay into flight

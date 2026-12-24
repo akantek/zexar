@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. CLASSIC ARCADE PEW (SHORT EXPONENTIAL DROP) ---
+20 REM Single-channel high-to-low sweep, short and rapid-fire friendly
+30 SOUND 7,&B10111110              ' Tone A ON, Noise OFF
+40 P=32                            ' Start high (~3.5 kHz)
+50 FOR I=0 TO 6
+60   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+70   SOUND 8,15-I                  ' Fast taper (15 -> 9)
+80   P=INT(P*1.42)+8               ' Steep exponential drop in pitch
+90 NEXT I
+100 SOUND 8,0                      ' Silence Ch A

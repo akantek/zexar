@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. MECHA PULSE BEAM (SHORT VIBRATO ZAP) ---
+20 REM Tight alternating warble + detuned harmonic (Thexder vibe)
+30 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+40 FOR I=0 TO 7
+50   P=44+I*30                     ' Rapid downward sweep (44 -> 254)
+60   IF (I AND 1)=0 THEN Q=P ELSE Q=INT(P*0.78)
+70   R=INT(Q*1.25)                 ' Tight harmonic detune on Ch B
+80   SOUND 0,Q AND 255:SOUND 1,INT(Q/256)
+90   SOUND 2,R AND 255:SOUND 3,INT(R/256)
+100  V=15-I                        ' Punchy decay (15 -> 8)
+110  SOUND 8,V:SOUND 9,V-2
+120 NEXT I
+130 SOUND 8,0:SOUND 9,0            ' Silence Ch A+B

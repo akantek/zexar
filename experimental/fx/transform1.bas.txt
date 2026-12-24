@@ -1,0 +1,23 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. CLASSIC MECHANICAL RATCHET TRANSFORM ---
+20 REM Rapid alternating servo chirps + grit + final armor lock
+30 SOUND 7,&B10011100              ' Tone A+B ON, Noise-only on Ch C
+40 FOR S=0 TO 4                    ' 5 rapid mechanical ratchet steps
+50   P=320-S*45                    ' Base pitch rises each step
+60   FOR I=0 TO 7
+70     IF (I AND 1)=0 THEN Q=P ELSE Q=INT(P*1.35)
+80     R=INT(Q*1.5)                ' Metallic harmonic on Ch B
+90     SOUND 0,Q AND 255:SOUND 1,INT(Q/256)
+100    SOUND 2,R AND 255:SOUND 3,INT(R/256)
+110    SOUND 6,8+I*2               ' Short mechanical gear rasp
+120    SOUND 8,14:SOUND 9,11:SOUND 10,10-I
+130  NEXT I
+140  SOUND 8,0:SOUND 9,0:SOUND 10,0
+150  FOR D=1 TO 18:NEXT D          ' Crisp gap between ratchet clicks
+160 NEXT S
+170 REM -- Final metallic lock-in clank --
+180 SOUND 0,72:SOUND 1,0:SOUND 2,103:SOUND 3,0:SOUND 6,6
+190 SOUND 7,&B10011100
+200 SOUND 8,16:SOUND 9,16:SOUND 10,16
+210 SOUND 11,0:SOUND 12,5:SOUND 13,0 ' One-shot decay (\) to silence

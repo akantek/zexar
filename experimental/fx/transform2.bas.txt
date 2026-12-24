@@ -1,0 +1,24 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. THEXDER-STYLE ARPEGGIO TO JET TURBINE ---
+20 REM Fast 8-bit sci-fi morph stepping into a rising jet whine
+30 SOUND 7,&B10011100              ' Tone A+B ON, Noise on Ch C
+40 REM -- Phase 1: Rapid digital morph steps --
+50 FOR I=0 TO 15
+60   P=480-I*22                    ' Rising tone sweep (low -> high)
+70   IF (I AND 1)=0 THEN Q=INT(P*0.75) ELSE Q=INT(P*1.25)
+80   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+90   SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+100  SOUND 6,20-I                  ' Noise pitch rises with morph
+110  SOUND 8,14:SOUND 9,12:SOUND 10,8
+120 NEXT I
+130 REM -- Phase 2: Jet engine spool-up --
+140 FOR I=0 TO 18
+150   P=130-I*4                    ' High turbine whine (130 -> 58)
+160   Q=P+3                        ' Slight detune for jet shimmer
+170   SOUND 0,P:SOUND 1,0:SOUND 2,Q:SOUND 3,0
+180   SOUND 6,4+INT(I/3)           ' Afterburner air hiss
+190   V=14-INT(I*0.7)
+200   SOUND 8,V:SOUND 9,V:SOUND 10,V
+210 NEXT I
+220 SOUND 8,0:SOUND 9,0:SOUND 10,0

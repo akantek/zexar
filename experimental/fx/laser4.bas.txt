@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. HYPER-ZAP RING MOD (SHORT PSG ENVELOPE LASER) ---
+20 REM Snappy metallic sci-fi bolt using hardware sawtooth modulation
+30 SOUND 7,&B10111110              ' Tone A ON, Noise OFF
+40 SOUND 8,16                      ' Hardware envelope controls Ch A volume
+50 SOUND 13,8                      ' Repeating sawtooth (\\\\) for buzz texture
+60 FOR I=0 TO 6
+70   P=36+I*42                     ' Fast descending carrier pitch (36 -> 288)
+80   E=10+I*7                      ' Envelope buzz slows as bolt drops
+90   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+100  SOUND 11,E:SOUND 12,0
+110 NEXT I
+120 REM -- Ultra-short one-shot fade tail --
+130 SOUND 11,160:SOUND 12,1:SOUND 13,0 ' Quick single decay (\) to silence
