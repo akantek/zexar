@@ -11,6 +11,9 @@ player_anim_frame:      equ $C00C  ; 1 Byte (walk counter 0..47; /8 selects ZEXA
 player_state:           equ $C00D  ; 1 Byte (0=robot, 1=to_ship, 2=spaceship, 3=to_robot)
 player_transform_timer: equ $C00E  ; 1 Byte (frame counter during transformation)
 prev_keys:              equ $C00F  ; 1 Byte (previous frame keypad state for edge detect)
+push_fire_timer:        equ $C010  ; 1 Byte (frames since last "PUSH FIRE" blink toggle)
+push_fire_visible:      equ $C011  ; 1 Byte (0 = hidden, 1 = shown)
+push_fire_dirty:        equ $C012  ; 1 Byte (1 = redraw text during next VBlank)
 
 shadow_sat:      equ $C120
 

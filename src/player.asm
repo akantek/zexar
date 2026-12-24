@@ -71,7 +71,7 @@ move_player:
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_left_move   ; Spaceship/transforming -> do not mirror/animate
   ld hl, player_left_anim_table   ; Point to left-facing 6-step ping-pong table
-  call .move_player_step_anim     ; Advance 8-frame counter & update patterns
+  call step_player_walk_anim      ; Advance 8-frame counter & update patterns
 
 .move_player_left_move:
   ld a, -1                        ; Delta = -1 pixel per step (move left)
@@ -85,15 +85,20 @@ move_player:
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_right_move  ; Spaceship/transforming -> keep current pattern
   ld hl, player_right_anim_table  ; Point to right-facing 6-step ping-pong table
-  call .move_player_step_anim     ; Advance 8-frame counter & update patterns
+  call step_player_walk_anim      ; Advance 8-frame counter & update patterns
 
 .move_player_right_move:
   ld a, 1                         ; Delta = +1 pixel per step (move right)
   jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
 
-; Internal helper: returns movement step count in B (2 in spaceship, 1 otherwise).
-; Destroys: A, B (preserves C)
-.move_player_get_speed:
+; ==============================================================================
+; Routine:      get_player_speed
+; Description:  Returns movement step count in B (2 px/frame in spaceship mode,
+;               1 px/frame in robot or transforming states).
+; Outputs:      B = pixels per frame (1 or 2)
+; Destroys:     A, B (preserves C, DE, HL)
+; ==============================================================================
+get_player_speed:
   ld b, PLAYER_SPEED_ROBOT        ; Default speed: 1 pixel per frame
   ld a, (player_state)            ; Load current player form/state
   cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
@@ -108,7 +113,7 @@ move_player:
 .move_player_step_y:
   push bc                         ; Preserve caller's keypad bitmask in B
   ld c, a                         ; C = per-step Y delta (-1 or +1)
-  call .move_player_get_speed     ; B = step count (1 = robot, 2 = spaceship)
+  call get_player_speed           ; B = step count (1 = robot, 2 = spaceship)
 .move_player_step_y_loop:
   ld a, (sprite0_x)               ; Load current X coordinate
   ld d, a                         ; D = candidate X (unchanged)
@@ -132,7 +137,7 @@ move_player:
 ; Destroys: A, BC, DE, HL
 .move_player_step_x:
   ld c, a                         ; C = per-step X delta (-1 or +1)
-  call .move_player_get_speed     ; B = step count (1 = robot, 2 = spaceship)
+  call get_player_speed           ; B = step count (1 = robot, 2 = spaceship)
 .move_player_step_x_loop:
   ld a, (sprite0_y)               ; Load current (or newly updated) SAT Y
   ld e, a                         ; E = candidate SAT Y (unchanged)
@@ -157,15 +162,83 @@ move_player:
   jr z, .move_player_tx_robot     ; Yes -> check SHIFT to start robot->ship
   cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
   jr z, .move_player_tx_ship      ; Yes -> check SHIFT to start ship->robot
+  jp tick_player_transform        ; Mid-transform -> advance active timer
+
+.move_player_tx_robot:
+  ; Start robot -> spaceship transform on fresh SHIFT press (0 now, 1 before)
+  bit KEY_SHIFT_BIT, b            ; Is SHIFT pressed this frame (Z = pressed)?
+  ret nz                          ; Not pressed -> stay in robot mode
+  bit KEY_SHIFT_BIT, c            ; Was SHIFT already held last frame (Z = held)?
+  ret z                           ; Still held -> ignore until released & pressed again
+  jp start_player_to_ship         ; Begin 8+8 frame robot->spaceship transform
+
+.move_player_tx_ship:
+  ; Start spaceship -> robot transform on fresh SHIFT press (0 now, 1 before)
+  bit KEY_SHIFT_BIT, b            ; Is SHIFT pressed this frame (Z = pressed)?
+  ret nz                          ; Not pressed -> stay in spaceship mode
+  bit KEY_SHIFT_BIT, c            ; Was SHIFT already held last frame (Z = held)?
+  ret z                           ; Still held -> ignore until released & pressed again
+  jp start_player_to_robot        ; Begin 4+4 frame spaceship->robot transform
+
+
+; ==============================================================================
+; Routine:      start_player_to_ship
+; Description:  Enters PLAYER_STATE_TO_SHIP, resets player_transform_timer, and
+;               switches shadow_sat to transformer1 right-facing patterns.
+; Destroys:     A (preserves BC, DE, HL)
+; ==============================================================================
+start_player_to_ship:
+  ld a, PLAYER_STATE_TO_SHIP      ; Enter transforming-to-spaceship state
+  ld (player_state), a            ; Save new state in RAM
+  xor a                           ; A = 0
+  ld (player_transform_timer), a  ; Reset transformation timer to 0
+.set_player_transformer1:
+  ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_ARMOR ; Select transformer1 armor pattern
+  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
+  ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_TRIM  ; Select transformer1 trim pattern
+  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      start_player_to_robot
+; Description:  Enters PLAYER_STATE_TO_ROBOT, resets player_transform_timer, and
+;               switches shadow_sat to transformer2 right-facing patterns.
+; Destroys:     A (preserves BC, DE, HL)
+; ==============================================================================
+start_player_to_robot:
+  ld a, PLAYER_STATE_TO_ROBOT     ; Enter transforming-to-robot state
+  ld (player_state), a            ; Save new state in RAM
+  xor a                           ; A = 0
+  ld (player_transform_timer), a  ; Reset transformation timer to 0
+.set_player_transformer2:
+  ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_ARMOR ; Select transformer2 armor pattern
+  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
+  ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_TRIM  ; Select transformer2 trim pattern
+  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      tick_player_transform
+; Description:  Advances an active transformation timer (PLAYER_STATE_TO_SHIP or
+;               PLAYER_STATE_TO_ROBOT) by 1 frame and transitions sprite
+;               patterns and player_state at each threshold.
+; Destroys:     A (preserves BC, DE, HL)
+; ==============================================================================
+tick_player_transform:
+  ld a, (player_state)            ; Load current player state
   cp PLAYER_STATE_TO_SHIP         ; Currently transforming robot->ship?
-  jr z, .move_player_tx_to_ship   ; Yes -> tick 8+8 frame timer
+  jr z, .tick_player_to_ship      ; Yes -> tick 8+8 frame timer
+  cp PLAYER_STATE_TO_ROBOT        ; Currently transforming ship->robot?
+  ret nz                          ; Neither transforming state -> nothing to do
 
   ; --- State: PLAYER_STATE_TO_ROBOT (t2 for 4 frames, t1 for 4 frames, then ZEXAR1) ---
   ld a, (player_transform_timer)  ; Load transformation frame timer
   inc a                           ; Advance timer by 1 frame
   ld (player_transform_timer), a  ; Store updated timer
   cp TRANSFORM_TO_ROBOT_STEP      ; Reached 4 frames (end of transformer2)?
-  jr z, .move_player_tx_set_t1    ; Yes -> switch to transformer1 for 4 frames
+  jr z, .set_player_transformer1  ; Yes -> switch to transformer1 for 4 frames
   cp TRANSFORM_TO_ROBOT_DONE      ; Reached 8 frames (end of transformer1)?
   ret nz                          ; Not done yet -> keep current transform pattern
 
@@ -176,15 +249,15 @@ move_player:
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
   ld a, SPRITE_ZEXAR1_RIGHT_TRIM  ; Select ZEXAR1 right-facing trim pattern
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
-  ret                             ; Return to move_player
+  ret                             ; Return to caller
 
-.move_player_tx_to_ship:
+.tick_player_to_ship:
   ; --- State: PLAYER_STATE_TO_SHIP (t1 for 8 frames, t2 for 8 frames, then spaceship) ---
   ld a, (player_transform_timer)  ; Load transformation frame timer
   inc a                           ; Advance timer by 1 frame
   ld (player_transform_timer), a  ; Store updated timer
   cp TRANSFORM_TO_SHIP_STEP       ; Reached 8 frames (end of transformer1)?
-  jr z, .move_player_tx_set_t2    ; Yes -> switch to transformer2 for 8 frames
+  jr z, .set_player_transformer2  ; Yes -> switch to transformer2 for 8 frames
   cp TRANSFORM_TO_SHIP_DONE       ; Reached 16 frames (end of transformer2)?
   ret nz                          ; Not done yet -> keep current transform pattern
 
@@ -194,53 +267,23 @@ move_player:
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
   ld a, SPRITE_ZEX_SPACESHIP_RIGHT_TRIM  ; Select spaceship trim pattern
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
-  ret                             ; Return to move_player
+  ret                             ; Return to caller
 
-.move_player_tx_robot:
-  ; Start robot -> spaceship transform on fresh SHIFT press (0 now, 1 before)
-  bit KEY_SHIFT_BIT, b            ; Is SHIFT pressed this frame (Z = pressed)?
-  ret nz                          ; Not pressed -> stay in robot mode
-  bit KEY_SHIFT_BIT, c            ; Was SHIFT already held last frame (Z = held)?
-  ret z                           ; Still held -> ignore until released & pressed again
-
-  ld a, PLAYER_STATE_TO_SHIP      ; Enter transforming-to-spaceship state
-  ld (player_state), a            ; Save new state in RAM
-  xor a                           ; A = 0
-  ld (player_transform_timer), a  ; Reset transformation timer to 0
-.move_player_tx_set_t1:
-  ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_ARMOR ; Select transformer1 armor pattern
-  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_TRIM  ; Select transformer1 trim pattern
-  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
-  ret                             ; Return to move_player
-
-.move_player_tx_ship:
-  ; Start spaceship -> robot transform on fresh SHIFT press (0 now, 1 before)
-  bit KEY_SHIFT_BIT, b            ; Is SHIFT pressed this frame (Z = pressed)?
-  ret nz                          ; Not pressed -> stay in spaceship mode
-  bit KEY_SHIFT_BIT, c            ; Was SHIFT already held last frame (Z = held)?
-  ret z                           ; Still held -> ignore until released & pressed again
-
-  ld a, PLAYER_STATE_TO_ROBOT     ; Enter transforming-to-robot state
-  ld (player_state), a            ; Save new state in RAM
-  xor a                           ; A = 0
-  ld (player_transform_timer), a  ; Reset transformation timer to 0
-.move_player_tx_set_t2:
-  ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_ARMOR ; Select transformer2 armor pattern
-  ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
-  ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_TRIM  ; Select transformer2 trim pattern
-  ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
-  ret                             ; Return to move_player
-
-; Internal helper: advances player_anim_frame (0..47, 8 frames per pattern)
-; and writes the active (armor, trim) pair from HL into shadow_sat.
-.move_player_step_anim:
+; ==============================================================================
+; Routine:      step_player_walk_anim
+; Description:  Advances player_anim_frame (0..47, 8 frames per pattern) and
+;               writes the active (armor, trim) pair from HL into shadow_sat.
+; Inputs:       HL = pointer to 6-step (armor, trim) walk pattern table
+; Outputs:      Updates player_anim_frame, sprite0_pat, and sprite1_pat
+; Destroys:     A, DE, HL (preserves BC)
+; ==============================================================================
+step_player_walk_anim:
   ld a, (player_anim_frame)       ; Load walk frame counter (0..47)
   inc a                           ; Advance counter by 1 frame
   cp PLAYER_ANIM_CYCLE_LEN        ; Reached end of 6-step cycle (48)?
-  jr c, .move_player_anim_no_wrap ; Still in 0..47 -> keep value
+  jr c, .step_player_walk_no_wrap ; Still in 0..47 -> keep value
   xor a                           ; Wrap counter back to 0
-.move_player_anim_no_wrap:
+.step_player_walk_no_wrap:
   ld (player_anim_frame), a       ; Store updated counter in RAM
   srl a                           ; A = counter / 2
   srl a                           ; A = counter / 4
@@ -254,7 +297,7 @@ move_player:
   inc hl                          ; Advance to trim pattern byte
   ld a, (hl)                      ; Read trim sprite pattern index
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
-  ret                             ; Return to move_player
+  ret                             ; Return to caller
 
 
 ; --- Robot Ping-Pong Walk Pattern Tables (Armor, Trim) ---

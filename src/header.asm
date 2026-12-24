@@ -49,6 +49,9 @@ SAT_ENTRY_SIZE:    equ 4                                ; Bytes per sprite (Y, X
 SAT_SIZE:          equ SAT_NUM_SPRITES * SAT_ENTRY_SIZE ; 128 bytes
 SPRITE_HIDE_Y:     equ $D0    ; SAT Y value that hides this and all following sprites
 SPRITE_Y_BIAS:     equ 1      ; VDP draws a sprite at screen Y = SAT Y + 1
+SPRITE_EC_BIT:     equ 7      ; Bit 7 of SAT color byte = Early Clock (-32 px)
+SPRITE_EC_MASK:    equ $80    ; Mask to set Early Clock bit
+SPRITE_COLOR_MASK: equ $7F    ; Mask to clear Early Clock bit (keep color nibble)
 
 ; --- PPI (Programmable Peripheral Interface) ---
 ; Used for Keyboard scanning, Memory mapping, etc.

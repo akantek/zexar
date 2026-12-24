@@ -43,6 +43,7 @@ FONT_Z: equ 35
 FONT_INTERROGATION: equ 36
 FONT_SEMI_COLON: equ 37
 FONT_SPACE: equ 38
+FONT__: equ 39
 
 font_patterns_start:
 _font_0_pattern:
@@ -393,6 +394,15 @@ _font_space_pattern:
   defb %00000000    ; Row 2
   defb %00000000    ; Row 3
   defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_font___pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %11111111    ; Row 3
+  defb %11111111    ; Row 4
   defb %00000000    ; Row 5
   defb %00000000    ; Row 6
   defb %00000000    ; Row 7

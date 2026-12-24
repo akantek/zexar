@@ -23,14 +23,7 @@
   GRAY,  BLACK          ; Row 6
   GRAY,  BLACK          ; Row 7
 
-[bank 0]
-@font: @font_color
-'.' = empty: BLACK, BLACK
-'#' = brick: @brick_red
-
-[bank 1]
-'.' = empty: BLACK, BLACK
-'R' = robo_tile_0:
+[palette robot_tile_color]
   LIGHT_BLUE, WHITE     ; Row 0
   DARK_BLUE,  WHITE     ; Row 1
   LIGHT_BLUE, WHITE     ; Row 2
@@ -40,27 +33,72 @@
   LIGHT_BLUE, WHITE     ; Row 6
   DARK_BLUE,  WHITE     ; Row 7
 
+[palette title_diag_color]
+  LIGHT_BLUE, CYAN      ; Row 0 (matches robo_tile_0 even row)
+  WHITE,      CYAN      ; Row 1 (matches robo_tile_0 white stripe)
+  LIGHT_BLUE, CYAN      ; Row 2
+  WHITE,      CYAN      ; Row 3
+  LIGHT_BLUE, CYAN      ; Row 4
+  WHITE,      CYAN      ; Row 5
+  LIGHT_BLUE, CYAN      ; Row 6
+  WHITE,      CYAN      ; Row 7
+
+[bank 0]
+@font: @font_color
+'.' = empty: BLACK, BLACK
+'#' = brick: @brick_red
+'R' = title_flat: WHITE, CYAN 
+'=' = title_background_plain: CYAN, BLACK
+']' = title_background_left: WHITE, CYAN
+'[' = title_background_right: WHITE, CYAN
+'}' = title_background_x_left: WHITE, CYAN
+'{' = title_background_x_right: WHITE, CYAN
+'<' = title_background_right_down: WHITE, CYAN
+'>' = title_background_left_down: WHITE, CYAN
+'u' = title_border_up: WHITE, CYAN
+'d' = title_border_down: WHITE, CYAN
+'l' = title_border_left_up: WHITE, CYAN
+'r' = title_border_right_up: WHITE, CYAN
+'z' = title_border_left: WHITE, CYAN
+'x' = title_border_right: WHITE, CYAN
+
+[bank 1]
+'.' = empty: BLACK, BLACK
+'R' = title_flat: WHITE, CYAN
+'=' = title_background_plain: CYAN, BLACK
+']' = title_background_left: WHITE, CYAN
+'[' = title_background_right: WHITE, CYAN
+'}' = title_background_x_left: WHITE, CYAN
+'{' = title_background_x_right: WHITE, CYAN
+'<' = title_background_right_down: WHITE, CYAN
+'>' = title_background_left_down: WHITE, CYAN
+'d' = title_border_down: WHITE, CYAN
+'l' = title_border_left_down: WHITE, CYAN
+'r' = title_border_right_down: WHITE, CYAN
+'z' = title_border_left: WHITE, CYAN
+'x' = title_border_right: WHITE, CYAN
+
 [bank 2]
 @font: @font_color
 '.' = empty: BLACK, BLACK
 
 [matrix 0]
 ................................
-################################
 ................................
 ................................
 ................................
 ................................
-................................
-................................
+luuuuuuuuuuuuuuuuuuuuuuuuuuuuuur
+zRRRRRR=RRRR=R[==]R=]RRR[=RRRR[x
+z==]RR<=R====>R[]R<=R===R=R===Rx
 
 [matrix 1]
+z=]RR<==RRR===}RR{==RRRRR=RRRR<x
+z]RR<===R====]R<>R[=R===R=R>R{=x
+zRRRRRR=RRRR=R<==>R=R===R=R=>RRx
+lddddddddddddddddddddddddddddddr
 ................................
-.RRRRRR.RRRR.R....R..RRR..RRRR..
-....RR..R.....R..R..R...R.R...R.
-...RR...RRR....RR...RRRRR.RRRR..
-..RR....R.....R..R..R...R.R.R...
-.RRRRRR.RRRR.R....R.R...R.R..RR.
+................................
 ................................
 ................................
 
@@ -70,6 +108,6 @@
 ................................
 ................................
 ................................
-.....A..........................
 ................................
+.........KANTEKO.2027...........
 ................................

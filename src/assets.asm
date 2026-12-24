@@ -93,12 +93,18 @@ load_sprite_attributes:
 ;               as it relies on 'write_vram_large' which uses direct VDP port
 ;               I/O and will corrupt if a VBlank interrupts the address setup.
 ;
-; Inputs:       None (Relies on INIT_NUM_SPRITES constant)
-; Outputs:      - Populates 'shadow_sat' buffer in RAM
-;               - Writes to VRAM $1B00 (SCREEN 2 Sprite Attribute Table)
+; Inputs:
+;   HL = Source sprite attributes table in ROM
+;   A  = Number of initial sprites to copy (0 to 32)
+; Outputs:
+;   - Populates 'shadow_sat' buffer in RAM
+;   - Writes to VRAM $1B00 (SCREEN 2 Sprite Attribute Table)
 ; Destroys:     A, BC, DE, HL (from LDIR and write_vram_large)
 ; ==============================================================================
 init_sprite_attributes:
+  push hl                         ; Save source sprite attributes pointer in ROM
+  push af                         ; Save initial sprite count
+
   ; --- 1. Fill All SAT_SIZE Bytes of shadow_sat with SPRITE_HIDE_Y (Hide All Sprites) ---
   ld hl, shadow_sat               ; Start at first byte of shadow SAT in RAM
   ld a, SPRITE_HIDE_Y             ; Y = $D0 hides sprite and all following sprites
@@ -108,13 +114,16 @@ init_sprite_attributes:
   inc hl                          ; Advance to next byte in shadow SAT
   djnz .init_sprite_attributes_clear_loop ; Repeat for all SAT_SIZE bytes
 
-  ; --- 2. Copy Initial Sprite Attributes into shadow_sat (If BC > 0) ---
-  ld hl, stage1_sprites_attributes_data ; Source sprite attributes in ROM
-  ld de, shadow_sat               ; Destination shadow SAT in RAM
-  ld bc, INIT_NUM_SPRITES * SAT_ENTRY_SIZE ; Number of active sprite bytes
-  ld a, b                         ; Load high byte of BC into A
-  or c                            ; Check if BC == 0
+  ; --- 2. Copy Initial Sprite Attributes into shadow_sat (If Count > 0) ---
+  pop af                          ; Restore initial sprite count (0..32)
+  pop hl                          ; Restore source sprite attributes pointer in ROM
+  or a                            ; Check if sprite count == 0
   jr z, .init_sprite_attributes_skip_copy ; Skip LDIR if 0 (avoids 64 KB copy)
+  add a, a                        ; A = sprite count * 2
+  add a, a                        ; A = sprite count * 4 (SAT_ENTRY_SIZE)
+  ld c, a                         ; C = total byte count (4..128)
+  ld b, 0                         ; BC = total byte count
+  ld de, shadow_sat               ; Destination shadow SAT in RAM
   ldir                            ; Copy active sprites into shadow_sat
 .init_sprite_attributes_skip_copy:
 
