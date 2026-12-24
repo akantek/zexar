@@ -166,12 +166,7 @@ load_push_fire_font:
 
 ; Internal helper: writes push_fire_color to B consecutive glyphs at VRAM DE.
 .load_push_fire_font_colors:
-  ld a, e                         ; Low byte of VRAM address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, d                         ; High byte of VRAM address
-  and $3F                         ; Mask to 14-bit VRAM address
-  or $40                          ; Set VRAM write mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  call set_vram_write_address     ; Point VDP at Color Table address DE
 .load_push_fire_font_glyph:
   push bc                         ; Save remaining glyph count
   ld hl, push_fire_color          ; Source: 8-byte color gradient
@@ -248,17 +243,15 @@ update_push_fire_blink:
 ; Description:  Shows or hides "_ PUSH FIRE TO START _" at row 16, column 5
 ;               based on push_fire_visible, and clears push_fire_dirty.
 ;               Call during VBlank (or while display is disabled) only.
-; Destroys:     A, BC, HL
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 draw_push_fire:
   xor a                           ; A = 0
   ld (push_fire_dirty), a         ; Clear dirty flag
 
   di                              ; Protect VDP address latch
-  ld a, PUSH_FIRE_VRAM & $FF      ; Low byte of Name Table address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, $40 | ((PUSH_FIRE_VRAM >> 8) & $3F) ; High byte + write flag
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  ld de, PUSH_FIRE_VRAM           ; Destination: prompt cell in Name Table
+  call set_vram_write_address     ; Latch VRAM write address
 
   ld b, PUSH_FIRE_LEN             ; Number of characters to write
   ld a, (push_fire_visible)       ; Load visibility flag
@@ -455,13 +448,9 @@ init_title_shimmer:
 
 .init_shimmer_col_loop:
   ; Read existing Name Table tile ID at VRAM address HL
-  ld a, l                         ; Low byte of VRAM_PNT address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, h                         ; High byte of VRAM_PNT address
-  and $3F                         ; Bit 6 = 0 -> VDP VRAM read mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM read address
-  nop                             ; Wait for VDP read prefetch (~29 T-states)
-  nop                             ;   (safe on MSX1 while display is blanked)
+  ex de, hl                       ; DE = VRAM_PNT address (D/E are scratch here)
+  call set_vram_read_address      ; Latch VRAM read address
+  ex de, hl                       ; HL = VRAM_PNT address again
   in a, (VDP_DATA_PORT)           ; A = current tile ID at (row, col)
 
   ; Remap only ZEXAR letter tile IDs (4..10); leave background/border alone
@@ -483,17 +472,14 @@ init_title_shimmer:
   sub d                           ; 7 * band (0..56)
   add a, SHIMMER_BASE_TILE        ; 64 + 7 * band
   add a, e                        ; new_id = 64 + 7 * band + shape_idx (64..126)
-  ld d, a                         ; Save new tile ID in D
 
   ; Write remapped tile ID back to VRAM_PNT address HL
-  ld a, l                         ; Low byte of VRAM_PNT address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, h                         ; High byte of VRAM_PNT address
-  and $3F                         ; Mask to 14-bit VRAM range
-  or $40                          ; Bit 6 = 1 -> VDP VRAM write mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
-  ld a, d                         ; Restore remapped tile ID
+  ex de, hl                       ; DE = VRAM_PNT address (HL is scratch)
+  ld l, a                         ; L = new tile ID (helper preserves HL)
+  call set_vram_write_address     ; Latch VRAM write address
+  ld a, l                         ; Restore remapped tile ID
   out (VDP_DATA_PORT), a          ; Write remapped tile ID to VRAM_PNT
+  ex de, hl                       ; HL = VRAM_PNT address again
 
 .init_shimmer_next_col:
   inc hl                          ; Advance to next column in VRAM_PNT
@@ -512,12 +498,7 @@ init_title_shimmer:
 
 ; Internal helper: latches DE and writes 9 copies of the 7 ZEXAR patterns.
 .init_shimmer_bank_pgt:
-  ld a, e                         ; Low byte of PGT address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, d                         ; High byte of PGT address
-  and $3F                         ; Mask to 14-bit VRAM range
-  or $40                          ; Enable VDP write mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  call set_vram_write_address     ; Point VDP at Pattern Table address DE
 
   ld d, SHIMMER_NUM_BANDS         ; 9 bands to populate
 .init_shimmer_pgt_band:
@@ -542,12 +523,7 @@ init_title_shimmer:
 
 ; Internal helper: fills 63 consecutive CT tiles at DE with base stripes.
 .init_shimmer_bank_ct:
-  ld a, e                         ; Low byte of CT address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, d                         ; High byte of CT address
-  and $3F                         ; Mask to 14-bit VRAM range
-  or $40                          ; Enable VDP write mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  call set_vram_write_address     ; Point VDP at Color Table address DE
 
   ld d, SHIMMER_NUM_BANDS * TITLE_LETTER_COUNT ; 63 tiles total
 .init_shimmer_ct_tile:
@@ -665,14 +641,8 @@ draw_title_shimmer:
   add hl, hl                      ; * 4
   add hl, hl                      ; HL = 56 * band ($0000..$01C0)
   add hl, de                      ; HL = VRAM CT destination for this band
-
-  ; Latch VRAM write address
-  ld a, l                         ; Low byte
-  out (VDP_CONTROL_PORT), a       ; Send low address byte
-  ld a, h                         ; High byte
-  and $3F                         ; Mask to 14-bit VRAM range
-  or $40                          ; Enable VDP write mode
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  ex de, hl                       ; DE = destination (bank base is saved on stack)
+  call set_vram_write_address     ; Latch VRAM write address
 
   pop de                          ; DE = 8-byte palette pointer in ROM
   ld a, TITLE_LETTER_COUNT        ; 7 tiles in this band

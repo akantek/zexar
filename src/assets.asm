@@ -51,7 +51,7 @@ load_sprite_patterns:
 ; Routine:      load_sprite_attributes
 ; Description:  Transfers Shadow RAM to VRAM for a specific number of sprites.
 ; Inputs:       A = Number of sprites to transfer (0 to 32)
-; Destroys:     A, B, C, HL
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 load_sprite_attributes:
   ; --- 1. Validate Sprite Count ---
@@ -68,12 +68,8 @@ load_sprite_attributes:
   di                              ; Disable interrupts for VDP setup AND transfer
 
   ; --- 3. Set VRAM Write Address to VRAM_SAT ($1B00) ---
-  ld a, VRAM_SAT & $FF            ; Load low byte of VRAM_SAT ($00)
-  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
-  ld a, VRAM_SAT >> 8             ; Load high byte of VRAM_SAT ($1B)
-  and $3F                         ; Clear top 2 bits (safety mask)
-  or $40                          ; Set bit 6 to enable VDP write mode
-  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
+  ld de, VRAM_SAT                 ; Destination: Sprite Attribute Table
+  call set_vram_write_address     ; Latch VRAM write address
 
   ; --- 4. Transfer Sprite Attributes ---
   otir                            ; Output (HL) -> port C, HL++, B-- until B == 0

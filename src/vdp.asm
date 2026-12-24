@@ -2,6 +2,52 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; ==============================================================================
+; Routine:      set_vram_write_address
+; Description:  Points the VDP at VRAM address DE for writing. Subsequent bytes
+;               sent to VDP_DATA_PORT are stored at DE, DE+1, ... (the VDP
+;               auto-increments the address after every byte).
+;
+; [!] WARNING:  Interrupts MUST be disabled (or the display must be blanked and
+;               no ISR may touch the VDP) while calling this routine. An
+;               interrupt between the two control-port writes would corrupt the
+;               VDP address latch.
+;
+; Inputs:       DE = VRAM address ($0000-$3FFF; bits 14-15 are ignored)
+; Destroys:     A (BC, DE, HL preserved)
+; ==============================================================================
+set_vram_write_address:
+  ld a, e                         ; Low byte of VRAM address (A0-A7)
+  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
+  ld a, d                         ; High byte of VRAM address (A8-A13)
+  and $3F                         ; Keep 14-bit address (VRAM is 16 KB)
+  or $40                          ; Bit 6 = 1 -> VRAM write mode
+  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address
+  ret                             ; Return (BC, DE, HL preserved)
+
+
+; ==============================================================================
+; Routine:      set_vram_read_address
+; Description:  Points the VDP at VRAM address DE for reading. Subsequent reads
+;               from VDP_DATA_PORT return DE, DE+1, ... (auto-increment).
+;
+; [!] WARNING:  Same interrupt rule as set_vram_write_address. The VDP needs a
+;               few microseconds to prefetch the first byte; the RET from this
+;               routine plus the caller's IN instruction cover that while the
+;               display is blanked.
+;
+; Inputs:       DE = VRAM address ($0000-$3FFF; bits 14-15 are ignored)
+; Destroys:     A (BC, DE, HL preserved)
+; ==============================================================================
+set_vram_read_address:
+  ld a, e                         ; Low byte of VRAM address (A0-A7)
+  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
+  ld a, d                         ; High byte of VRAM address (A8-A13)
+  and $3F                         ; Bit 6 = 0 -> VRAM read mode
+  out (VDP_CONTROL_PORT), a       ; Latch VRAM read address
+  ret                             ; Return (BC, DE, HL preserved)
+
+
+; ==============================================================================
 ; Routine:      draw_tile_row
 ; Description:  Fills a sequence of VRAM addresses with a single Tile ID.
 ;               Extremely fast (24 T-states/byte), ideal for drawing floors or
@@ -18,25 +64,17 @@
 ;   B  = Number of sequential tiles to draw (1 to 256, where 0 = 256 tiles)
 ;
 ; Destroys:
-;   A, B, D
+;   A, B
 ; ==============================================================================
 draw_tile_row:
-  ; --- 1. Backup Tile ID ---
-  ld d, a                         ; Save Tile ID in D while A is used for VDP setup
+  ; --- 1. Set VRAM Write Address (Keep Tile ID Safe on the Stack) ---
+  push af                         ; Save Tile ID while A is used for VDP setup
+  ex de, hl                       ; DE = VRAM start address
+  call set_vram_write_address     ; Latch VRAM write address
+  ex de, hl                       ; Restore caller's HL and DE
+  pop af                          ; Restore Tile ID into A for the fill loop
 
-  ; --- 2. Set VRAM Write Address ---
-  ld a, l                         ; Load low byte of VRAM address (A0-A7)
-  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
-
-  ld a, h                         ; Load high byte of VRAM address (A8-A13)
-  and $3F                         ; Clear VDP command bits (6-7) for 14-bit address
-  or $40                          ; Set bit 6 to enable VDP VRAM write mode
-  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
-
-  ; --- 3. Restore Tile ID ---
-  ld a, d                         ; Restore Tile ID into A for the fill loop
-
-  ; --- 4. Write Data to VDP ---
+  ; --- 2. Write Data to VDP ---
 .draw_tile_row_loop:
   out (VDP_DATA_PORT), a          ; Write Tile ID to VDP data port (11 T-states)
   djnz .draw_tile_row_loop        ; Decrement B, loop until B == 0 (13 T-states)
@@ -83,13 +121,7 @@ write_vram_large:
   ret z                           ; Return immediately without touching VDP if 0
 
   ; --- 2. Set VRAM Write Address ---
-  ld a, e                         ; Load low byte of VRAM address (A0-A7)
-  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
-
-  ld a, d                         ; Load high byte of VRAM address (A8-A13)
-  and $3F                         ; Ignore bits 14-15 (VRAM is 16 KB; DE >= $4000 wraps)
-  or $40                          ; Set bit 6 to enable VDP VRAM write mode
-  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
+  call set_vram_write_address     ; Point VDP at DE (bits 14-15 ignored)
 
   ; --- 3. Transfer Data to VRAM ---
 .write_vram_large_loop:
@@ -232,10 +264,8 @@ draw_screen_map:
   jr nz, .draw_screen_map_bank_loop ; Loop until C reaches $18
 
   ; --- 3. Stream 768 Matrix Bytes to VRAM_PNT ($1800) & Build collision_map ($C200) ---
-  ld a, VRAM_PNT & $FF            ; Low byte of VRAM_PNT ($00)
-  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
-  ld a, $40 | ((VRAM_PNT >> 8) & $3F) ; High byte ($18) + Write flag ($40) = $58
-  out (VDP_CONTROL_PORT), a       ; Latch VRAM write address at $1800
+  ld de, VRAM_PNT                 ; Destination: Name Table ($1800)
+  call set_vram_write_address     ; Latch VRAM write address at $1800
 
   ld de, collision_map            ; Destination 32x24 RAM collision grid ($C200-$C4FF)
   ld c, bank_flag_lut >> 8        ; Start at Bank 0 LUT page ($C5 -> $C6 -> $C7)
@@ -265,12 +295,7 @@ draw_screen_map:
   ret                             ; Return to caller
 
 .draw_screen_map_copy_8:
-  ld a, e                         ; Load low byte of VRAM destination address
-  out (VDP_CONTROL_PORT), a       ; Send low address byte to VDP control port
-  ld a, d                         ; Load high byte of VRAM destination address
-  and $3F                         ; Mask to valid 14-bit VRAM range
-  or $40                          ; Set bit 6 to enable VDP VRAM write mode
-  out (VDP_CONTROL_PORT), a       ; Send high byte and latch VRAM write address
+  call set_vram_write_address     ; Point VDP at destination DE
   ld b, 8                         ; 8 bytes per tile (pattern or 8-row color block)
   ld c, VDP_DATA_PORT             ; VDP data port ($98) for OTIR
   otir                            ; Blast 8 bytes from (HL) to VRAM
