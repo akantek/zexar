@@ -18,7 +18,8 @@ PUSH_FIRE_ROW:              equ 15  ; Screen tile row (must stay in Bank 1: 8..1
 PUSH_FIRE_COL:              equ 5   ; Screen tile column
 PUSH_FIRE_VRAM:             equ VRAM_PNT + PUSH_FIRE_ROW * SCREEN_COLS + PUSH_FIRE_COL
 PUSH_FIRE_BLINK_SLOW:       equ 90  ; Idle blink interval in frames (~1.5s at 60 Hz)
-PUSH_FIRE_BLINK_FAST:       equ 10  ; Fast blink interval after Space (~0.33s at 60 Hz)
+PUSH_FIRE_BLINK_FAST:       equ 10  ; Fast blink interval after Space (~0.17s at 60 Hz)
+INTRO_START_DELAY_FRAMES:   equ 120 ; Fast-blink duration after Space (~2s at 60 Hz)
 PUSH_FIRE_EMPTY_TILE:       equ 0   ; Bank 1 '.' (empty) is the first mapped tile
 
 
@@ -57,6 +58,7 @@ intro:
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
+  ld (intro_exit_timer), a        ; Not exiting intro yet (0 = idle)
   ld a, PUSH_FIRE_BLINK_SLOW      ; Start at slow idle blink speed (90 frames)
   ld (push_fire_blink_rate), a    ; Store active blink interval in RAM
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
@@ -82,8 +84,9 @@ intro:
   ; Phase: Input & Update
   ; ==========================================================================
   call intro_player               ; Advance attract-mode robot/spaceship across screen
-  call check_intro_start          ; Switch to fast blink once Space is pressed
-  call update_push_fire_blink     ; Tick active blink timer (90 or 20 frames)
+  call check_intro_start          ; Handle Space press + 2s countdown (Z = leave intro)
+  jp z, game_over                 ; Countdown finished -> jump to game_over screen
+  call update_push_fire_blink     ; Tick active blink timer (90 or 10 frames)
   jr .intro_loop                  ; Loop indefinitely on intro screen
 
 
@@ -153,23 +156,35 @@ load_push_fire_font:
 ; Routine:      check_intro_start
 ; Description:  Scans the keypad for Space (fire). On the first press, switches
 ;               push_fire_blink_rate from PUSH_FIRE_BLINK_SLOW (90) to
-;               PUSH_FIRE_BLINK_FAST (20) and triggers an immediate blink toggle.
+;               PUSH_FIRE_BLINK_FAST (10) and starts the 2-second countdown in
+;               intro_exit_timer (120 frames). While counting down, decrements
+;               intro_exit_timer each frame.
+; Outputs:      Z flag set (Z) when countdown finishes (caller should JP out);
+;               NZ while staying on the intro screen.
 ; Destroys:     A, BC
 ; ==============================================================================
 check_intro_start:
-  ld a, (push_fire_blink_rate)    ; Check if already in fast-blink start state
-  cp PUSH_FIRE_BLINK_FAST         ; Already switched to 20 frames?
-  ret z                           ; Yes -> ignore further Space presses
+  ld a, (intro_exit_timer)        ; Check if exit countdown is already running
+  or a                            ; Non-zero -> Space was already pressed
+  jr nz, .check_intro_start_tick  ; Yes -> tick countdown toward 0
 
   call scan_keypad                ; Read keypad into A (0 = pressed, 1 = released)
   bit KEY_SPACE_BIT, a            ; Is Space pressed (Z = pressed)?
-  ret nz                          ; Not pressed -> stay in 90-frame idle blink
+  ret nz                          ; Not pressed -> return NZ (stay on intro)
 
-  ld a, PUSH_FIRE_BLINK_FAST      ; Switch to fast blink (20 frames)
+  ld a, PUSH_FIRE_BLINK_FAST      ; Switch to fast blink (10 frames)
   ld (push_fire_blink_rate), a    ; Save new blink rate in RAM
-  dec a                           ; A = 19 -> update_push_fire_blink hits 20 this frame
-  ld (push_fire_timer), a         ; Triggers immediate toggle + exact 20-frame cadence
-  ret                             ; Return to intro loop
+  dec a                           ; A = 9 -> update_push_fire_blink hits 10 this frame
+  ld (push_fire_timer), a         ; Triggers immediate toggle + exact 10-frame cadence
+  ld a, INTRO_START_DELAY_FRAMES  ; Start 2-second (120-frame) exit countdown
+  ld (intro_exit_timer), a        ; Save countdown in RAM
+  or a                            ; Ensure NZ (120 != 0 -> stay on intro while blinking)
+  ret                             ; Return NZ to intro loop
+
+.check_intro_start_tick:
+  dec a                           ; Decrement remaining exit frames (sets Z at 0)
+  ld (intro_exit_timer), a        ; Store updated countdown in RAM
+  ret                             ; Return Z if countdown reached 0, else NZ
 
 
 ; ==============================================================================

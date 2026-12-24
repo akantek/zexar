@@ -16,6 +16,7 @@ header:
 ; --- Code ---
 include "main.asm"
 include "intro.asm"
+include "gameover.asm"
 include "player.asm"
 include "keypad.asm"
 include "collision.asm"
