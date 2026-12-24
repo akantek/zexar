@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 1 Player Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 2      ; 2 stacked player sprite layers (armor + trim)
+STAGE1_NUM_SPRITES:    equ 3      ; 2 player sprite layers + 1 player laser sprite
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE1_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 160..175)
 STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
@@ -38,9 +38,11 @@ stage1:
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
+  ld (player_laser_active), a     ; No laser in flight at stage start
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
+  ld (curr_keys), a               ; Initialize current key state for edge detection
   ld (prev_keys), a               ; Initialize previous key state for edge detection
   call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
   ei                              ; Ensure interrupts are enabled for wait_vsync
@@ -59,11 +61,13 @@ stage1:
   ; Phase: Input & Update
   ; ==========================================================================
   call move_player                ; Read keypad, handle transform, move player
+  call update_player_laser        ; Fire laser on Space & advance active bolt
 
   jr .stage1_loop                 ; Stay on stage 1
 
 
 ; Initial Stage 1 Sprite Attributes (SAT Y, X, Pattern Index, Color)
 stage1_sprites_attributes_data:
-  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY      ; Sprite 0: armor
-  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE ; Sprite 1: trim
+  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY       ; Sprite 0: armor
+  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE  ; Sprite 1: trim
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser (hidden)

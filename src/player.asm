@@ -21,6 +21,11 @@ PLAYER_ANIM_DELAY:       equ 8    ; Frames to wait before advancing pattern
 PLAYER_ANIM_FRAMES:      equ 6    ; Ping-pong walk cycle: ZEXAR1->2->3->4->3->2
 PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 
+; --- Player Laser Configuration ---
+LASER_OFFSET_X:          equ 12   ; Spawn X offset from player sprite X
+LASER_OFFSET_Y:          equ 4    ; Spawn Y offset from player sprite Y
+LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame right)
+
 
 ; ==============================================================================
 ; Routine:      move_player
@@ -38,9 +43,11 @@ PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 move_player:
   call scan_keypad                ; Read keypad into A (0 = pressed, 1 = released)
   ld b, a                         ; Save current key state in B (preserved)
-  ld hl, prev_keys                ; Point to previous frame key state in RAM
+  ld hl, curr_keys                ; Point to previous frame's saved curr_keys
   ld c, (hl)                      ; C = previous frame key state
-  ld (hl), a                      ; Store current key state for next frame
+  ld (hl), a                      ; Store current key state in curr_keys
+  ld a, c                         ; Copy previous frame key state into A
+  ld (prev_keys), a               ; Save previous key state for edge detection
 
   ; --- 1. Handle SHIFT Transformation State Machine (Preserves B) ---
   call .move_player_transform     ; Advance active transform or start on SHIFT edge
@@ -301,6 +308,60 @@ step_player_walk_anim:
   inc hl                          ; Advance to trim pattern byte
   ld a, (hl)                      ; Read trim sprite pattern index
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      update_player_laser
+; Description:  Updates the player's active laser sprite (Sprite 2 in
+;               shadow_sat). When active, moves the laser right by LASER_SPEED
+;               (4 px/frame) and hides it once it exits the right edge of
+;               SCREEN 2 (X > 255). When idle, spawns a LIGHT_BLUE laser at
+;               (player X + 12, player Y + 4) on a fresh SPACE press.
+; Inputs:       curr_keys, prev_keys updated by move_player this frame
+; Outputs:      Updates player_laser_active and sprite2_* in shadow_sat
+; Destroys:     A
+; ==============================================================================
+update_player_laser:
+  ld a, (player_laser_active)     ; Is a player laser currently in flight?
+  or a                            ; Test active flag (0 = idle, 1 = active)
+  jr nz, .update_laser_move       ; Active -> advance laser right
+
+  ; --- Idle: Fire on Fresh SPACE Press (0 now, 1 last frame) ---
+  ld a, (curr_keys)               ; Load current frame keypad state
+  bit KEY_SPACE_BIT, a            ; Is SPACE pressed this frame (Z = pressed)?
+  ret nz                          ; Not pressed -> stay idle
+  ld a, (prev_keys)               ; Load previous frame keypad state
+  bit KEY_SPACE_BIT, a            ; Was SPACE already held last frame (Z = held)?
+  ret z                           ; Still held -> wait for release before firing
+
+  ; --- Spawn Laser at (player X + 12, player Y + 4) ---
+  ld a, (sprite0_x)               ; Load current player X (0..240)
+  add a, LASER_OFFSET_X           ; Laser start X = player X + 12 (12..252)
+  ld (sprite2_x), a               ; Store Sprite 2 X in shadow_sat
+  ld a, (sprite0_y)               ; Load current player SAT Y (screen Y - 1)
+  add a, LASER_OFFSET_Y           ; Laser SAT Y = player SAT Y + 4 (screen Y + 4)
+  ld (sprite2_y), a               ; Store Sprite 2 Y in shadow_sat
+  ld a, SPRITE_LASER              ; Select 5x2 laser sprite pattern
+  ld (sprite2_pat), a             ; Store Sprite 2 pattern in shadow_sat
+  ld a, LIGHT_BLUE                ; Color: LIGHT_BLUE (distinct from robot trim)
+  ld (sprite2_color), a           ; Store Sprite 2 color in shadow_sat
+  ld a, 1                         ; Mark laser as active
+  ld (player_laser_active), a     ; Save active flag in RAM
+  ret                             ; Visible on next VBlank at spawn position
+
+.update_laser_move:
+  ld a, (sprite2_x)               ; Load current laser X coordinate
+  add a, LASER_SPEED              ; Advance right by 4 pixels (C = passed X=255)
+  jr c, .update_laser_despawn     ; Exited SCREEN 2 right edge -> hide & reset
+  ld (sprite2_x), a               ; Store updated Sprite 2 X in shadow_sat
+  ret                             ; Return to caller
+
+.update_laser_despawn:
+  xor a                           ; A = 0 (inactive)
+  ld (player_laser_active), a     ; Mark laser slot free for next shot
+  ld a, SPRITE_OFFSCREEN_Y        ; Y = 192 (hides Sprite 2 without SAT $D0 stop)
+  ld (sprite2_y), a               ; Move Sprite 2 off-screen in shadow_sat
   ret                             ; Return to caller
 
 

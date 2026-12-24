@@ -34,14 +34,15 @@ SPRITE_ZEXAR4_LEFT_ARMOR: equ 104
 SPRITE_ZEXAR4_LEFT_TRIM: equ 108
 SPRITE_STAR_NEAR: equ 112
 SPRITE_STAR_MID: equ 116
+SPRITE_LASER: equ 120
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
   ; Top-Left
-  defb %00000011
   defb %00000001
   defb %00000000
-  defb %00000011
+  defb %00000000
+  defb %00000001
   defb %00001110
   defb %00011100
   defb %00011110
@@ -56,10 +57,10 @@ _zexar1_right_armor_pattern:
   defb %00000000
   defb %00000000
   ; Top-Right
-  defb %11000000
-  defb %11000000
-  defb %01100000
-  defb %11000000
+  defb %11100000
+  defb %00100000
+  defb %00110000
+  defb %11010000
   defb %01100000
   defb %01100000
   defb %01101100
@@ -76,8 +77,8 @@ _zexar1_right_armor_pattern:
 _zexar1_right_trim_pattern:
   ; Top-Left
   defb %00000000
-  defb %00000010
-  defb %00000111
+  defb %00000001
+  defb %00000011
   defb %00000000
   defb %00000000
   defb %00000011
@@ -94,7 +95,7 @@ _zexar1_right_trim_pattern:
   defb %10111000
   ; Top-Right
   defb %00000000
-  defb %00100000
+  defb %11010000
   defb %00000000
   defb %00000000
   defb %00000100
@@ -112,10 +113,10 @@ _zexar1_right_trim_pattern:
   defb %00000011
 _zexar1_left_armor_pattern:
   ; Top-Left
-  defb %00000011
-  defb %00000011
-  defb %00000110
-  defb %00000011
+  defb %00000111
+  defb %00000100
+  defb %00001100
+  defb %00001011
   defb %00000110
   defb %00000110
   defb %00110110
@@ -130,10 +131,10 @@ _zexar1_left_armor_pattern:
   defb %00000000
   defb %00000000
   ; Top-Right
-  defb %11000000
   defb %10000000
   defb %00000000
-  defb %11000000
+  defb %00000000
+  defb %10000000
   defb %01110000
   defb %00111000
   defb %01111000
@@ -150,7 +151,7 @@ _zexar1_left_armor_pattern:
 _zexar1_left_trim_pattern:
   ; Top-Left
   defb %00000000
-  defb %00000100
+  defb %00001011
   defb %00000000
   defb %00000000
   defb %00100000
@@ -168,8 +169,8 @@ _zexar1_left_trim_pattern:
   defb %11000000
   ; Top-Right
   defb %00000000
-  defb %01000000
-  defb %11100000
+  defb %10000000
+  defb %11000000
   defb %00000000
   defb %00000000
   defb %11000000
@@ -197,8 +198,8 @@ _zexar2_right_armor_pattern:
   ; Bottom-Left
   defb %00000000
   defb %00000000
-  defb %00000110
-  defb %00001111
+  defb %00000001
+  defb %00000011
   defb %00001111
   defb %00011111
   defb %00000000
@@ -208,17 +209,17 @@ _zexar2_right_armor_pattern:
   defb %00100000
   defb %00110000
   defb %11010000
-  defb %00110000
-  defb %11010000
+  defb %00000000
+  defb %11000000
   defb %11000000
   defb %10111000
   ; Bottom-Right
   defb %01110000
   defb %00000000
-  defb %11110000
-  defb %10000000
   defb %11100000
   defb %11000000
+  defb %10000000
+  defb %00000000
   defb %00000000
   defb %00000000
 _zexar2_right_trim_pattern:
@@ -246,15 +247,15 @@ _zexar2_right_trim_pattern:
   defb %00000000
   defb %00000000
   defb %10000000
-  defb %00000000
-  defb %00000100
+  defb %00110000
+  defb %00110100
   defb %01000110
   ; Bottom-Right
   defb %10001100
   defb %11111000
-  defb %00001000
-  defb %01111000
   defb %00011000
+  defb %00111000
+  defb %00111000
   defb %00111000
   defb %00111000
   defb %01101110
@@ -264,17 +265,17 @@ _zexar2_left_armor_pattern:
   defb %00000100
   defb %00001100
   defb %00001011
-  defb %00001100
-  defb %00001011
+  defb %00000000
+  defb %00000011
   defb %00000011
   defb %00011101
   ; Bottom-Left
   defb %00001110
   defb %00000000
-  defb %00001111
-  defb %00000001
   defb %00000111
   defb %00000011
+  defb %00000001
+  defb %00000000
   defb %00000000
   defb %00000000
   ; Top-Right
@@ -289,8 +290,8 @@ _zexar2_left_armor_pattern:
   ; Bottom-Right
   defb %00000000
   defb %00000000
-  defb %01100000
-  defb %11110000
+  defb %10000000
+  defb %11000000
   defb %11110000
   defb %11111000
   defb %00000000
@@ -302,15 +303,15 @@ _zexar2_left_trim_pattern:
   defb %00000000
   defb %00000000
   defb %00000001
-  defb %00000000
-  defb %00100000
+  defb %00001100
+  defb %00101100
   defb %01100010
   ; Bottom-Left
   defb %00110001
   defb %00011111
-  defb %00010000
-  defb %00011110
   defb %00011000
+  defb %00011100
+  defb %00011100
   defb %00011100
   defb %00011100
   defb %01110110
@@ -356,8 +357,8 @@ _zexar3_right_armor_pattern:
   defb %00100000
   defb %00110000
   defb %11010000
-  defb %00110000
-  defb %11010000
+  defb %00000000
+  defb %11000000
   defb %11000000
   defb %10111000
   ; Bottom-Right
@@ -394,8 +395,8 @@ _zexar3_right_trim_pattern:
   defb %00000000
   defb %00000000
   defb %10000000
-  defb %00000000
-  defb %00000100
+  defb %00110000
+  defb %00110100
   defb %01000110
   ; Bottom-Right
   defb %10001100
@@ -412,8 +413,8 @@ _zexar3_left_armor_pattern:
   defb %00000100
   defb %00001100
   defb %00001011
-  defb %00001100
-  defb %00001011
+  defb %00000000
+  defb %00000011
   defb %00000011
   defb %00011101
   ; Bottom-Left
@@ -450,8 +451,8 @@ _zexar3_left_trim_pattern:
   defb %00000000
   defb %00000000
   defb %00000001
-  defb %00000000
-  defb %00100000
+  defb %00001100
+  defb %00101100
   defb %01100010
   ; Bottom-Left
   defb %00110001
@@ -1113,6 +1114,43 @@ _star_mid_pattern:
   ; Top-Left
   defb %10000000
   defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_laser_pattern:
+  ; Top-Left
+  defb %11111000
+  defb %11111000
   defb %00000000
   defb %00000000
   defb %00000000
