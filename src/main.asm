@@ -4,6 +4,7 @@
 ; --- Top-Level Game States (Index into game_state_table) ---
 STATE_INTRO:     equ 0            ; Intro title & attract-mode screen
 STATE_GAME_OVER: equ 1            ; Game over screen
+STATE_STAGE1:    equ 2            ; Stage 1 gameplay screen
 
 main:
   ld sp, $F380                    ; Move stack pointer to top of user RAM
@@ -41,6 +42,7 @@ dispatch_state:
 game_state_table:
   defw intro                      ; STATE_INTRO     (0)
   defw game_over                  ; STATE_GAME_OVER (1)
+  defw stage1                     ; STATE_STAGE1    (2)
 
 
 ; ==============================================================================

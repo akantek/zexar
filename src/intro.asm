@@ -116,7 +116,7 @@ intro:
   jr .intro_loop                  ; Loop on intro screen
 
 .intro_exit:
-  ld a, STATE_GAME_OVER           ; Next state after intro (later: STATE_STAGE1)
+  ld a, STATE_STAGE1              ; Next state after intro: start stage 1
   ld (game_state), a              ; Store next state for main_loop dispatcher
   ret                             ; Return cleanly to main_loop
 

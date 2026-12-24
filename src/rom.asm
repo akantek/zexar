@@ -17,6 +17,7 @@ header:
 include "main.asm"
 include "intro.asm"
 include "gameover.asm"
+include "stage1.asm"
 include "player.asm"
 include "keypad.asm"
 include "collision.asm"

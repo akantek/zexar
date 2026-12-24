@@ -214,22 +214,48 @@ game_over_screen:
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 7
 
 stage1_screen:
-  ; --- Bank 0 Descriptor (1 mapped tile(s)) ---
-  defb 1
+  ; --- Bank 0 Descriptor (13 mapped tile(s)) ---
+  defb 13
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
+  defb $01, $00 ; font:S (passable)
+  defw _font_S_pattern, _sm_color_9
+  defb $02, $00 ; font:C (passable)
+  defw _font_C_pattern, _sm_color_9
+  defb $03, $00 ; font:O (passable)
+  defw _font_O_pattern, _sm_color_9
+  defb $04, $00 ; font:R (passable)
+  defw _font_R_pattern, _sm_color_9
+  defb $05, $00 ; font:E (passable)
+  defw _font_E_pattern, _sm_color_9
+  defb $06, $00 ; font:H (passable)
+  defw _font_H_pattern, _sm_color_9
+  defb $07, $00 ; font:I (passable)
+  defw _font_I_pattern, _sm_color_9
+  defb $08, $00 ; font:L (passable)
+  defw _font_L_pattern, _sm_color_9
+  defb $09, $00 ; font:D (passable)
+  defw _font_D_pattern, _sm_color_9
+  defb $0A, $00 ; font:T (passable)
+  defw _font_T_pattern, _sm_color_9
+  defb $0B, $00 ; font:0 (passable)
+  defw _font_0_pattern, _sm_color_9
+  defb $0C, $00 ; font:F (passable)
+  defw _font_F_pattern, _sm_color_9
   ; --- Bank 1 Descriptor (1 mapped tile(s)) ---
   defb 1
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
-  ; --- Bank 2 Descriptor (1 mapped tile(s)) ---
-  defb 1
+  ; --- Bank 2 Descriptor (2 mapped tile(s)) ---
+  defb 2
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
+  defb $01, $00 ; font:A (passable)
+  defw _font_A_pattern, _sm_color_9
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
-  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 1
-  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 2
+  defb $00, $00, $01, $02, $03, $04, $05, $00, $00, $06, $07, $01, $02, $03, $04, $05, $00, $00, $01, $06, $07, $05, $08, $09, $00, $00, $04, $05, $01, $0A, $00, $00 ; Bank 0 Row 1
+  defb $00, $00, $00, $00, $00, $0B, $0B, $00, $00, $00, $00, $00, $00, $00, $0B, $0B, $00, $00, $00, $00, $00, $03, $0C, $0C, $00, $00, $00, $00, $0B, $0B, $00, $00 ; Bank 0 Row 2
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 3
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 4
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 5
@@ -250,7 +276,7 @@ stage1_screen:
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 4
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 5
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 6
-  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 7
+  defb $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01, $01 ; Bank 2 Row 7
 
 ; --- Shared Deduplicated 8-Byte Color Pool ---
 _sm_color_0:

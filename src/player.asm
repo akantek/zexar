@@ -120,6 +120,10 @@ get_player_speed:
   ld a, (sprite0_y)               ; Load current SAT Y coordinate
   add a, c                        ; Candidate SAT Y = Y + delta
   ld e, a                         ; E = candidate SAT Y for collision check
+  inc a                           ; Convert to candidate screen Y (0..191; $FF -> 0)
+  ld hl, player_min_y             ; Point to active stage's top playfield boundary
+  cp (hl)                         ; Is candidate screen Y < player_min_y?
+  jr c, .move_player_step_y_done  ; Above top boundary -> stop flush at player_min_y
   call check_sprite_collision     ; Check screen bounds & solid tiles (preserves BC)
   jr nz, .move_player_step_y_done ; Blocked (NZ) -> stop flush at previous Y
   ld a, (sprite0_y)               ; Reload current SAT Y (DE destroyed by collision)

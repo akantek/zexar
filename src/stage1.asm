@@ -1,5 +1,69 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
+; --- Stage 1 Player Sprite Configuration ---
+STAGE1_NUM_SPRITES:    equ 2      ; 2 stacked player sprite layers (armor + trim)
+STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
+STAGE1_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 160..175)
+STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
+
+
+; ==============================================================================
+; Routine:      stage1
+; Description:  Disables display, draws stage1_screen, initializes the player
+;               sprite at (20, 160), resets player state, turns the display
+;               back on, and runs the stage 1 VBlank-synced gameplay loop.
+;
+; Control Flow: Called from main_loop via dispatch_state. For now the loop
+;               never exits; once gameplay exists it will set game_state
+;               (e.g. STATE_GAME_OVER) and return via RET.
+; ==============================================================================
 stage1:
-  ret
+  ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
+  call DISSCR                     ; BIOS ($0041): Disable display (enables EI)
+  di                              ; Re-disable interrupts before VDP port access
+
+  ; --- 2. Load & Draw Stage 1 Screen Map ---
+  ld hl, stage1_screen            ; Address of compiled screenmap descriptor
+  call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
+
+  ; --- 3. Initialize Hardware Sprites for Stage 1 ---
+  ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (X = 20, Y = 160)
+  ld a, STAGE1_NUM_SPRITES        ; Number of active stage 1 sprites
+  call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
+
+  ; --- 4. Reset Stage 1 Player State & Re-enable Display ---
+  xor a                           ; A = 0
+  ld (vsync_flag), a              ; Clear any stale VBlank flag before loop
+  ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
+  ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
+  ld (player_transform_timer), a  ; Clear transformation frame timer
+  ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
+  ld (player_min_y), a            ; Store active ceiling for move_player
+  ld a, $FF                       ; $FF = all keys released (active-low keypad)
+  ld (prev_keys), a               ; Initialize previous key state for edge detection
+  call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
+  ei                              ; Ensure interrupts are enabled for wait_vsync
+
+.stage1_loop:
+  call wait_vsync                 ; Spin until next VBlank interrupt fires
+.stage1_vblank_trace_start:
+  ; ==========================================================================
+  ; Phase: Render (VBlank-Only VRAM Updates)
+  ; ==========================================================================
+  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload
+  call load_sprite_attributes     ; Copy active shadow_sat entries to VRAM_SAT
+
+.stage1_vblank_trace_end:
+  ; ==========================================================================
+  ; Phase: Input & Update
+  ; ==========================================================================
+  call move_player                ; Read keypad, handle transform, move player
+
+  jr .stage1_loop                 ; Stay on stage 1
+
+
+; Initial Stage 1 Sprite Attributes (SAT Y, X, Pattern Index, Color)
+stage1_sprites_attributes_data:
+  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY      ; Sprite 0: armor
+  defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE ; Sprite 1: trim
