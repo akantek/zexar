@@ -44,36 +44,81 @@
   LIGHT_BLUE, CYAN      ; Row 6
   WHITE,      CYAN      ; Row 7
 
+[palette title_letter_base]
+  LIGHT_BLUE, CYAN      ; Row 0 (Idea 2 cool striped metallic base)
+  GRAY,       CYAN      ; Row 1
+  LIGHT_BLUE, CYAN      ; Row 2
+  GRAY,       CYAN      ; Row 3
+  LIGHT_BLUE, CYAN      ; Row 4
+  GRAY,       CYAN      ; Row 5
+  LIGHT_BLUE, CYAN      ; Row 6
+  GRAY,       CYAN      ; Row 7
+
+[palette title_tech_top]
+  LIGHT_BLUE, CYAN      ; Row 0: glowing top accent
+  WHITE,      CYAN      ; Row 1: main frame rail
+  LIGHT_BLUE, CYAN      ; Row 2: tech notches
+  WHITE,      CYAN      ; Row 3
+  WHITE,      CYAN      ; Row 4
+  WHITE,      CYAN      ; Row 5
+  WHITE,      CYAN      ; Row 6
+  WHITE,      CYAN      ; Row 7
+
+[palette title_tech_bot]
+  WHITE,      CYAN      ; Row 0
+  WHITE,      CYAN      ; Row 1
+  WHITE,      CYAN      ; Row 2
+  WHITE,      CYAN      ; Row 3
+  WHITE,      CYAN      ; Row 4
+  LIGHT_BLUE, CYAN      ; Row 5: tech notches
+  WHITE,      CYAN      ; Row 6: main frame rail
+  LIGHT_BLUE, CYAN      ; Row 7: glowing bottom accent
+
+[palette subtitle_color]
+  LIGHT_BLUE, BLACK     ; Row 0
+  LIGHT_BLUE, BLACK     ; Row 1
+  WHITE,      BLACK     ; Row 2
+  WHITE,      BLACK     ; Row 3
+  LIGHT_BLUE, BLACK     ; Row 4
+  LIGHT_BLUE, BLACK     ; Row 5
+  DARK_BLUE,  BLACK     ; Row 6
+  DARK_BLUE,  BLACK     ; Row 7
+
 [bank 0]
 @font: @font_color
 '.' = empty: BLACK, BLACK
-'#' = brick: @brick_red
-'R' = title_flat: WHITE, CYAN 
+'*' = star_dim_a: GRAY, BLACK
+',' = star_dim_b: DARK_BLUE, BLACK
 '=' = title_background_plain: CYAN, BLACK
-']' = title_background_left: WHITE, CYAN
-'[' = title_background_right: WHITE, CYAN
-'}' = title_background_x_left: WHITE, CYAN
-'{' = title_background_x_right: WHITE, CYAN
-'<' = title_background_right_down: WHITE, CYAN
-'>' = title_background_left_down: WHITE, CYAN
+'#' = title_flat: @title_letter_base
+']' = title_background_left: @title_letter_base
+'[' = title_background_right: @title_letter_base
+'}' = title_background_x_left: @title_letter_base
+'{' = title_background_x_right: @title_letter_base
+'<' = title_background_right_down: @title_letter_base
+'>' = title_background_left_down: @title_letter_base
 'u' = title_border_up: WHITE, CYAN
-'d' = title_border_down: WHITE, CYAN
+'t' = title_border_up_tech: @title_tech_top
 'l' = title_border_left_up: WHITE, CYAN
 'r' = title_border_right_up: WHITE, CYAN
 'z' = title_border_left: WHITE, CYAN
 'x' = title_border_right: WHITE, CYAN
 
 [bank 1]
+@font: @subtitle_color
 '.' = empty: BLACK, BLACK
-'R' = title_flat: WHITE, CYAN
+'*' = star_dim_a: GRAY, BLACK
+',' = star_dim_b: DARK_BLUE, BLACK
 '=' = title_background_plain: CYAN, BLACK
-']' = title_background_left: WHITE, CYAN
-'[' = title_background_right: WHITE, CYAN
-'}' = title_background_x_left: WHITE, CYAN
-'{' = title_background_x_right: WHITE, CYAN
-'<' = title_background_right_down: WHITE, CYAN
-'>' = title_background_left_down: WHITE, CYAN
+'#' = title_flat: @title_letter_base
+']' = title_background_left: @title_letter_base
+'[' = title_background_right: @title_letter_base
+'}' = title_background_x_left: @title_letter_base
+'{' = title_background_x_right: @title_letter_base
+'<' = title_background_right_down: @title_letter_base
+'>' = title_background_left_down: @title_letter_base
 'd' = title_border_down: WHITE, CYAN
+'b' = title_border_down_tech: @title_tech_bot
 'l' = title_border_left_down: WHITE, CYAN
 'r' = title_border_right_down: WHITE, CYAN
 'z' = title_border_left: WHITE, CYAN
@@ -82,36 +127,38 @@
 [bank 2]
 @font: @font_color
 '.' = empty: BLACK, BLACK
+'*' = star_dim_a: GRAY, BLACK
+',' = star_dim_b: DARK_BLUE, BLACK
 
 [matrix 0]
 ................................
-................................
-................................
-................................
-................................
+........,...................,...
+..*................*............
+.............,.............*....
+......*.............,...........
 luuuuuuuuuuuuuuuuuuuuuuuuuuuuuur
-zRRRRRR=RRRR=R[==]R=]RRR[=RRRR[x
-z==]RR<=R====>R[]R<=R===R=R===Rx
+z######=####=#[==]#=]###[=####[x
+z==]##<=#====>#[]#<=#===#=#===#x
 
 [matrix 1]
-z=]RR<==RRR===}RR{==RRRRR=RRRR<x
-z]RR<===R====]R<>R[=R===R=R>R{=x
-zRRRRRR=RRRR=R<==>R=R===R=R=>RRx
+z=]##<==###===}##{==#####=####<x
+z]##<===#====]#<>#[=#===#=#>#{=x
+z######=####=#<==>#=#===#=#=>##x
 lddddddddddddddddddddddddddddddr
-................................
-................................
-................................
+..*..........................,..
+......HYPER ARMOR ASSAULT.......
+.....................*..........
 ................................
 
 [matrix 2]
+..,..........................*..
+..........................,.....
 ................................
 ................................
-................................
-................................
-................................
+...,......................*.....
 ................................
 .........KANTEKO.2027...........
-................................
+....*..................,........
 
 
 -- game_over_screen

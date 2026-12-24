@@ -32,6 +32,8 @@ SPRITE_ZEXAR4_RIGHT_ARMOR: equ 96
 SPRITE_ZEXAR4_RIGHT_TRIM: equ 100
 SPRITE_ZEXAR4_LEFT_ARMOR: equ 104
 SPRITE_ZEXAR4_LEFT_TRIM: equ 108
+SPRITE_STAR_NEAR: equ 112
+SPRITE_STAR_MID: equ 116
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
@@ -1070,4 +1072,78 @@ _zexar4_left_trim_pattern:
   defb %00111110
   defb %00001111
   defb %00011101
+_star_near_pattern:
+  ; Top-Left
+  defb %11000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_star_mid_pattern:
+  ; Top-Left
+  defb %10000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
 sprite_patterns_end:

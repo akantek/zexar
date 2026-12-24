@@ -24,6 +24,10 @@ TILE_TITLE_BORDER_RIGHT_UP: equ 16
 TILE_TITLE_BORDER_RIGHT_DOWN: equ 17
 TILE_TITLE_BORDER_LEFT: equ 18
 TILE_TITLE_BORDER_RIGHT: equ 19
+TILE_TITLE_BORDER_UP_TECH: equ 20
+TILE_TITLE_BORDER_DOWN_TECH: equ 21
+TILE_STAR_DIM_A: equ 22
+TILE_STAR_DIM_B: equ 23
 
 tile_patterns_start:
 _empty_pattern:
@@ -66,8 +70,8 @@ _title_flat_pattern:
   defb %11111111    ; Row 0
   defb %11111111    ; Row 1
   defb %11111111    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %11111111    ; Row 3
+  defb %11111111    ; Row 4
   defb %11111111    ; Row 5
   defb %11111111    ; Row 6
   defb %11111111    ; Row 7
@@ -84,8 +88,8 @@ _title_background_left_pattern:
   defb %00000001    ; Row 0
   defb %00000011    ; Row 1
   defb %00000111    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %00001111    ; Row 3
+  defb %00011111    ; Row 4
   defb %00111111    ; Row 5
   defb %01111111    ; Row 6
   defb %11111111    ; Row 7
@@ -93,8 +97,8 @@ _title_background_right_pattern:
   defb %10000000    ; Row 0
   defb %11000000    ; Row 1
   defb %11100000    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %11110000    ; Row 3
+  defb %11111000    ; Row 4
   defb %11111100    ; Row 5
   defb %11111110    ; Row 6
   defb %11111111    ; Row 7
@@ -102,8 +106,8 @@ _title_background_left_down_pattern:
   defb %11111111    ; Row 0
   defb %01111111    ; Row 1
   defb %00111111    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %00011111    ; Row 3
+  defb %00001111    ; Row 4
   defb %00000111    ; Row 5
   defb %00000011    ; Row 6
   defb %00000001    ; Row 7
@@ -111,8 +115,8 @@ _title_background_right_down_pattern:
   defb %11111111    ; Row 0
   defb %11111110    ; Row 1
   defb %11111100    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %11111000    ; Row 3
+  defb %11110000    ; Row 4
   defb %11100000    ; Row 5
   defb %11000000    ; Row 6
   defb %10000000    ; Row 7
@@ -120,8 +124,8 @@ _title_background_x_left_pattern:
   defb %11111111    ; Row 0
   defb %01111111    ; Row 1
   defb %00111111    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %00011111    ; Row 3
+  defb %00011111    ; Row 4
   defb %00111111    ; Row 5
   defb %01111111    ; Row 6
   defb %11111111    ; Row 7
@@ -129,8 +133,8 @@ _title_background_x_right_pattern:
   defb %11111111    ; Row 0
   defb %11111110    ; Row 1
   defb %11111100    ; Row 2
-  defb %00000000    ; Row 3
-  defb %00000000    ; Row 4
+  defb %11111000    ; Row 3
+  defb %11111000    ; Row 4
   defb %11111100    ; Row 5
   defb %11111110    ; Row 6
   defb %11111111    ; Row 7
@@ -157,15 +161,15 @@ _title_border_left_up_pattern:
   defb %00011111    ; Row 1
   defb %00100000    ; Row 2
   defb %01000000    ; Row 3
-  defb %01000000    ; Row 4
-  defb %01000000    ; Row 5
+  defb %01001100    ; Row 4
+  defb %01001100    ; Row 5
   defb %01000000    ; Row 6
   defb %01000000    ; Row 7
 _title_border_left_down_pattern:
   defb %01000000    ; Row 0
   defb %01000000    ; Row 1
-  defb %01000000    ; Row 2
-  defb %01000000    ; Row 3
+  defb %01001100    ; Row 2
+  defb %01001100    ; Row 3
   defb %01000000    ; Row 4
   defb %00100000    ; Row 5
   defb %00011111    ; Row 6
@@ -175,15 +179,15 @@ _title_border_right_up_pattern:
   defb %11111000    ; Row 1
   defb %00000100    ; Row 2
   defb %00000010    ; Row 3
-  defb %00000010    ; Row 4
-  defb %00000010    ; Row 5
+  defb %00110010    ; Row 4
+  defb %00110010    ; Row 5
   defb %00000010    ; Row 6
   defb %00000010    ; Row 7
 _title_border_right_down_pattern:
   defb %00000010    ; Row 0
   defb %00000010    ; Row 1
-  defb %00000010    ; Row 2
-  defb %00000010    ; Row 3
+  defb %00110010    ; Row 2
+  defb %00110010    ; Row 3
   defb %00000010    ; Row 4
   defb %00000100    ; Row 5
   defb %11111000    ; Row 6
@@ -206,4 +210,40 @@ _title_border_right_pattern:
   defb %00000010    ; Row 5
   defb %00000010    ; Row 6
   defb %00000010    ; Row 7
+_title_border_up_tech_pattern:
+  defb %11111111    ; Row 0
+  defb %11111111    ; Row 1
+  defb %10101010    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_title_border_down_tech_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %10101010    ; Row 5
+  defb %11111111    ; Row 6
+  defb %11111111    ; Row 7
+_star_dim_a_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00010000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_star_dim_b_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000010    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
 tile_patterns_end:
