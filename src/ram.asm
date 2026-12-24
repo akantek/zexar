@@ -16,6 +16,7 @@ push_fire_visible:      equ $C011  ; 1 Byte (0 = hidden, 1 = shown)
 push_fire_dirty:        equ $C012  ; 1 Byte (1 = redraw text during next VBlank)
 push_fire_blink_rate:   equ $C013  ; 1 Byte (blink period: 90 idle, 20 after Space)
 intro_exit_timer:       equ $C014  ; 1 Byte (countdown frames after Space before game_over)
+game_state:             equ $C015  ; 1 Byte (0 = STATE_INTRO, 1 = STATE_GAME_OVER)
 
 shadow_sat:      equ $C120
 

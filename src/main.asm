@@ -1,11 +1,46 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
+; --- Top-Level Game States (Index into game_state_table) ---
+STATE_INTRO:     equ 0            ; Intro title & attract-mode screen
+STATE_GAME_OVER: equ 1            ; Game over screen
+
 main:
   ld sp, $F380                    ; Move stack pointer to top of user RAM
   di                              ; Disable interrupts during startup
   call boot                       ; Initialize hardware, SCREEN 2, and static VRAM assets
-  jp intro                        ; Jump to intro state (no return address pushed)
+
+  ld a, STATE_INTRO               ; Start game in intro state
+  ld (game_state), a              ; Store initial state in RAM
+
+main_loop:
+  ld a, (game_state)              ; Read current state index (0, 1, ...)
+  call dispatch_state             ; Run active screen routine until it returns
+  jr main_loop                    ; Dispatch the next state chosen by that screen
+
+
+; ==============================================================================
+; Routine:      dispatch_state
+; Description:  Looks up game_state_table[A] and tail-jumps to the screen
+;               routine so its RET returns directly to main_loop.
+; Inputs:       A = Game state index (STATE_*)
+; Destroys:     A, DE, HL (plus whatever the target screen routine destroys)
+; ==============================================================================
+dispatch_state:
+  add a, a                        ; A = state * 2 (2 bytes per table entry)
+  ld e, a                         ; DE = byte offset into game_state_table
+  ld d, 0                         ; Zero-extend offset into DE
+  ld hl, game_state_table         ; Base address of state routine table
+  add hl, de                      ; HL = &game_state_table[state]
+  ld e, (hl)                      ; Read low byte of target routine address
+  inc hl                          ; Advance to high byte
+  ld d, (hl)                      ; Read high byte of target routine address
+  ex de, hl                       ; HL = target screen routine address
+  jp (hl)                         ; Tail-jump: screen's RET returns to main_loop
+
+game_state_table:
+  defw intro                      ; STATE_INTRO     (0)
+  defw game_over                  ; STATE_GAME_OVER (1)
 
 
 ; ==============================================================================

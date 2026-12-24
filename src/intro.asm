@@ -85,9 +85,14 @@ intro:
   ; ==========================================================================
   call intro_player               ; Advance attract-mode robot/spaceship across screen
   call check_intro_start          ; Handle Space press + 2s countdown (Z = leave intro)
-  jp z, game_over                 ; Countdown finished -> jump to game_over screen
+  jr z, .intro_exit               ; Countdown finished -> switch state and return
   call update_push_fire_blink     ; Tick active blink timer (90 or 10 frames)
-  jr .intro_loop                  ; Loop indefinitely on intro screen
+  jr .intro_loop                  ; Loop on intro screen
+
+.intro_exit:
+  ld a, STATE_GAME_OVER           ; Next state after intro (later: STATE_STAGE1)
+  ld (game_state), a              ; Store next state for main_loop dispatcher
+  ret                             ; Return cleanly to main_loop
 
 
 ; ==============================================================================
@@ -159,7 +164,7 @@ load_push_fire_font:
 ;               PUSH_FIRE_BLINK_FAST (10) and starts the 2-second countdown in
 ;               intro_exit_timer (120 frames). While counting down, decrements
 ;               intro_exit_timer each frame.
-; Outputs:      Z flag set (Z) when countdown finishes (caller should JP out);
+; Outputs:      Z flag set (Z) when countdown finishes (caller exits to main_loop);
 ;               NZ while staying on the intro screen.
 ; Destroys:     A, BC
 ; ==============================================================================

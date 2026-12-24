@@ -8,11 +8,10 @@ GAME_OVER_FRAMES: equ 180         ; Display duration: 3 seconds at 60 Hz
 ; ==============================================================================
 ; Routine:      game_over
 ; Description:  Disables display, draws game_over_screen, hides all hardware
-;               sprites, waits 3 seconds (GAME_OVER_FRAMES VBlanks), then jumps
-;               back to intro (which resets intro state and sprites).
+;               sprites, waits 3 seconds (GAME_OVER_FRAMES VBlanks), then sets
+;               game_state = STATE_INTRO and returns to main_loop.
 ;
-; Control Flow: Reached via JP from intro; exits via JP back to intro (no stack
-;               return address used).
+; Control Flow: Called from main_loop via dispatch_state; returns via RET.
 ; ==============================================================================
 game_over:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
@@ -38,5 +37,7 @@ game_over:
   call wait_vsync                 ; Wait for next VBlank (preserves B)
   djnz .game_over_loop            ; Loop until all 180 frames have elapsed
 
-  ; --- 5. Return to Intro Screen ---
-  jp intro                        ; Restart intro (re-draws map, sprites, slow blink)
+  ; --- 5. Return to Intro State ---
+  ld a, STATE_INTRO               ; Select intro screen as next state
+  ld (game_state), a              ; Store next state for main_loop dispatcher
+  ret                             ; Return cleanly to main_loop
