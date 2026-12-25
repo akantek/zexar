@@ -214,12 +214,12 @@ check_intro_start:
 ; ==============================================================================
 ; Routine:      update_push_fire_blink
 ; Description:  Advances push_fire_timer by 1 frame. When it reaches
-;               push_fire_blink_rate (90 idle, 20 after Space), flips
+;               push_fire_blink_rate (90 idle, 10 after Space), flips
 ;               push_fire_visible and sets push_fire_dirty for the next VBlank.
 ; Destroys:     A, B, HL
 ; ==============================================================================
 update_push_fire_blink:
-  ld a, (push_fire_blink_rate)    ; Load active blink period (90 or 20 frames)
+  ld a, (push_fire_blink_rate)    ; Load active blink period (90 or 10 frames)
   ld b, a                         ; Save period in B for compare
   ld hl, push_fire_timer          ; Point HL to blink timer in RAM
   inc (hl)                        ; push_fire_timer++

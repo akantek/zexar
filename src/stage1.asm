@@ -61,6 +61,7 @@ stage1:
   ; ==========================================================================
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
+  call apply_player_gravity       ; Pull robot down when not in spaceship form
   call update_player_laser        ; Fire laser on Space & advance active bolts
 
   jr .stage1_loop                 ; Stay on stage 1

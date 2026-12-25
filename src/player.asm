@@ -27,6 +27,9 @@ LASER_OFFSET_Y:          equ 6    ; Spawn Y offset from player sprite Y
 LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame right)
 LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is visible
 
+; --- Player Gravity Configuration ---
+PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame until hitting solid ground
+
 
 ; ==============================================================================
 ; Routine:      move_player
@@ -306,6 +309,49 @@ step_player_walk_anim:
   inc hl                          ; Advance to trim pattern byte
   ld a, (hl)                      ; Read trim sprite pattern index
   ld (sprite1_pat), a             ; Update Sprite 1 pattern in shadow_sat
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      apply_player_gravity
+; Description:  Pulls the player downward by up to PLAYER_GRAVITY_SPEED (8 px
+;               per frame) while in robot form (PLAYER_STATE_ROBOT), stepping
+;               1 pixel at a time via check_sprite_collision so the robot stops
+;               flush against solid floor tiles and the bottom screen edge
+;               without tunneling. Spaceship and transforming states have no
+;               gravity, and gravity pauses while actively moving upward.
+; Inputs:       player_state, curr_keys, sprite0_x, sprite0_y
+; Outputs:      Updates sprite0_y and sprite1_y in shadow_sat
+; Destroys:     A, B, DE, HL
+; ==============================================================================
+apply_player_gravity:
+  ld a, (player_state)            ; Load current player form/state
+  or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
+  ret nz                          ; Spaceship or transforming -> no gravity
+
+  ; Pause gravity while actively moving upward (Up pressed, Down released)
+  ld a, (curr_keys)               ; Load current frame keypad state
+  bit KEY_UP_BIT, a               ; Is Up Arrow pressed (Z = pressed)?
+  jr nz, .gravity_fall            ; Up not pressed -> apply gravity
+  bit KEY_DOWN_BIT, a             ; Up is pressed -> is Down also pressed?
+  ret nz                          ; Only Up pressed -> pause gravity while climbing
+
+.gravity_fall:
+  ld b, PLAYER_GRAVITY_SPEED      ; Step up to 8 pixels down this frame
+.gravity_fall_loop:
+  ld a, (sprite0_x)               ; Load current player X coordinate
+  ld d, a                         ; D = candidate X (unchanged)
+  ld a, (sprite0_y)               ; Load current player SAT Y coordinate
+  inc a                           ; Candidate SAT Y = Y + 1 (1 pixel down)
+  ld e, a                         ; E = candidate SAT Y for collision check
+  call check_sprite_collision     ; Check screen bounds & solid tiles (preserves BC)
+  ret nz                          ; Blocked (floor or screen bottom) -> stop flush
+
+  ld a, (sprite0_y)               ; Reload current SAT Y (DE destroyed by collision)
+  inc a                           ; A = accepted candidate SAT Y
+  ld (sprite0_y), a               ; Update Sprite 0 (armor layer) Y in shadow_sat
+  ld (sprite1_y), a               ; Update Sprite 1 (trim layer) Y in shadow_sat
+  djnz .gravity_fall_loop         ; Repeat for remaining pixels this frame
   ret                             ; Return to caller
 
 
