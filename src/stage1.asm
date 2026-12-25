@@ -35,6 +35,7 @@ stage1:
   xor a                           ; A = 0
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
+  ld (player_facing), a           ; Start facing right (PLAYER_FACING_RIGHT = 0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
   ld (player_laser_active + 0), a ; No laser 0 in flight at stage start
   ld (player_laser_active + 1), a ; No laser 1 in flight at stage start

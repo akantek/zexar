@@ -21,11 +21,19 @@ PLAYER_ANIM_DELAY:       equ 8    ; Frames to wait before advancing pattern
 PLAYER_ANIM_FRAMES:      equ 6    ; Ping-pong walk cycle: ZEXAR1->2->3->4->3->2
 PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 
+; --- Player Facing Directions ---
+PLAYER_FACING_RIGHT:     equ 0    ; Facing right (default; spaceship always fires right)
+PLAYER_FACING_LEFT:      equ 1    ; Facing left (robot / transforming from left)
+
 ; --- Player Laser Configuration ---
 PLAYER_MAX_LASERS:       equ 4    ; Max concurrent player lasers (Sprites 2..5)
-LASER_OFFSET_X:          equ 12   ; Spawn X offset from player sprite X
+LASER_INACTIVE:          equ 0    ; Slot is free (sprite hidden off-screen)
+LASER_DIR_RIGHT:         equ 1    ; Active laser flying right (+LASER_SPEED)
+LASER_DIR_LEFT:          equ 2    ; Active laser flying left  (-LASER_SPEED)
+LASER_OFFSET_X_RIGHT:    equ 12   ; Spawn X offset when firing right
+LASER_OFFSET_X_LEFT:     equ 0    ; Spawn X offset when firing left (safe at X = 0)
 LASER_OFFSET_Y:          equ 6    ; Spawn Y offset from player sprite Y
-LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame right)
+LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame)
 LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is visible
 
 ; --- Player Gravity Configuration ---
@@ -79,6 +87,8 @@ move_player:
   ld a, (player_state)            ; Load current player state
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_left_move   ; Spaceship/transforming -> do not mirror/animate
+  ld a, PLAYER_FACING_LEFT        ; Record left facing for laser firing
+  ld (player_facing), a           ; Store facing direction in RAM
   ld hl, player_left_anim_table   ; Point to left-facing 6-step ping-pong table
   call step_player_walk_anim      ; Advance 8-frame counter & update patterns
 
@@ -93,6 +103,8 @@ move_player:
   ld a, (player_state)            ; Load current player state
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   jr nz, .move_player_right_move  ; Spaceship/transforming -> keep current pattern
+  xor a                           ; A = PLAYER_FACING_RIGHT (0)
+  ld (player_facing), a           ; Store facing direction in RAM
   ld hl, player_right_anim_table  ; Point to right-facing 6-step ping-pong table
   call step_player_walk_anim      ; Advance 8-frame counter & update patterns
 
@@ -255,9 +267,10 @@ tick_player_transform:
   cp TRANSFORM_TO_ROBOT_DONE      ; Reached 8 frames (end of transformer1)?
   ret nz                          ; Not done yet -> keep current transform pattern
 
-  xor a                           ; A = 0 (PLAYER_STATE_ROBOT)
+  xor a                           ; A = 0 (PLAYER_STATE_ROBOT / PLAYER_FACING_RIGHT)
   ld (player_state), a            ; Return to robot state
   ld (player_anim_frame), a       ; Reset walk cycle to ZEXAR1
+  ld (player_facing), a           ; ZEXAR1 returns facing right
   ld a, SPRITE_ZEXAR1_RIGHT_ARMOR ; Select ZEXAR1 right-facing armor pattern
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
   ld a, SPRITE_ZEXAR1_RIGHT_TRIM  ; Select ZEXAR1 right-facing trim pattern
@@ -274,6 +287,8 @@ tick_player_transform:
   cp TRANSFORM_TO_SHIP_DONE       ; Reached 16 frames (end of transformer2)?
   ret nz                          ; Not done yet -> keep current transform pattern
 
+  xor a                           ; A = PLAYER_FACING_RIGHT (0)
+  ld (player_facing), a           ; Spaceship always faces right
   ld a, PLAYER_STATE_SPACESHIP    ; Switch to spaceship state
   ld (player_state), a            ; Save new state in RAM
   ld a, SPRITE_ZEX_SPACESHIP_RIGHT_ARMOR ; Select spaceship armor pattern
@@ -359,14 +374,15 @@ apply_player_gravity:
 ; ==============================================================================
 ; Routine:      update_player_laser
 ; Description:  Updates the player's 4 laser sprite slots (Sprites 2..5 in
-;               shadow_sat). Each active laser moves right by LASER_SPEED
-;               (4 px/frame) and hides off-screen once it exits SCREEN 2
-;               (X > 255). On a fresh SPACE press, spawns a LIGHT_BLUE laser at
-;               (player X + 12, player Y + 6) into the first free slot. An
-;               8-frame cooldown applies between shots only while another
-;               laser is still visible; once no lasers remain on screen, the
-;               player may fire again immediately.
-; Inputs:       curr_keys, prev_keys updated by poll_keypad this frame
+;               shadow_sat). Each active laser moves by LASER_SPEED (4 px/frame)
+;               in its stored direction (1 = right, 2 = left) and hides
+;               off-screen once it exits SCREEN 2 (< 0 or > 255). On a fresh
+;               SPACE press, spawns a LIGHT_BLUE laser into the first free slot:
+;               spaceship always fires right from (X + 12, Y + 6); robot and
+;               transforming states follow player_facing (right from X + 12,
+;               left from X + 0). An 8-frame cooldown applies only while another
+;               laser is visible.
+; Inputs:       curr_keys, prev_keys, player_state, player_facing
 ; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
 ;               sprite2..sprite5 entries in shadow_sat
 ; Destroys:     A, BC, DE, HL
@@ -374,19 +390,29 @@ apply_player_gravity:
 update_player_laser:
   ; --- 1. Advance All 4 Active Laser Slots & Track If Any Remain Visible ---
   ld hl, sprite2_y                ; First laser SAT entry (Sprites 2..5)
-  ld de, player_laser_active      ; First laser active flag (4 bytes)
+  ld de, player_laser_active      ; First laser state byte (0=idle, 1=right, 2=left)
   ld b, PLAYER_MAX_LASERS         ; 4 laser slots
   ld c, 0                         ; C = 1 if any laser stays visible
 
 .update_laser_step_loop:
-  ld a, (de)                      ; Is this laser slot active?
-  or a                            ; Test active flag (0 = idle, 1 = active)
+  ld a, (de)                      ; Load slot state (0=idle, 1=right, 2=left)
+  or a                            ; Is this laser slot active?
   jr z, .update_laser_step_next   ; Idle -> skip
 
   inc hl                          ; HL = &spriteN_x
-  ld a, (hl)                      ; Load current laser X coordinate
-  add a, LASER_SPEED              ; Advance right by 4 pixels (C = passed X=255)
-  jr c, .update_laser_despawn     ; Exited SCREEN 2 right edge -> hide & free slot
+  cp LASER_DIR_LEFT               ; Flying left?
+  ld a, (hl)                      ; Load current laser X (preserves Z flag)
+  jr z, .update_laser_move_left   ; Yes -> step left by -LASER_SPEED
+
+  add a, LASER_SPEED              ; Flying right -> +4 px (C = passed X=255)
+  jr c, .update_laser_despawn     ; Exited SCREEN 2 right edge -> hide & free
+  jr .update_laser_store_x        ; Store updated X
+
+.update_laser_move_left:
+  sub LASER_SPEED                 ; Flying left -> -4 px (C = passed X=0)
+  jr c, .update_laser_despawn     ; Exited SCREEN 2 left edge -> hide & free
+
+.update_laser_store_x:
   ld (hl), a                      ; Store updated laser X in shadow_sat
   dec hl                          ; Restore HL = &spriteN_y
   ld c, 1                         ; At least one laser is still visible on screen
@@ -395,7 +421,7 @@ update_player_laser:
 .update_laser_despawn:
   dec hl                          ; Restore HL = &spriteN_y
   ld (hl), SPRITE_OFFSCREEN_Y     ; Hide sprite off-screen without SAT $D0 stop
-  xor a                           ; A = 0 (inactive)
+  xor a                           ; A = LASER_INACTIVE (0)
   ld (de), a                      ; Mark laser slot free for next shot
 
 .update_laser_step_next:
@@ -434,7 +460,7 @@ update_player_laser:
 
   ; --- 4. Spawn Into First Free Laser Slot (Sprites 2..5) ---
   ld hl, sprite2_y                ; First laser SAT entry
-  ld de, player_laser_active      ; First laser active flag
+  ld de, player_laser_active      ; First laser state byte
   ld b, PLAYER_MAX_LASERS         ; Search all 4 slots
 
 .update_laser_find_free:
@@ -449,24 +475,43 @@ update_player_laser:
   djnz .update_laser_find_free    ; Keep searching remaining slots
   ret                             ; All 4 slots active -> ignore trigger
 
-; Internal helper: spawns a LIGHT_BLUE laser into the given free SAT slot and
-; arms the 8-frame inter-shot cooldown.
-; Inputs:   HL = pointer to SAT entry (spriteN_y), DE = pointer to active flag
+; Internal helper: spawns a LIGHT_BLUE laser into the given free SAT slot
+; using the player's current form/direction and arms the 8-frame cooldown.
+; Inputs:   HL = pointer to SAT entry (spriteN_y), DE = pointer to state byte
 ; Destroys: A, HL
 .spawn_laser_slot:
   ld a, (sprite0_y)               ; Load current player SAT Y (screen Y - 1)
   add a, LASER_OFFSET_Y           ; Laser SAT Y = player SAT Y + 6 (screen Y + 6)
   ld (hl), a                      ; Store Sprite Y in shadow_sat
   inc hl                          ; HL = &spriteN_x
+
+  ; Spaceship always fires right; robot and transforming respect player_facing
+  ld a, (player_state)            ; Load current player state
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship form?
+  jr z, .spawn_laser_right        ; Yes -> always fire right
+  ld a, (player_facing)           ; Robot or transforming -> check facing direction
+  cp PLAYER_FACING_LEFT           ; Facing left?
+  jr z, .spawn_laser_left         ; Yes -> spawn moving left
+
+.spawn_laser_right:
   ld a, (sprite0_x)               ; Load current player X (0..240)
-  add a, LASER_OFFSET_X           ; Laser start X = player X + 12 (12..252)
+  add a, LASER_OFFSET_X_RIGHT     ; Spawn X = player X + 12 (12..252)
   ld (hl), a                      ; Store Sprite X in shadow_sat
+  ld a, LASER_DIR_RIGHT           ; Direction: flying right (1)
+  jr .spawn_laser_finish          ; Store direction, pattern, color & cooldown
+
+.spawn_laser_left:
+  ld a, (sprite0_x)               ; Load current player X (0..240)
+  add a, LASER_OFFSET_X_LEFT      ; Spawn X = player X + 0 (safe at X = 0)
+  ld (hl), a                      ; Store Sprite X in shadow_sat
+  ld a, LASER_DIR_LEFT            ; Direction: flying left (2)
+
+.spawn_laser_finish:
+  ld (de), a                      ; Save active direction (1=right, 2=left) in RAM
   inc hl                          ; HL = &spriteN_pat
   ld (hl), SPRITE_LASER           ; Store 5x2 laser sprite pattern
   inc hl                          ; HL = &spriteN_color
   ld (hl), LIGHT_BLUE             ; Store LIGHT_BLUE color
-  ld a, 1                         ; Mark laser slot active
-  ld (de), a                      ; Save active flag in RAM
   ld a, LASER_FIRE_COOLDOWN       ; Arm 8-frame wait while another laser is visible
   ld (player_laser_cooldown), a   ; Store cooldown timer in RAM
   ret                             ; Visible on next VBlank at spawn position
