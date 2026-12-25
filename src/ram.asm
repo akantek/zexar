@@ -26,6 +26,8 @@ player_laser_active:    equ $C01B  ; 4 Bytes ($C01B-$C01E): laser 0..3 state (0=
 player_laser_cooldown:  equ $C01F  ; 1 Byte (frames left before next shot while a laser is visible)
 sat_rotate_idx:         equ $C020  ; 1 Byte (start offset in rotating SAT pool 2..N-1)
 player_facing:          equ $C021  ; 1 Byte (0 = right, 1 = left; used for robot/transform lasers)
+player_jump_idx:        equ $C022  ; 1 Byte (0 = not jumping, 1..17 = index into jump arc table)
+player_jump_vx:         equ $C023  ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
 
 shadow_sat:      equ $C120
 

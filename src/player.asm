@@ -36,8 +36,11 @@ LASER_OFFSET_Y:          equ 6    ; Spawn Y offset from player sprite Y
 LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame)
 LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is visible
 
-; --- Player Gravity Configuration ---
-PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame until hitting solid ground
+; --- Player Gravity & Jump Configuration ---
+PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame when not jumping
+PLAYER_JUMP_VX:          equ 2    ; Horizontal speed during UP+LEFT / UP+RIGHT jump
+JUMP_ARC_FALL_IDX:       equ 10   ; First descending entry (+1) on ceiling bonk
+JUMP_ARC_END:            equ $80  ; End-of-table sentinel in player_jump_arc_table
 
 
 ; ==============================================================================
@@ -45,12 +48,14 @@ PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame until hitting s
 ; Description:  Reads curr_keys/prev_keys (updated by poll_keypad), handles
 ;               SHIFT-triggered robot <-> spaceship transformations, and updates
 ;               both stacked player sprites (Sprite 0 and Sprite 1) in
-;               shadow_sat for 8-way movement, collision checks, and robot walk
-;               animation (ZEXAR1->2->3->4->3->2). Spaceship mode moves 2x
-;               faster (2 px/frame) and keeps its right-facing pattern when
-;               moving left. Opposing inputs on the same axis cancel out.
+;               shadow_sat. In robot form, UP triggers a 16px lookup-table jump
+;               when grounded (straight up, or diagonal with LEFT/RIGHT); while
+;               airborne in a jump, LEFT/RIGHT turn the robot's facing without
+;               animating the walk cycle or altering jump movement. In spaceship
+;               and transforming states, UP/DOWN/LEFT/RIGHT move freely in 8
+;               directions (2 px/frame as spaceship).
 ; Inputs:       curr_keys, prev_keys updated by poll_keypad this frame
-; Outputs:      Updates player_state/timers and sprite0/sprite1 in shadow_sat
+; Outputs:      Updates player_state/jump/timers and sprite0/sprite1 in shadow_sat
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 move_player:
@@ -62,23 +67,70 @@ move_player:
   ; --- 1. Handle SHIFT Transformation State Machine (Preserves B) ---
   call .move_player_transform     ; Advance active transform or start on SHIFT edge
 
-  ; --- 2. Vertical Axis (Ignore if Both UP and DOWN are Pressed) ---
+  ; --- 2. Dispatch Robot (Jump + Ground Walk) vs Spaceship/Transform (8-Way) ---
+  ld a, (player_state)            ; Load current player form/state
+  or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
+  jr z, .move_player_robot        ; Yes -> jump & walk controls
+
+  ; --- 3a. Spaceship / Transforming: 8-Way Vertical Movement ---
   bit KEY_UP_BIT, b               ; Test Up Arrow bit (Z = pressed)
   jr nz, .move_player_check_down  ; Up not pressed -> check if only Down is pressed
   bit KEY_DOWN_BIT, b             ; Up is pressed -> check if Down is also pressed
   jr z, .move_player_horizontal   ; Both Up + Down pressed -> ignore vertical input
   ld a, -1                        ; Delta = -1 pixel per step (move up)
-  call .move_player_step_y        ; Move 1 px (robot) or 2 px (spaceship)
+  call .move_player_step_y        ; Move 1 px (transforming) or 2 px (spaceship)
   jr .move_player_horizontal      ; Up handled; proceed to horizontal axis
 
 .move_player_check_down:
   bit KEY_DOWN_BIT, b             ; Up not pressed; test Down Arrow bit (Z = pressed)
   jr nz, .move_player_horizontal  ; Neither Up nor Down pressed -> check horizontal
   ld a, 1                         ; Delta = +1 pixel per step (move down)
-  call .move_player_step_y        ; Move 1 px (robot) or 2 px (spaceship)
+  call .move_player_step_y        ; Move 1 px (transforming) or 2 px (spaceship)
+  jr .move_player_horizontal      ; Proceed to horizontal axis
+
+  ; --- 3b. Robot Mode: Jump Arc & Grounded Jump Trigger ---
+.move_player_robot:
+  ld a, (player_jump_idx)         ; Is robot currently mid-jump?
+  or a                            ; Test jump arc index (0 = not jumping)
+  jp nz, .update_robot_jump       ; Mid-jump -> run arc + facing-only turns
+
+  ; Start a jump on fresh UP press (0 now, 1 last frame) while grounded
+  bit KEY_UP_BIT, b               ; Is UP pressed this frame (Z = pressed)?
+  jr nz, .move_player_horizontal  ; Not pressed -> normal ground horizontal walk
+  bit KEY_UP_BIT, c               ; Was UP already held last frame (Z = held)?
+  jr z, .move_player_horizontal   ; Still held -> ignore until released
+  call .is_player_grounded        ; Is 1 px below feet solid (NZ = grounded)?
+  jr z, .move_player_horizontal   ; Airborne -> cannot jump in mid-air
+
+  ; Commit takeoff jump velocity from LEFT/RIGHT (0 = straight up)
+  ld a, 1                         ; Start at jump arc table index 1
+  ld (player_jump_idx), a         ; Enter jumping state
+  xor a                           ; Default horizontal velocity = 0 (straight up)
+  ld (player_jump_vx), a          ; Store default jump VX
+  bit KEY_LEFT_BIT, b             ; Is LEFT held at takeoff (Z = pressed)?
+  jr nz, .jump_start_check_right  ; No -> check RIGHT
+  bit KEY_RIGHT_BIT, b            ; Both LEFT + RIGHT held?
+  jr z, .jump_start_set_pose      ; Yes -> cancel out, keep straight-up VX = 0
+  ld a, -PLAYER_JUMP_VX           ; Commit leftward jump velocity (-1 px/frame)
+  ld (player_jump_vx), a          ; Store committed jump VX
+  ld a, PLAYER_FACING_LEFT        ; Face left on takeoff
+  ld (player_facing), a           ; Store facing direction
+  jr .jump_start_set_pose         ; Set static pose & run first jump frame
+
+.jump_start_check_right:
+  bit KEY_RIGHT_BIT, b            ; Is RIGHT held at takeoff (Z = pressed)?
+  jr nz, .jump_start_set_pose     ; Neither held -> straight up (VX = 0)
+  ld a, PLAYER_JUMP_VX            ; Commit rightward jump velocity (+1 px/frame)
+  ld (player_jump_vx), a          ; Store committed jump VX
+  xor a                           ; A = PLAYER_FACING_RIGHT (0)
+  ld (player_facing), a           ; Store facing direction
+
+.jump_start_set_pose:
+  call .set_robot_facing_pose     ; Freeze on static ZEXAR1 pose matching facing
+  jp .update_robot_jump           ; Execute first takeoff frame immediately
 
 .move_player_horizontal:
-  ; --- 3. Horizontal Axis (Ignore if Both LEFT and RIGHT are Pressed) ---
+  ; --- 4. Horizontal Axis (Ignore if Both LEFT and RIGHT are Pressed) ---
   bit KEY_LEFT_BIT, b             ; Test Left Arrow bit (Z = pressed)
   jr nz, .move_player_check_right ; Left not pressed -> check if only Right is pressed
   bit KEY_RIGHT_BIT, b            ; Left is pressed -> check if Right is also pressed
@@ -111,6 +163,152 @@ move_player:
 .move_player_right_move:
   ld a, 1                         ; Delta = +1 pixel per step (move right)
   jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
+
+; Internal helper: updates an active robot jump using player_jump_arc_table.
+; Allows turning left/right mid-air (static pose, no walk animation) without
+; modifying committed player_jump_vx, and checks collisions on every 1px step.
+; Inputs:   B = current keypad bitmask
+; Destroys: A, BC, DE, HL
+.update_robot_jump:
+  ; --- 1. Mid-Air Turning (Updates Facing & Static Pose Only, Not Jump VX) ---
+  bit KEY_LEFT_BIT, b             ; Is LEFT pressed (Z = pressed)?
+  jr nz, .jump_turn_check_right   ; No -> check RIGHT
+  bit KEY_RIGHT_BIT, b            ; Both LEFT + RIGHT pressed?
+  jr z, .jump_step_arc            ; Yes -> keep current facing
+  ld a, PLAYER_FACING_LEFT        ; Turn left mid-air
+  ld (player_facing), a           ; Update facing for directional lasers
+  call .set_robot_facing_pose     ; Show static left-facing pose (no walk anim)
+  jr .jump_step_arc               ; Proceed to jump trajectory
+
+.jump_turn_check_right:
+  bit KEY_RIGHT_BIT, b            ; Is RIGHT pressed (Z = pressed)?
+  jr nz, .jump_step_arc           ; Neither pressed -> keep current facing
+  xor a                           ; A = PLAYER_FACING_RIGHT (0)
+  ld (player_facing), a           ; Update facing for directional lasers
+  call .set_robot_facing_pose     ; Show static right-facing pose (no walk anim)
+
+.jump_step_arc:
+  ; --- 2. Read Next Signed Y Delta From Lookup Table ---
+  ld a, (player_jump_idx)         ; Load 1-based arc index (1..17)
+  dec a                           ; Convert to 0-based table offset (0..16)
+  ld e, a                         ; DE = table offset
+  ld d, 0                         ; Zero-extend
+  ld hl, player_jump_arc_table    ; Base address of jump velocity table
+  add hl, de                      ; HL = &player_jump_arc_table[offset]
+  ld a, (hl)                      ; Read signed Y delta (or JUMP_ARC_END)
+  cp JUMP_ARC_END                 ; Reached end of jump arc ($80)?
+  jr z, .jump_end                 ; Yes -> finish jump (normal gravity takes over)
+
+  push af                         ; Save signed Y delta on stack
+  ld hl, player_jump_idx          ; Advance index for next frame
+  inc (hl)                        ; player_jump_idx++
+
+  ; --- 3. Apply Committed Horizontal Jump Velocity (If Non-Zero) ---
+  ld a, (player_jump_vx)          ; Load committed jump VX (-1, 0, or +1)
+  or a                            ; Straight-up jump (VX == 0)?
+  jr z, .jump_apply_y             ; Yes -> skip horizontal step
+  ld c, a                         ; C = X delta (-1 or +1)
+  ld a, (sprite0_y)               ; Load current SAT Y
+  ld e, a                         ; E = candidate SAT Y (unchanged)
+  ld a, (sprite0_x)               ; Load current X
+  add a, c                        ; Candidate X = X + VX
+  ld d, a                         ; D = candidate X
+  call check_sprite_collision     ; Check screen edges & solid walls (preserves BC)
+  jr nz, .jump_apply_y            ; Blocked by wall -> keep X, continue Y arc
+  ld a, (sprite0_x)               ; Reload current X
+  add a, c                        ; Apply accepted X step
+  ld (sprite0_x), a               ; Update Sprite 0 X in shadow_sat
+  ld (sprite1_x), a               ; Update Sprite 1 X in shadow_sat
+
+.jump_apply_y:
+  ; --- 4. Apply Signed Vertical Delta (1 px Collision Steps) ---
+  pop af                          ; Restore signed Y delta
+  or a                            ; Test sign & zero (sets Z and S flags)
+  ret z                           ; Delta == 0 (apex hang) -> done this frame
+  jp p, .jump_step_down           ; Positive delta -> descending half of arc
+
+  ; Ascending (delta < 0): step up (-delta) pixels, bonk ceiling -> start fall
+  neg                             ; A = number of upward 1px steps (1..4)
+  ld b, a                         ; B = step counter
+.jump_up_loop:
+  ld a, (sprite0_x)               ; Current X
+  ld d, a                         ; D = candidate X
+  ld a, (sprite0_y)               ; Current SAT Y
+  dec a                           ; Candidate SAT Y = Y - 1 (1 px up)
+  ld e, a                         ; E = candidate SAT Y
+  inc a                           ; Convert to candidate screen Y (0..191)
+  ld hl, player_min_y             ; Stage top boundary (below scoreboard)
+  cp (hl)                         ; Candidate screen Y < player_min_y?
+  jr c, .jump_bonk_ceiling        ; Hit top ceiling -> switch to descent
+  call check_sprite_collision     ; Check solid overhead tiles (preserves BC)
+  jr nz, .jump_bonk_ceiling       ; Hit solid tile -> switch to descent
+  ld a, (sprite0_y)               ; Reload SAT Y
+  dec a                           ; Apply accepted -1 step
+  ld (sprite0_y), a               ; Update Sprite 0 Y
+  ld (sprite1_y), a               ; Update Sprite 1 Y
+  djnz .jump_up_loop              ; Repeat for remaining upward steps
+  ret                             ; Return to caller
+
+.jump_bonk_ceiling:
+  ld a, JUMP_ARC_FALL_IDX         ; Cancel remaining ascent -> begin smooth descent
+  ld (player_jump_idx), a         ; Store descent start index
+  ret                             ; Return to caller
+
+.jump_step_down:
+  ; Descending (delta > 0): step down delta pixels, solid ground -> end jump
+  ld b, a                         ; B = downward 1px steps (1..4)
+.jump_down_loop:
+  ld a, (sprite0_x)               ; Current X
+  ld d, a                         ; D = candidate X
+  ld a, (sprite0_y)               ; Current SAT Y
+  inc a                           ; Candidate SAT Y = Y + 1 (1 px down)
+  ld e, a                         ; E = candidate SAT Y
+  call check_sprite_collision     ; Check solid floor & screen bottom (preserves BC)
+  jr nz, .jump_end                ; Landed on solid surface -> finish jump flush
+  ld a, (sprite0_y)               ; Reload SAT Y
+  inc a                           ; Apply accepted +1 step
+  ld (sprite0_y), a               ; Update Sprite 0 Y
+  ld (sprite1_y), a               ; Update Sprite 1 Y
+  djnz .jump_down_loop            ; Repeat for remaining downward steps
+  ret                             ; Return to caller
+
+.jump_end:
+  xor a                           ; A = 0
+  ld (player_jump_idx), a         ; Exit jumping state
+  ld (player_jump_vx), a          ; Clear committed horizontal velocity
+  ret                             ; Return to caller
+
+; Internal helper: tests whether the player is standing on solid ground
+; (solid tile or bottom screen edge 1 px below feet).
+; Outputs:  NZ = grounded (blocked below), Z = airborne (clear below)
+; Destroys: A, DE, HL (preserves BC)
+.is_player_grounded:
+  ld a, (sprite0_x)               ; Current X coordinate
+  ld d, a                         ; D = X
+  ld a, (sprite0_y)               ; Current SAT Y coordinate
+  inc a                           ; Candidate SAT Y = Y + 1 (1 px below feet)
+  ld e, a                         ; E = Y + 1
+  jp check_sprite_collision       ; Return NZ if grounded, Z if airborne
+
+; Internal helper: sets static ZEXAR1 pose (no walk animation) matching
+; player_facing (0 = right, 1 = left).
+; Destroys: A (preserves BC, DE, HL)
+.set_robot_facing_pose:
+  ld a, (player_facing)           ; Load facing direction (0=right, 1=left)
+  or a                            ; Facing right?
+  jr nz, .set_robot_pose_left     ; No -> load left-facing static pose
+  ld a, SPRITE_ZEXAR1_RIGHT_ARMOR ; Static right-facing armor
+  ld (sprite0_pat), a             ; Update Sprite 0 pattern
+  ld a, SPRITE_ZEXAR1_RIGHT_TRIM  ; Static right-facing trim
+  ld (sprite1_pat), a             ; Update Sprite 1 pattern
+  ret                             ; Return to caller
+
+.set_robot_pose_left:
+  ld a, SPRITE_ZEXAR1_LEFT_ARMOR  ; Static left-facing armor
+  ld (sprite0_pat), a             ; Update Sprite 0 pattern
+  ld a, SPRITE_ZEXAR1_LEFT_TRIM   ; Static left-facing trim
+  ld (sprite1_pat), a             ; Update Sprite 1 pattern
+  ret                             ; Return to caller
 
 ; ==============================================================================
 ; Routine:      get_player_speed
@@ -217,6 +415,8 @@ start_player_to_ship:
   ld (player_state), a            ; Save new state in RAM
   xor a                           ; A = 0
   ld (player_transform_timer), a  ; Reset transformation timer to 0
+  ld (player_jump_idx), a         ; Cancel any active robot jump on transform
+  ld (player_jump_vx), a          ; Clear committed jump horizontal velocity
 .set_player_transformer1:
   ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_ARMOR ; Select transformer1 armor pattern
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
@@ -331,12 +531,11 @@ step_player_walk_anim:
 ; ==============================================================================
 ; Routine:      apply_player_gravity
 ; Description:  Pulls the player downward by up to PLAYER_GRAVITY_SPEED (8 px
-;               per frame) while in robot form (PLAYER_STATE_ROBOT), stepping
-;               1 pixel at a time via check_sprite_collision so the robot stops
-;               flush against solid floor tiles and the bottom screen edge
-;               without tunneling. Spaceship and transforming states have no
-;               gravity, and gravity pauses while actively moving upward.
-; Inputs:       player_state, curr_keys, sprite0_x, sprite0_y
+;               per frame) while in robot form (PLAYER_STATE_ROBOT) and not
+;               executing a jump arc (player_jump_idx == 0), stepping 1 pixel
+;               at a time via check_sprite_collision so the robot stops flush
+;               against solid floor tiles and the bottom screen edge.
+; Inputs:       player_state, player_jump_idx, sprite0_x, sprite0_y
 ; Outputs:      Updates sprite0_y and sprite1_y in shadow_sat
 ; Destroys:     A, B, DE, HL
 ; ==============================================================================
@@ -344,13 +543,9 @@ apply_player_gravity:
   ld a, (player_state)            ; Load current player form/state
   or a                            ; Is player in PLAYER_STATE_ROBOT (0)?
   ret nz                          ; Spaceship or transforming -> no gravity
-
-  ; Pause gravity while actively moving upward (Up pressed, Down released)
-  ld a, (curr_keys)               ; Load current frame keypad state
-  bit KEY_UP_BIT, a               ; Is Up Arrow pressed (Z = pressed)?
-  jr nz, .gravity_fall            ; Up not pressed -> apply gravity
-  bit KEY_DOWN_BIT, a             ; Up is pressed -> is Down also pressed?
-  ret nz                          ; Only Up pressed -> pause gravity while climbing
+  ld a, (player_jump_idx)         ; Is robot executing a jump arc?
+  or a                            ; Non-zero -> jump arc controls Y velocity
+  ret nz                          ; Do not apply gravity while jumping
 
 .gravity_fall:
   ld b, PLAYER_GRAVITY_SPEED      ; Step up to 8 pixels down this frame
@@ -516,6 +711,16 @@ update_player_laser:
   ld (player_laser_cooldown), a   ; Store cooldown timer in RAM
   ret                             ; Visible on next VBlank at spawn position
 
+
+; --- Robot Parabolic Jump Velocity Table (Signed Y Deltas, Max Height = 16 px) ---
+; Ascent:  -4 -3 -3 -2 -2 -1 -1 = -16 px (7 frames)
+; Apex:     0  0                =   0 px (2 frames hang-time)
+; Descent: +1 +1 +2 +2 +3 +3 +4 = +16 px (7 frames)
+player_jump_arc_table:
+  defb -4, -3, -3, -2, -2, -1, -1 ; Indices 1..7:   ascent (-16 px total)
+  defb  0,  0                     ; Indices 8..9:   apex hang
+  defb  1,  1,  2,  2,  3,  3,  4 ; Indices 10..16: smooth descent (+16 px)
+  defb JUMP_ARC_END               ; Index 17:       end of jump arc ($80)
 
 ; --- Robot Ping-Pong Walk Pattern Tables (Armor, Trim) ---
 player_left_anim_table:
