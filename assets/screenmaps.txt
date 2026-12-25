@@ -218,6 +218,7 @@ lddddddddddddddddddddddddddddddr
 [bank 2]
 @font: @font_color
 '.' = empty: BLACK, BLACK
+'t' = stage1_floor_tile: GRAY, DARK_BLUE
 
 [matrix 0]
 ................................
@@ -247,5 +248,5 @@ lddddddddddddddddddddddddddddddr
 ................................
 ................................
 ................................
-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+tttttttttttttttttttttttttttttttt
 

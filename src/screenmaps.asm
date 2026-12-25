@@ -250,8 +250,8 @@ stage1_screen:
   defb 2
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
-  defb $01, $00 ; font:A (passable)
-  defw _font_A_pattern, _sm_color_9
+  defb $01, $01 ; stage1_floor_tile (solid)
+  defw _stage1_floor_tile_pattern, _sm_color_10
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
   defb $00, $00, $01, $02, $03, $04, $05, $00, $00, $06, $07, $01, $02, $03, $04, $05, $00, $00, $01, $06, $07, $05, $08, $09, $00, $00, $04, $05, $01, $0A, $00, $00 ; Bank 0 Row 1
@@ -299,3 +299,5 @@ _sm_color_8:
   defb $71, $71, $F1, $F1, $71, $71, $41, $41
 _sm_color_9:
   defb $E1, $E1, $F1, $F1, $F1, $F1, $E1, $E1
+_sm_color_10:
+  defb $E4, $E4, $E4, $E4, $E4, $E4, $E4, $E4

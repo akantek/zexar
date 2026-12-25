@@ -28,6 +28,7 @@ TILE_TITLE_BORDER_UP_TECH: equ 20
 TILE_TITLE_BORDER_DOWN_TECH: equ 21
 TILE_STAR_DIM_A: equ 22
 TILE_STAR_DIM_B: equ 23
+TILE_STAGE1_FLOOR_TILE: equ 24
 
 tile_patterns_start:
 _empty_pattern:
@@ -246,4 +247,13 @@ _star_dim_b_pattern:
   defb %00000010    ; Row 5
   defb %00000000    ; Row 6
   defb %00000000    ; Row 7
+_stage1_floor_tile_pattern:
+  defb %11111111    ; Row 0
+  defb %00000000    ; Row 1
+  defb %01111110    ; Row 2
+  defb %01000010    ; Row 3
+  defb %01000010    ; Row 4
+  defb %01111110    ; Row 5
+  defb %00000000    ; Row 6
+  defb %11111111    ; Row 7
 tile_patterns_end:

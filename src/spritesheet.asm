@@ -50,10 +50,10 @@ _zexar1_right_armor_pattern:
   ; Bottom-Left
   defb %00011100
   defb %00000000
-  defb %00001110
+  defb %00000111
+  defb %00001111
+  defb %00011110
   defb %00011100
-  defb %00111000
-  defb %00110000
   defb %00000000
   defb %00000000
   ; Top-Right
@@ -86,13 +86,13 @@ _zexar1_right_trim_pattern:
   defb %00000100
   ; Bottom-Left
   defb %00000000
-  defb %00000110
+  defb %00000011
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %01000000
-  defb %11110000
-  defb %10111000
+  defb %00100000
+  defb %01111000
+  defb %01011100
   ; Top-Right
   defb %00000000
   defb %11010000
@@ -142,10 +142,10 @@ _zexar1_left_armor_pattern:
   ; Bottom-Right
   defb %00111000
   defb %00000000
-  defb %01110000
+  defb %11100000
+  defb %11110000
+  defb %01111000
   defb %00111000
-  defb %00011100
-  defb %00001100
   defb %00000000
   defb %00000000
 _zexar1_left_trim_pattern:
@@ -178,13 +178,13 @@ _zexar1_left_trim_pattern:
   defb %00100000
   ; Bottom-Right
   defb %00000000
-  defb %01100000
+  defb %11000000
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000010
-  defb %00001111
-  defb %00011101
+  defb %00000100
+  defb %00011110
+  defb %00111010
 _zexar2_right_armor_pattern:
   ; Top-Left
   defb %00000001
@@ -783,15 +783,15 @@ _zex_spaceship_right_armor_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
+  defb %01000000
   defb %01110000
-  defb %00111110
-  defb %00111111
+  defb %00110110
+  defb %00101111
   ; Bottom-Left
-  defb %00011111
-  defb %00000000
+  defb %00000001
   defb %00011110
   defb %00001101
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -803,13 +803,13 @@ _zex_spaceship_right_armor_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %10100000
-  defb %01011111
+  defb %11100000
+  defb %01111111
   ; Bottom-Right
-  defb %00111110
-  defb %00000000
+  defb %01111110
   defb %11100000
   defb %11000000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -820,15 +820,15 @@ _zex_spaceship_right_trim_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %11000001
-  defb %01000000
+  defb %00100000
+  defb %00001000
+  defb %11001001
+  defb %01010000
   ; Bottom-Left
-  defb %01100000
-  defb %00000001
+  defb %01111110
   defb %00000001
   defb %00000010
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -844,9 +844,9 @@ _zex_spaceship_right_trim_pattern:
   defb %10000000
   ; Bottom-Right
   defb %10000000
-  defb %00000000
   defb %00010000
   defb %00100000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -859,13 +859,13 @@ _zex_spaceship_left_armor_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000101
-  defb %11111010
+  defb %00000111
+  defb %11111110
   ; Bottom-Left
-  defb %01111100
-  defb %00000000
+  defb %01111110
   defb %00000111
   defb %00000011
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -875,15 +875,15 @@ _zex_spaceship_left_armor_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
+  defb %00000010
   defb %00001110
-  defb %01111100
-  defb %11111100
+  defb %01101100
+  defb %11110100
   ; Bottom-Right
-  defb %11111000
-  defb %00000000
+  defb %10000000
   defb %01111000
   defb %10110000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -900,9 +900,9 @@ _zex_spaceship_left_trim_pattern:
   defb %00000001
   ; Bottom-Left
   defb %00000001
-  defb %00000000
   defb %00001000
   defb %00000100
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -912,15 +912,15 @@ _zex_spaceship_left_trim_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %10000011
-  defb %00000010
+  defb %00000100
+  defb %00010000
+  defb %10010011
+  defb %00001010
   ; Bottom-Right
-  defb %00000110
-  defb %10000000
+  defb %01111110
   defb %10000000
   defb %01000000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000

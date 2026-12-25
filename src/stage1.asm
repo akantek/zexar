@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 1 Player Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 3      ; 2 player sprite layers + 1 player laser sprite
+STAGE1_NUM_SPRITES:    equ 4      ; 2 player sprite layers + 2 player laser sprites
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE1_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 160..175)
 STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
@@ -34,18 +34,21 @@ stage1:
 
   ; --- 4. Reset Stage 1 Player State & Re-enable Display ---
   xor a                           ; A = 0
-  ld (vsync_flag), a              ; Clear any stale VBlank flag before loop
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
-  ld (player_laser_active), a     ; No laser in flight at stage start
+  ld (player_laser0_active), a    ; No laser 0 in flight at stage start
+  ld (player_laser1_active), a    ; No laser 1 in flight at stage start
+  ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
   ld (curr_keys), a               ; Initialize current key state for edge detection
   ld (prev_keys), a               ; Initialize previous key state for edge detection
   call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
-  ei                              ; Ensure interrupts are enabled for wait_vsync
+  ei                              ; Flush any pending VBlank IRQ from DI setup
+  xor a                           ; A = 0
+  ld (vsync_flag), a              ; Discard stale IRQ so Frame 1 waits for real VBlank
 
 .stage1_loop:
   call wait_vsync                 ; Spin until next VBlank interrupt fires
@@ -70,4 +73,5 @@ stage1:
 stage1_sprites_attributes_data:
   defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY       ; Sprite 0: armor
   defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE  ; Sprite 1: trim
-  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser 0 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
