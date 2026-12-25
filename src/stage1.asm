@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 1 Player Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 4      ; 2 player sprite layers + 2 player laser sprites
+STAGE1_NUM_SPRITES:    equ 6      ; 2 player sprite layers + 4 player laser sprites
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE1_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 160..175)
 STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
@@ -36,9 +36,12 @@ stage1:
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
   ld (player_transform_timer), a  ; Clear transformation frame timer
-  ld (player_laser0_active), a    ; No laser 0 in flight at stage start
-  ld (player_laser1_active), a    ; No laser 1 in flight at stage start
+  ld (player_laser_active + 0), a ; No laser 0 in flight at stage start
+  ld (player_laser_active + 1), a ; No laser 1 in flight at stage start
+  ld (player_laser_active + 2), a ; No laser 2 in flight at stage start
+  ld (player_laser_active + 3), a ; No laser 3 in flight at stage start
   ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
+  ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
@@ -52,8 +55,8 @@ stage1:
   ; ==========================================================================
   ; Phase: Render (VBlank-Only VRAM Updates)
   ; ==========================================================================
-  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload
-  call load_sprite_attributes     ; Copy active shadow_sat entries to VRAM_SAT
+  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (6)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..5 rotated per frame
 
 .stage1_vblank_trace_end:
   ; ==========================================================================
@@ -73,3 +76,5 @@ stage1_sprites_attributes_data:
   defb STAGE1_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE1_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE  ; Sprite 1: trim
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser 0 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 4: laser 2 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 5: laser 3 (hidden)

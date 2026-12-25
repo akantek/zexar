@@ -5,6 +5,10 @@
 TILE_PATTERNS_SIZE:   equ tile_patterns_end - tile_patterns_start     ; Tile pattern bytes
 SPRITE_PATTERNS_SIZE: equ sprite_patterns_end - sprite_patterns_start ; Sprite pattern bytes
 
+; --- SAT Priority Rotation Configuration ---
+SAT_FIXED_SPRITES:    equ 2                                           ; Slots 0..1 stay fixed (player)
+SAT_FIXED_BYTES:      equ SAT_FIXED_SPRITES * SAT_ENTRY_SIZE          ; 8 bytes for slots 0..1
+
 ; ==============================================================================
 ; Routine:      load_tile_patterns
 ; Description:  Copies all tile patterns to all three SCREEN 2 PGT banks
@@ -73,6 +77,87 @@ load_sprite_attributes:
 
   ; --- 4. Transfer Sprite Attributes ---
   otir                            ; Output (HL) -> port C, HL++, B-- until B == 0
+  ei                              ; Re-enable interrupts after transfer
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      load_sprite_attributes_rotated
+; Description:  Transfers N active sprites from shadow_sat to VRAM_SAT ($1B00)
+;               during VBlank, keeping slots 0..1 fixed (player armor + trim so
+;               it never flickers or splits colors) and circularly rotating
+;               slots 2..N-1 by 1 slot per frame via sat_rotate_idx. Uses up to
+;               3 fast OTIR bursts (~0.75 ms even at all 32 sprites).
+; Inputs:       A = Total active sprites to transfer (0 to 32)
+; Outputs:      Uploads rotated shadow_sat to VRAM_SAT; advances sat_rotate_idx
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+load_sprite_attributes_rotated:
+  ; --- 1. Fall Back to Unrotated Upload If <= 2 Sprites (Nothing to Rotate) ---
+  cp SAT_FIXED_SPRITES + 1        ; N < 3 (0, 1, or 2)?
+  jp c, load_sprite_attributes    ; Yes -> normal unrotated upload
+
+  ; --- 2. Compute Rotating Pool Count M = N - 2 & Advance sat_rotate_idx ---
+  sub SAT_FIXED_SPRITES           ; A = M = N - 2 (1..30 rotating sprites)
+  ld d, a                         ; D = M
+  ld a, (sat_rotate_idx)          ; Load current frame's rotation offset
+  cp d                            ; Valid (< M)?
+  jr c, .sat_rot_idx_ok           ; Yes -> use it
+  xor a                           ; Clamp to 0 if N shrunk between screens
+.sat_rot_idx_ok:
+  ld e, a                         ; E = this frame's rotation offset (0..M-1)
+  inc a                           ; Advance offset for next frame
+  cp d                            ; Reached M?
+  jr c, .sat_rot_store_next       ; Still < M -> store
+  xor a                           ; Wrap back to 0
+.sat_rot_store_next:
+  ld (sat_rotate_idx), a          ; Save next frame's rotation offset in RAM
+
+  ; Compute Burst 2 byte count D = (M - idx) * 4 and Burst 3 count E = idx * 4
+  ld a, d                         ; A = M
+  sub e                           ; A = M - idx (1..30)
+  add a, a                        ; * 2
+  add a, a                        ; A = (M - idx) * 4 (4..120)
+  ld d, a                         ; D = Burst 2 (tail) byte count
+
+  ld a, e                         ; A = idx (0..29)
+  add a, a                        ; * 2
+  add a, a                        ; A = idx * 4 (0..116)
+  ld e, a                         ; E = Burst 3 (wrapped head) byte count & offset
+
+  ; --- 3. Latch VRAM_SAT ($1B00) & Stream Up to 3 OTIR Bursts Under DI ---
+  push de                         ; Preserve D = tail bytes, E = head bytes
+  ld de, VRAM_SAT                 ; Destination: Sprite Attribute Table ($1B00)
+  di                              ; Disable interrupts for VDP setup AND transfer
+  call set_vram_write_address     ; Latch VRAM write address (preserves BC, DE, HL)
+  pop de                          ; Restore D = tail bytes, E = head bytes
+
+  ; Burst 1: Fixed slots 0..1 (player armor & trim, 8 bytes)
+  ld hl, shadow_sat               ; Source: sprite0_y ($C120)
+  ld b, SAT_FIXED_BYTES           ; 8 bytes (2 fixed sprites)
+  ld c, VDP_DATA_PORT             ; VDP data port ($98) for OTIR
+  otir                            ; Upload sprites 0..1 (leaves HL = sprite2_y)
+
+  ; Burst 2: Rotating tail [2 + idx .. N - 1] (D bytes from sprite2_y + E)
+  push hl                         ; Save HL = sprite2_y for Burst 3
+  ld a, l                         ; Compute HL = sprite2_y + E (16-bit safe)
+  add a, e                        ; Add wrapped-head byte offset (0..116)
+  ld l, a                         ; Store low byte
+  jr nc, .sat_rot_no_carry        ; No carry into high byte
+  inc h                           ; Propagate carry into H
+.sat_rot_no_carry:
+  ld b, d                         ; B = tail byte count (4..120)
+  otir                            ; Upload slots [2 + idx .. N - 1]
+
+  ; Burst 3: Wrapped head [2 .. 2 + idx - 1] (E bytes from sprite2_y, if E > 0)
+  pop hl                          ; Restore HL = sprite2_y
+  ld a, e                         ; A = wrapped head byte count (0..116)
+  or a                            ; Anything to wrap?
+  jr z, .sat_rot_done             ; E == 0 -> all N sprites already uploaded
+  ld b, a                         ; B = wrapped head byte count (4..116)
+  otir                            ; Upload slots [2 .. 2 + idx - 1]
+
+.sat_rot_done:
   ei                              ; Re-enable interrupts after transfer
   ret                             ; Return to caller
 

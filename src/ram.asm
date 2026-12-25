@@ -22,9 +22,9 @@ title_shimmer_timer:    equ $C017  ; 1 Byte (frame divider for title shimmer spe
 title_shimmer_dirty:    equ $C018  ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
 player_min_y:           equ $C019  ; 1 Byte (top screen Y clamp for move_player)
 curr_keys:              equ $C01A  ; 1 Byte (current frame keypad state from poll_keypad)
-player_laser0_active:   equ $C01B  ; 1 Byte (0 = idle, 1 = player laser sprite 2 in flight)
-player_laser1_active:   equ $C01C  ; 1 Byte (0 = idle, 1 = player laser sprite 3 in flight)
-player_laser_cooldown:  equ $C01D  ; 1 Byte (frames left before next shot while a laser is visible)
+player_laser_active:    equ $C01B  ; 4 Bytes ($C01B-$C01E): laser 0..3 active flags (0=idle, 1=active)
+player_laser_cooldown:  equ $C01F  ; 1 Byte (frames left before next shot while a laser is visible)
+sat_rotate_idx:         equ $C020  ; 1 Byte (start offset in rotating SAT pool 2..N-1)
 
 shadow_sat:      equ $C120
 

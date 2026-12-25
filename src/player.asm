@@ -22,6 +22,7 @@ PLAYER_ANIM_FRAMES:      equ 6    ; Ping-pong walk cycle: ZEXAR1->2->3->4->3->2
 PLAYER_ANIM_CYCLE_LEN:   equ PLAYER_ANIM_FRAMES * PLAYER_ANIM_DELAY
 
 ; --- Player Laser Configuration ---
+PLAYER_MAX_LASERS:       equ 4    ; Max concurrent player lasers (Sprites 2..5)
 LASER_OFFSET_X:          equ 12   ; Spawn X offset from player sprite X
 LASER_OFFSET_Y:          equ 6    ; Spawn Y offset from player sprite Y
 LASER_SPEED:             equ 4    ; Horizontal laser speed (4 px/frame right)
@@ -357,7 +358,7 @@ apply_player_gravity:
 
 ; ==============================================================================
 ; Routine:      update_player_laser
-; Description:  Updates the player's 2 laser sprite slots (Sprites 2 and 3 in
+; Description:  Updates the player's 4 laser sprite slots (Sprites 2..5 in
 ;               shadow_sat). Each active laser moves right by LASER_SPEED
 ;               (4 px/frame) and hides off-screen once it exits SCREEN 2
 ;               (X > 255). On a fresh SPACE press, spawns a LIGHT_BLUE laser at
@@ -366,25 +367,49 @@ apply_player_gravity:
 ;               laser is still visible; once no lasers remain on screen, the
 ;               player may fire again immediately.
 ; Inputs:       curr_keys, prev_keys updated by poll_keypad this frame
-; Outputs:      Updates player_laser0/1_active, player_laser_cooldown, and
-;               sprite2/sprite3 entries in shadow_sat
-; Destroys:     A, DE, HL
+; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
+;               sprite2..sprite5 entries in shadow_sat
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 update_player_laser:
-  ; --- 1. Advance Both Active Laser Slots ---
-  ld hl, sprite2_y                ; Slot 0 SAT entry (Sprite 2)
-  ld de, player_laser0_active     ; Slot 0 active flag
-  call .step_laser_slot           ; Move or despawn laser 0
+  ; --- 1. Advance All 4 Active Laser Slots & Track If Any Remain Visible ---
+  ld hl, sprite2_y                ; First laser SAT entry (Sprites 2..5)
+  ld de, player_laser_active      ; First laser active flag (4 bytes)
+  ld b, PLAYER_MAX_LASERS         ; 4 laser slots
+  ld c, 0                         ; C = 1 if any laser stays visible
 
-  ld hl, sprite3_y                ; Slot 1 SAT entry (Sprite 3)
-  ld de, player_laser1_active     ; Slot 1 active flag
-  call .step_laser_slot           ; Move or despawn laser 1
+.update_laser_step_loop:
+  ld a, (de)                      ; Is this laser slot active?
+  or a                            ; Test active flag (0 = idle, 1 = active)
+  jr z, .update_laser_step_next   ; Idle -> skip
 
-  ; --- 2. Update Cooldown (Only Applies While a Laser Is Still Visible) ---
-  ld a, (player_laser0_active)    ; Load slot 0 active flag
-  ld hl, player_laser1_active     ; Point to slot 1 active flag
-  or (hl)                         ; Is either laser currently visible?
-  jr nz, .update_laser_tick_cd    ; Yes -> enforce/decrement 8-frame cooldown
+  inc hl                          ; HL = &spriteN_x
+  ld a, (hl)                      ; Load current laser X coordinate
+  add a, LASER_SPEED              ; Advance right by 4 pixels (C = passed X=255)
+  jr c, .update_laser_despawn     ; Exited SCREEN 2 right edge -> hide & free slot
+  ld (hl), a                      ; Store updated laser X in shadow_sat
+  dec hl                          ; Restore HL = &spriteN_y
+  ld c, 1                         ; At least one laser is still visible on screen
+  jr .update_laser_step_next      ; Continue to next slot
+
+.update_laser_despawn:
+  dec hl                          ; Restore HL = &spriteN_y
+  ld (hl), SPRITE_OFFSCREEN_Y     ; Hide sprite off-screen without SAT $D0 stop
+  xor a                           ; A = 0 (inactive)
+  ld (de), a                      ; Mark laser slot free for next shot
+
+.update_laser_step_next:
+  inc hl                          ; Advance HL by SAT_ENTRY_SIZE (4 bytes)
+  inc hl
+  inc hl
+  inc hl
+  inc de                          ; Advance DE to next active flag
+  djnz .update_laser_step_loop    ; Repeat for all 4 laser slots
+
+  ; --- 2. Update Cooldown (Only Applies While Any Laser Is Still Visible) ---
+  ld a, c                         ; Was any laser still active after stepping?
+  or a                            ; Test C (0 = none visible, 1 = at least one)
+  jr nz, .update_laser_tick_cd    ; Visible -> enforce/decrement 8-frame cooldown
 
   xor a                           ; No lasers visible -> clear cooldown immediately
   ld (player_laser_cooldown), a   ; Player may fire again at any time
@@ -407,44 +432,22 @@ update_player_laser:
   bit KEY_SPACE_BIT, a            ; Was SPACE already held last frame (Z = held)?
   ret z                           ; Still held -> wait for release before firing
 
-  ; --- 4. Spawn Into First Free Laser Slot (Sprite 2 or Sprite 3) ---
-  ld a, (player_laser0_active)    ; Is slot 0 (Sprite 2) free?
+  ; --- 4. Spawn Into First Free Laser Slot (Sprites 2..5) ---
+  ld hl, sprite2_y                ; First laser SAT entry
+  ld de, player_laser_active      ; First laser active flag
+  ld b, PLAYER_MAX_LASERS         ; Search all 4 slots
+
+.update_laser_find_free:
+  ld a, (de)                      ; Is this slot free?
   or a                            ; Test active flag
-  jr nz, .update_laser_try_slot1  ; Occupied -> try slot 1
-  ld hl, sprite2_y                ; Slot 0 SAT entry
-  ld de, player_laser0_active     ; Slot 0 active flag
-  jr .spawn_laser_slot            ; Spawn into Sprite 2 & return
-
-.update_laser_try_slot1:
-  ld a, (player_laser1_active)    ; Is slot 1 (Sprite 3) free?
-  or a                            ; Test active flag
-  ret nz                          ; Both laser slots active -> ignore trigger
-  ld hl, sprite3_y                ; Slot 1 SAT entry
-  ld de, player_laser1_active     ; Slot 1 active flag
-  jr .spawn_laser_slot            ; Spawn into Sprite 3 & return
-
-; Internal helper: advances one active laser slot by LASER_SPEED (4 px/frame)
-; and hides it if it exits the right edge of SCREEN 2 (X > 255).
-; Inputs:   HL = pointer to SAT entry (spriteN_y), DE = pointer to active flag
-; Destroys: A, HL (preserves BC, DE)
-.step_laser_slot:
-  ld a, (de)                      ; Is this laser slot active?
-  or a                            ; Test active flag (0 = idle, 1 = active)
-  ret z                           ; Idle -> nothing to move
-
-  inc hl                          ; HL = &spriteN_x
-  ld a, (hl)                      ; Load current laser X coordinate
-  add a, LASER_SPEED              ; Advance right by 4 pixels (C = passed X=255)
-  jr c, .step_laser_despawn       ; Exited SCREEN 2 right edge -> hide & free slot
-  ld (hl), a                      ; Store updated laser X in shadow_sat
-  ret                             ; Return to caller
-
-.step_laser_despawn:
-  dec hl                          ; HL = &spriteN_y
-  ld (hl), SPRITE_OFFSCREEN_Y     ; Hide sprite off-screen without SAT $D0 stop
-  xor a                           ; A = 0 (inactive)
-  ld (de), a                      ; Mark laser slot free for next shot
-  ret                             ; Return to caller
+  jr z, .spawn_laser_slot         ; Free -> spawn laser here & return
+  inc hl                          ; Advance HL by SAT_ENTRY_SIZE (4 bytes)
+  inc hl
+  inc hl
+  inc hl
+  inc de                          ; Advance DE to next active flag
+  djnz .update_laser_find_free    ; Keep searching remaining slots
+  ret                             ; All 4 slots active -> ignore trigger
 
 ; Internal helper: spawns a LIGHT_BLUE laser into the given free SAT slot and
 ; arms the 8-frame inter-shot cooldown.
