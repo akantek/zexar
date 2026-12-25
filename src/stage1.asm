@@ -20,8 +20,7 @@ STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
 ; ==============================================================================
 stage1:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
-  call DISSCR                     ; BIOS ($0041): Disable display (enables EI)
-  di                              ; Re-disable interrupts before VDP port access
+  call disable_display            ; Blank screen via DISSCR and leave DI set
 
   ; --- 2. Load & Draw Stage 1 Screen Map ---
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
@@ -45,10 +44,7 @@ stage1:
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
   ld (curr_keys), a               ; Initialize current key state for edge detection
   ld (prev_keys), a               ; Initialize previous key state for edge detection
-  call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
-  ei                              ; Flush any pending VBlank IRQ from DI setup
-  xor a                           ; A = 0
-  ld (vsync_flag), a              ; Discard stale IRQ so Frame 1 waits for real VBlank
+  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
 .stage1_loop:
   call wait_vsync                 ; Spin until next VBlank interrupt fires
@@ -63,8 +59,9 @@ stage1:
   ; ==========================================================================
   ; Phase: Input & Update
   ; ==========================================================================
-  call move_player                ; Read keypad, handle transform, move player
-  call update_player_laser        ; Fire laser on Space & advance active bolt
+  call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
+  call move_player                ; Handle transform, walk animation, and movement
+  call update_player_laser        ; Fire laser on Space & advance active bolts
 
   jr .stage1_loop                 ; Stay on stage 1
 

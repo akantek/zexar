@@ -75,10 +75,9 @@ boot:
   ; --- 4. Enable 16x16 Sprites & Blank Display for Safe Fast VRAM Upload ---
   di                              ; Disable interrupts before direct VDP register write
   call enable_16x16_sprites       ; Set 16x16 sprite mode in RG1SAV and VDP R#1
-  call DISSCR                     ; BIOS ($0041): Blank display (preserves 16x16 in R#1)
+  call disable_display            ; Blank display (preserves 16x16 in R#1) & keep DI
 
   ; --- 5. Load Static Sprite Patterns into VRAM ---
-  di                              ; Re-disable interrupts (CHGMOD/DISSCR re-enabled EI)
   call load_sprite_patterns       ; Copy 16x16 sprite patterns into VRAM_SPT ($3800)
 
   ; --- 6. Install VBlank Hook ---

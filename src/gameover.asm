@@ -15,8 +15,7 @@ GAME_OVER_FRAMES: equ 180         ; Display duration: 3 seconds at 60 Hz
 ; ==============================================================================
 game_over:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
-  call DISSCR                     ; BIOS ($0041): Disable display (enables EI)
-  di                              ; Re-disable interrupts before VDP port access
+  call disable_display            ; Blank screen via DISSCR and leave DI set
 
   ; --- 2. Load & Draw Game Over Screen Map ---
   ld hl, game_over_screen         ; Address of compiled screenmap descriptor
@@ -27,10 +26,7 @@ game_over:
   call init_sprite_attributes     ; Clear shadow_sat and upload to VRAM_SAT
 
   ; --- 4. Re-enable Display & Wait 3 Seconds (180 Frames) ---
-  xor a                           ; A = 0
-  ld (vsync_flag), a              ; Clear any stale VBlank flag before loop
-  call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
-  ei                              ; Ensure interrupts are enabled for wait_vsync
+  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
   ld b, GAME_OVER_FRAMES          ; B = 180 VBlank frames (~3 seconds at 60 Hz)
 .game_over_loop:

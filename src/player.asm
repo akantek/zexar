@@ -30,25 +30,22 @@ LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is vi
 
 ; ==============================================================================
 ; Routine:      move_player
-; Description:  Scans the keypad, handles SHIFT-triggered robot <-> spaceship
-;               transformations, and updates both stacked player sprites
-;               (Sprite 0 and Sprite 1) in shadow_sat for 8-way movement,
-;               collision checks, and robot walk animation (ZEXAR1->2->3->4->3->2).
-;               Spaceship mode moves 2x faster (2 px/frame) and keeps its
-;               right-facing pattern when moving left. Opposing inputs on the
-;               same axis (UP+DOWN or LEFT+RIGHT) cancel out.
-; Inputs:       None
+; Description:  Reads curr_keys/prev_keys (updated by poll_keypad), handles
+;               SHIFT-triggered robot <-> spaceship transformations, and updates
+;               both stacked player sprites (Sprite 0 and Sprite 1) in
+;               shadow_sat for 8-way movement, collision checks, and robot walk
+;               animation (ZEXAR1->2->3->4->3->2). Spaceship mode moves 2x
+;               faster (2 px/frame) and keeps its right-facing pattern when
+;               moving left. Opposing inputs on the same axis cancel out.
+; Inputs:       curr_keys, prev_keys updated by poll_keypad this frame
 ; Outputs:      Updates player_state/timers and sprite0/sprite1 in shadow_sat
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 move_player:
-  call scan_keypad                ; Read keypad into A (0 = pressed, 1 = released)
+  ld a, (curr_keys)               ; Load current frame keypad state (0 = pressed)
   ld b, a                         ; Save current key state in B (preserved)
-  ld hl, curr_keys                ; Point to previous frame's saved curr_keys
-  ld c, (hl)                      ; C = previous frame key state
-  ld (hl), a                      ; Store current key state in curr_keys
-  ld a, c                         ; Copy previous frame key state into A
-  ld (prev_keys), a               ; Save previous key state for edge detection
+  ld a, (prev_keys)               ; Load previous frame keypad state
+  ld c, a                         ; C = previous frame key state for edge detect
 
   ; --- 1. Handle SHIFT Transformation State Machine (Preserves B) ---
   call .move_player_transform     ; Advance active transform or start on SHIFT edge
@@ -322,7 +319,7 @@ step_player_walk_anim:
 ;               8-frame cooldown applies between shots only while another
 ;               laser is still visible; once no lasers remain on screen, the
 ;               player may fire again immediately.
-; Inputs:       curr_keys, prev_keys updated by move_player this frame
+; Inputs:       curr_keys, prev_keys updated by poll_keypad this frame
 ; Outputs:      Updates player_laser0/1_active, player_laser_cooldown, and
 ;               sprite2/sprite3 entries in shadow_sat
 ; Destroys:     A, DE, HL

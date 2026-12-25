@@ -21,7 +21,7 @@ title_shimmer_pos:      equ $C016  ; 1 Byte (diagonal glint step: 0..11 sweep, 1
 title_shimmer_timer:    equ $C017  ; 1 Byte (frame divider for title shimmer speed)
 title_shimmer_dirty:    equ $C018  ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
 player_min_y:           equ $C019  ; 1 Byte (top screen Y clamp for move_player)
-curr_keys:              equ $C01A  ; 1 Byte (current frame keypad state from scan_keypad)
+curr_keys:              equ $C01A  ; 1 Byte (current frame keypad state from poll_keypad)
 player_laser0_active:   equ $C01B  ; 1 Byte (0 = idle, 1 = player laser sprite 2 in flight)
 player_laser1_active:   equ $C01C  ; 1 Byte (0 = idle, 1 = player laser sprite 3 in flight)
 player_laser_cooldown:  equ $C01D  ; 1 Byte (frames left before next shot while a laser is visible)

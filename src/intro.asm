@@ -47,8 +47,7 @@ PUSH_FIRE_EMPTY_TILE:       equ 0   ; Bank 2 '.' (empty) is the first mapped til
 ; ==============================================================================
 intro:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
-  call DISSCR                     ; BIOS ($0041): Disable display (enables EI)
-  di                              ; Re-disable interrupts before VDP port access
+  call disable_display            ; Blank screen via DISSCR and leave DI set
 
   ; --- 2. Load & Draw Intro Screen Map + Set Up Diagonal Shimmer Bands ---
   ld hl, intro_screen             ; Address of compiled screenmap descriptor
@@ -69,7 +68,6 @@ intro:
 
   ; --- 5. Reset Intro State & Turn Display On ---
   xor a                           ; A = 0
-  ld (vsync_flag), a              ; Clear any stale VBlank flag before loop
   ld (push_fire_timer), a         ; Start 90-frame visible phase from frame 0
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
@@ -82,9 +80,9 @@ intro:
   ld a, PUSH_FIRE_BLINK_SLOW      ; Start at slow idle blink speed (90 frames)
   ld (push_fire_blink_rate), a    ; Store active blink interval in RAM
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
+  ld (curr_keys), a               ; Initialize current key state for edge detection
   ld (prev_keys), a               ; Initialize previous key state for edge detection
-  call ENASCR                     ; BIOS ($0044): Turn display on (enables EI)
-  ei                              ; Ensure interrupts are enabled for wait_vsync
+  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
 .intro_loop:
   call wait_vsync                 ; Spin until next VBlank interrupt fires
@@ -194,7 +192,7 @@ check_intro_start:
   or a                            ; Non-zero -> Space was already pressed
   jr nz, .check_intro_start_tick  ; Yes -> tick countdown toward 0
 
-  call scan_keypad                ; Read keypad into A (0 = pressed, 1 = released)
+  call poll_keypad                ; Read keypad into A (0 = pressed, 1 = released)
   bit KEY_SPACE_BIT, a            ; Is Space pressed (Z = pressed)?
   ret nz                          ; Not pressed -> return NZ (stay on intro)
 
