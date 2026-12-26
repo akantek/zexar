@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 12. TRI-BELL STRIKE (THREE-PARTIAL METAL BELL) ---
+20 REM Real bells ring with uneven overtones. Three channels at ratios
+30 REM 1 : 1.41 : 2.76 on one decay give a rich, struck-metal "dang".
+40 SOUND 7,&B10111000              ' Tone A+B+C ON, Noise OFF
+50 SOUND 0,165:SOUND 1,0           ' Ch A ~678 Hz  (base partial)
+60 SOUND 2,117:SOUND 3,0           ' Ch B ~956 Hz  (x1.41)
+70 SOUND 4,60:SOUND 5,0            ' Ch C ~1.86 kHz (x2.76, bright edge)
+80 SOUND 8,16:SOUND 9,16:SOUND 10,16 ' All follow the envelope
+90 SOUND 11,0:SOUND 12,7:SOUND 13,0 ' Single decay (\) ~0.25 s
+100 FOR D=1 TO 280:NEXT D
+110 SOUND 8,0:SOUND 9,0:SOUND 10,0

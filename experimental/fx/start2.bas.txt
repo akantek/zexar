@@ -1,0 +1,21 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. FLASH ZAP UP (POWER-ON SWEEP) ---
+20 REM Noise click + very fast rising sweep with a detuned shadow tone,
+30 REM ending on a bright ping. Feels like a screen flash / system boot.
+40 SOUND 7,&B10110100              ' Tone A+B ON, Noise ON Ch A
+50 SOUND 6,1                       ' Highest-pitch noise (sharp click)
+60 SOUND 8,15:SOUND 9,12
+70 FOR I=0 TO 9
+80   P=220-I*20                    ' Rising sweep (220 -> 40)
+90   Q=INT(P*1.41)                 ' Inharmonic shadow on Ch B
+100  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+110  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+120  IF I=1 THEN SOUND 7,&B10111100 ' Drop the noise after the first click
+130 NEXT I
+140 REM -- Final bright ping rides the decay envelope --
+150 SOUND 0,32:SOUND 1,0:SOUND 2,45:SOUND 3,0
+160 SOUND 8,16:SOUND 9,16
+170 SOUND 11,0:SOUND 12,4:SOUND 13,0 ' Short single decay (\)
+180 FOR D=1 TO 200:NEXT D
+190 SOUND 8,0:SOUND 9,0

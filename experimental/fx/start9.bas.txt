@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 9. SONAR ECHO (PING + METALLIC REFLECTION) ---
+20 REM A sharp ping followed by two quieter, slightly lower echoes, like a
+30 REM signal bouncing inside a steel hull. Slightly longer (~0.4 s).
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 FOR E=0 TO 2
+60   P=50+E*4                      ' Each echo a touch lower
+70   SOUND 0,P:SOUND 1,0
+80   SOUND 2,INT(P*1.41):SOUND 3,0 ' Inharmonic partner
+90   V=15-E*4                      ' 15 -> 11 -> 7
+100  FOR I=V TO 0 STEP -3          ' Fast software decay per echo
+110    SOUND 8,I:SOUND 9,I+2*(I>1) ' Ch B 2 steps quieter (BASIC TRUE = -1)
+120  NEXT I
+130  SOUND 8,0:SOUND 9,0
+140  FOR D=1 TO 35:NEXT D          ' Gap between echoes
+150 NEXT E

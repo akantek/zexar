@@ -38,8 +38,8 @@ LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is vi
 
 ; --- Player Gravity & Jump Configuration ---
 PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame when not jumping
-PLAYER_JUMP_VX:          equ 2    ; Horizontal speed during UP+LEFT / UP+RIGHT jump
-JUMP_ARC_FALL_IDX:       equ 10   ; First descending entry (+1) on ceiling bonk
+PLAYER_JUMP_VX:          equ 1    ; Horizontal speed during UP+LEFT / UP+RIGHT jump
+JUMP_ARC_FALL_IDX:       equ 13   ; First descending entry (+1) on ceiling bonk
 JUMP_ARC_END:            equ $80  ; End-of-table sentinel in player_jump_arc_table
 
 
@@ -189,8 +189,8 @@ move_player:
 
 .jump_step_arc:
   ; --- 2. Read Next Signed Y Delta From Lookup Table ---
-  ld a, (player_jump_idx)         ; Load 1-based arc index (1..17)
-  dec a                           ; Convert to 0-based table offset (0..16)
+  ld a, (player_jump_idx)         ; Load 1-based arc index (1..23)
+  dec a                           ; Convert to 0-based table offset (0..22)
   ld e, a                         ; DE = table offset
   ld d, 0                         ; Zero-extend
   ld hl, player_jump_arc_table    ; Base address of jump velocity table
@@ -713,14 +713,14 @@ update_player_laser:
 
 
 ; --- Robot Parabolic Jump Velocity Table (Signed Y Deltas, Max Height = 16 px) ---
-; Ascent:  -4 -3 -3 -2 -2 -1 -1 = -16 px (7 frames)
-; Apex:     0  0                =   0 px (2 frames hang-time)
-; Descent: +1 +1 +2 +2 +3 +3 +4 = +16 px (7 frames)
+; Ascent:  -2 -2 -2 -2 -2 -2 -1 -1 -1 -1    = -16 px (10 frames, gentle launch)
+; Apex:     0  0                            =   0 px (2 frames hang-time)
+; Descent: +1 +1 +1 +1 +2 +2 +2 +2 +2 +2    = +16 px (10 frames, symmetric landing)
 player_jump_arc_table:
-  defb -4, -3, -3, -2, -2, -1, -1 ; Indices 1..7:   ascent (-16 px total)
-  defb  0,  0                     ; Indices 8..9:   apex hang
-  defb  1,  1,  2,  2,  3,  3,  4 ; Indices 10..16: smooth descent (+16 px)
-  defb JUMP_ARC_END               ; Index 17:       end of jump arc ($80)
+  defb -2, -2, -2, -2, -2, -2, -1, -1, -1, -1 ; Indices 1..10:  ascent (-16 px total)
+  defb  0,  0                                 ; Indices 11..12: apex hang
+  defb  1,  1,  1,  1,  2,  2,  2,  2,  2,  2 ; Indices 13..22: smooth descent (+16 px)
+  defb JUMP_ARC_END                           ; Index 23:       end of jump arc ($80)
 
 ; --- Robot Ping-Pong Walk Pattern Tables (Armor, Trim) ---
 player_left_anim_table:

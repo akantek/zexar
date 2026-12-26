@@ -80,10 +80,12 @@ boot:
   ; --- 5. Load Static Sprite Patterns into VRAM ---
   call load_sprite_patterns       ; Copy 16x16 sprite patterns into VRAM_SPT ($3800)
 
-  ; --- 6. Install VBlank Hook ---
+  ; --- 6. Reset System State & Install VBlank Hook ---
   xor a                           ; A = 0
   ld (frame_count), a             ; Reset frame counter in RAM
   ld (vsync_flag), a              ; Clear VBlank flag before hook is used
+  ld (fx_ptr), a                  ; Clear active FX stream pointer (low byte)
+  ld (fx_ptr + 1), a              ; Clear active FX stream pointer (high byte)
   call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
   ret                             ; Return to main (display blanked, interrupts disabled)

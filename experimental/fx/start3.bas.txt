@@ -1,0 +1,20 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. BLADE SHING (METAL UNSHEATHED) ---
+20 REM Hiss of high noise that slides up in pitch, crossfading into a thin
+30 REM ringing tone: the classic "shiiing" of steel sliding out.
+40 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+50 SOUND 0,40:SOUND 1,0            ' Ch A ~2.8 kHz ring (starts quiet)
+60 FOR I=0 TO 9
+70   SOUND 6,10-I                  ' Noise pitch rises (10 -> 1)
+80   SOUND 10,15-I                 ' Hiss fades out on Ch C
+90   SOUND 8,4+I                   ' Ring fades in on Ch A
+100 NEXT I
+110 SOUND 10,0                     ' Hiss gone
+120 REM -- Ring-out on the decay envelope with slight detune --
+130 SOUND 7,&B10111100             ' Tone A+B ON, Noise OFF
+140 SOUND 2,43:SOUND 3,0           ' Ch B just off Ch A -> metallic beating
+150 SOUND 8,16:SOUND 9,16
+160 SOUND 11,0:SOUND 12,8:SOUND 13,0 ' Single decay (\) ~0.3 s
+170 FOR D=1 TO 350:NEXT D
+180 SOUND 8,0:SOUND 9,0

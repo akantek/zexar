@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 7. CYMBAL FLASH (BRIGHT SPLASH) ---
+20 REM Highest-pitch noise on a medium decay, with a faint high tone inside
+30 REM for a little "tsss-ting" shimmer.
+40 SOUND 7,&B10110110              ' Tone A ON, Noise ON Ch A+B
+50 SOUND 6,0                       ' Brightest possible noise
+60 SOUND 0,28:SOUND 1,0            ' Ch A ~4 kHz glint under the noise
+70 SOUND 8,16:SOUND 9,16           ' Both follow the envelope
+80 SOUND 11,0:SOUND 12,9:SOUND 13,0 ' Single decay (\) ~0.33 s
+90 FOR I=0 TO 6
+100  SOUND 6,I                     ' Noise slowly darkens as it fades
+110  FOR D=1 TO 40:NEXT D
+120 NEXT I
+130 SOUND 8,0:SOUND 9,0

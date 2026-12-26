@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 6. ANVIL STRIKE (HEAVY HAMMER ON STEEL) ---
+20 REM Low thud + mid metallic body + bright overtone, all on one fast decay.
+30 REM Heavier and more "industrial" than a ping.
+40 SOUND 7,&B10011000              ' Tone A+B+C ON, Noise ON Ch C
+50 SOUND 0,240:SOUND 1,0           ' Ch A ~466 Hz body
+60 SOUND 2,95:SOUND 3,0            ' Ch B ~1.18 kHz overtone (inharmonic)
+70 SOUND 4,0:SOUND 5,2             ' Ch C ~218 Hz low thud
+80 SOUND 6,8                       ' Mid noise for the impact crunch
+90 SOUND 8,16:SOUND 9,16:SOUND 10,16 ' All channels follow the envelope
+100 SOUND 11,0:SOUND 12,5:SOUND 13,0 ' Single decay (\) ~0.18 s
+110 FOR D=1 TO 250:NEXT D
+120 SOUND 8,0:SOUND 9,0:SOUND 10,0

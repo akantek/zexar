@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. METAL PING (STRUCK STEEL PLATE) ---
+20 REM Two detuned high tones (ratio ~1.41 = inharmonic = metallic) on a single
+30 REM hardware decay envelope: one clean ringing hit, ~0.2 s
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 0,60:SOUND 1,0            ' Ch A ~1.86 kHz
+60 SOUND 2,85:SOUND 3,0            ' Ch B ~1.32 kHz (inharmonic partner)
+70 SOUND 8,16:SOUND 9,16           ' Both channels driven by the envelope
+80 SOUND 11,0:SOUND 12,6           ' Envelope period (~0.2 s ring-out)
+90 SOUND 13,0                      ' Shape 0: single decay (\) -> trigger
+100 FOR D=1 TO 300:NEXT D          ' Let it ring
+110 SOUND 8,0:SOUND 9,0            ' Silence Ch A+B

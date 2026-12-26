@@ -59,6 +59,10 @@ SPRITE_COLOR_MASK: equ $7F    ; Mask to clear Early Clock bit (keep color nibble
 PPI_PORT_B:        equ $A9    ; Read: Keyboard Column Status
 PPI_PORT_C:        equ $AA    ; Write: Select Keyboard Row
 
+; --- PSG (AY-3-8910 Programmable Sound Generator) ---
+PSG_REG_PORT:      equ $A0    ; Write: Select PSG register (0-15)
+PSG_DATA_PORT:     equ $A1    ; Write: Data for the selected PSG register
+
 ; --- MSX Colors ---
 TRANSPARENT:       equ 0
 BLACK:             equ 1

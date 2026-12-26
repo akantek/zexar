@@ -1,0 +1,20 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 5. SHIMMER FLASH (BELL BUZZ + SPARKLE) ---
+20 REM A very fast repeating envelope modulates the tones (ring-mod buzz =
+30 REM metallic bell), while a quick high arpeggio sparkles on top.
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 8,16:SOUND 9,16           ' Envelope drives both channels
+60 SOUND 11,40:SOUND 12,0          ' Fast envelope = audible buzz/ring
+70 SOUND 13,14                     ' Shape 14: repeating triangle (/\/\)
+80 FOR I=0 TO 7
+90   READ P                        ' Sparkle arpeggio (high, inharmonic)
+100  SOUND 0,P AND 255:SOUND 1,0
+110  SOUND 2,INT(P*1.59) AND 255:SOUND 3,0
+120  FOR D=1 TO 12:NEXT D
+130 NEXT I
+140 REM -- Switch to a clean decay so it fades instead of cutting off --
+150 SOUND 11,0:SOUND 12,5:SOUND 13,0 ' Single decay (\)
+160 FOR D=1 TO 200:NEXT D
+170 SOUND 8,0:SOUND 9,0
+180 DATA 70,56,47,40,35,31,28,25

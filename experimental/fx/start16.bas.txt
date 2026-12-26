@@ -1,0 +1,23 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 16. GATE OPEN WHOOP-PING (DIP THEN RISE) ---
+20 REM Pitch dips quickly, then shoots back up past where it started and
+30 REM lands on a bright metal ping: like a blast door snapping open.
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 8,14:SOUND 9,11
+60 FOR I=0 TO 4                    ' Dip: pitch falls
+70   P=60+I*25                     ' 60 -> 160
+80   SOUND 0,P:SOUND 1,0:SOUND 2,INT(P*1.59):SOUND 3,0
+90 NEXT I
+100 FOR I=0 TO 6                   ' Rise: pitch climbs past the start
+110  P=160-I*22                    ' 160 -> 28
+120  Q=INT(P*1.59)
+130  SOUND 0,P:SOUND 1,0
+140  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+150 NEXT I
+160 REM -- Landing ping on the decay envelope --
+170 SOUND 0,28:SOUND 1,0:SOUND 2,40:SOUND 3,0
+180 SOUND 8,16:SOUND 9,16
+190 SOUND 11,0:SOUND 12,5:SOUND 13,0 ' Single decay (\)
+200 FOR D=1 TO 180:NEXT D
+210 SOUND 8,0:SOUND 9,0

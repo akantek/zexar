@@ -1,0 +1,16 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 13. CRYSTAL BURST (SCATTERED HIGH GLINTS) ---
+20 REM Random very high detuned notes over a fading bright noise: like a
+30 REM flash of light breaking into sparkles. Different every time it plays.
+40 SOUND 7,&B10011100              ' Tone A+B ON, Noise ON Ch C
+50 SOUND 6,0                       ' Brightest noise
+60 FOR I=0 TO 7
+70   P=22+INT(RND(1)*26)           ' Random high pitch (22..47 = ~2.4-5 kHz)
+80   SOUND 0,P:SOUND 1,0
+90   SOUND 2,INT(P*1.41):SOUND 3,0 ' Inharmonic partner
+100  V=15-I*2                      ' Fade 15 -> 1
+110  SOUND 8,V:SOUND 9,V-1          ' Ch B one step quieter (V >= 1, so never negative)
+120  SOUND 10,V\2                  ' Noise underneath at half volume
+130 NEXT I
+140 SOUND 8,0:SOUND 9,0:SOUND 10,0

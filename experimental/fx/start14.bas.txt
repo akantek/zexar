@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 14. METAL SPRING TWANG (QUICK WOBBLE) ---
+20 REM A ringing metal tone whose pitch wobbles fast and settles, like a
+30 REM stiff steel spring being plucked. Short and a bit playful.
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 8,16:SOUND 9,16           ' Envelope drives both channels
+60 SOUND 11,0:SOUND 12,6:SOUND 13,0 ' Single decay (\) ~0.2 s
+70 FOR I=0 TO 9
+80   W=12-I                        ' Wobble depth shrinks (12 -> 3)
+90   IF (I AND 1)=0 THEN P=70-W ELSE P=70+W
+100  SOUND 0,P:SOUND 1,0
+110  SOUND 2,INT(P*1.41):SOUND 3,0 ' Inharmonic partner wobbles with it
+120  FOR D=1 TO 6:NEXT D
+130 NEXT I
+140 FOR D=1 TO 120:NEXT D          ' Let the tail ring out
+150 SOUND 8,0:SOUND 9,0

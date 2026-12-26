@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 15. ELECTRIC SPARK (CRACKLING ARC FLASH) ---
+20 REM Noise flickers on and off at random volumes over a thin high whine,
+30 REM like an electric arc jumping between two metal plates.
+40 SOUND 6,1                       ' Very sharp noise
+50 SOUND 0,30:SOUND 1,0            ' Ch A ~3.7 kHz whine
+60 FOR I=0 TO 11
+70   IF RND(1)>.4 THEN SOUND 7,&B10100110 ELSE SOUND 7,&B10111110 ' Noise A+B on/off, tone A always on
+80   V=15-I                        ' Overall fade
+90   SOUND 8,INT(V*(.5+RND(1)/2))  ' Random crackle volume (half..full)
+100  SOUND 9,V\2                   ' Ch B: noise only, at half volume
+110 NEXT I
+120 SOUND 7,&B10111111             ' All tone and noise OFF
+130 SOUND 8,0:SOUND 9,0

@@ -1,0 +1,20 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 11. SHIMMER FLASH SHORT (TIGHTER VERSION OF START5) ---
+20 REM Same bell buzz + sparkle as start5, about 30% shorter: 6-note arpeggio
+30 REM (was 8), quicker steps, and a shorter fade-out.
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 8,16:SOUND 9,16           ' Envelope drives both channels
+60 SOUND 11,40:SOUND 12,0          ' Fast envelope = audible buzz/ring
+70 SOUND 13,14                     ' Shape 14: repeating triangle (/\/\)
+80 FOR I=0 TO 5
+90   READ P                        ' Sparkle arpeggio (high, inharmonic)
+100  SOUND 0,P AND 255:SOUND 1,0
+110  SOUND 2,INT(P*1.59) AND 255:SOUND 3,0
+120  FOR D=1 TO 9:NEXT D           ' Quicker steps (was 12)
+130 NEXT I
+140 REM -- Switch to a clean decay so it fades instead of cutting off --
+150 SOUND 11,0:SOUND 12,4:SOUND 13,0 ' Shorter single decay (\) (was 5)
+160 FOR D=1 TO 150:NEXT D          ' Shorter tail (was 200)
+170 SOUND 8,0:SOUND 9,0
+180 DATA 70,56,47,40,31,25

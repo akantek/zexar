@@ -26,9 +26,7 @@ SHIMMER_SWEEP_END:          equ 12  ; Steps 0..11 sweep across bands 0..8
 SHIMMER_CYCLE_LEN:          equ 48  ; Total steps per cycle (~2.4s between sweeps)
 
 ; --- Blinking Prompt Configuration ("_ PUSH FIRE TO START _") ---
-ASCII_SPACE:                equ 32  ; Tile ID for space glyph
-ASCII_A:                    equ 65  ; Tile ID for letter A
-ASCII_UNDERSCORE:           equ 95  ; Tile ID for underscore glyph
+; (ASCII_SPACE, ASCII_A, and ASCII_UNDERSCORE tile IDs are defined in text.asm)
 PUSH_FIRE_ROW:              equ 16  ; Screen tile row (must stay in Bank 2: 16..23)
 PUSH_FIRE_COL:              equ 5   ; Screen tile column
 PUSH_FIRE_VRAM:             equ VRAM_PNT + PUSH_FIRE_ROW * SCREEN_COLS + PUSH_FIRE_COL
@@ -108,6 +106,7 @@ intro:
   call intro_player               ; Advance attract-mode robot/spaceship across screen
   call update_intro_stars         ; Scroll 6 parallax background star sprites left
   call update_title_shimmer       ; Tick diagonal metallic glint across ZEXAR letters
+  call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call check_intro_start          ; Handle Space press + 2s countdown (Z = leave intro)
   jr z, .intro_exit               ; Countdown finished -> switch state and return
   call update_push_fire_blink     ; Tick active blink timer (90 or 10 frames)
@@ -182,10 +181,10 @@ load_push_fire_font:
 ;               push_fire_blink_rate from PUSH_FIRE_BLINK_SLOW (90) to
 ;               PUSH_FIRE_BLINK_FAST (10) and starts the 2-second countdown in
 ;               intro_exit_timer (120 frames). While counting down, decrements
-;               intro_exit_timer each frame.
+;               intro_exit_timer each frame. Plays the start FX on the press.
 ; Outputs:      Z flag set (Z) when countdown finishes (caller exits to main_loop);
 ;               NZ while staying on the intro screen.
-; Destroys:     A, BC
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 check_intro_start:
   ld a, (intro_exit_timer)        ; Check if exit countdown is already running
@@ -195,6 +194,7 @@ check_intro_start:
   call poll_keypad                ; Read keypad into A (0 = pressed, 1 = released)
   bit KEY_SPACE_BIT, a            ; Is Space pressed (Z = pressed)?
   ret nz                          ; Not pressed -> return NZ (stay on intro)
+  call play_start_fx              ; Play "Blade Shing" start sound (runs once per press)
 
   ld a, PUSH_FIRE_BLINK_FAST      ; Switch to fast blink (10 frames)
   ld (push_fire_blink_rate), a    ; Save new blink rate in RAM

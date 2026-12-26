@@ -1,0 +1,21 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 10. CHARGE & FLASH (REVERSE SWELL INTO A HIT) ---
+20 REM A short rising swell (attack envelope) on detuned tones, then an
+30 REM instant bright metallic hit. Builds tension, then releases.
+40 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+50 SOUND 0,90:SOUND 1,0            ' Ch A swell tone
+60 SOUND 2,127:SOUND 3,0           ' Ch B inharmonic partner
+70 SOUND 8,16:SOUND 9,16           ' Envelope drives both channels
+80 SOUND 11,0:SOUND 12,3           ' Short swell (~0.1 s)
+90 SOUND 13,4                      ' Shape 4: single attack (/) then silence
+100 FOR D=1 TO 90:NEXT D
+110 REM -- The flash: bright hit with a noise crack, then ring-out --
+120 SOUND 7,&B10110100             ' Tone A+B ON, Noise ON Ch A
+130 SOUND 6,1                      ' Sharp noise crack
+140 SOUND 0,36:SOUND 1,0:SOUND 2,51:SOUND 3,0
+150 SOUND 12,6:SOUND 13,0          ' Retrigger as single decay (\)
+160 FOR D=1 TO 15:NEXT D
+170 SOUND 7,&B10111100             ' Drop the noise, let the tones ring
+180 FOR D=1 TO 230:NEXT D
+190 SOUND 8,0:SOUND 9,0

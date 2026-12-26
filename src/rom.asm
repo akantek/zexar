@@ -23,6 +23,8 @@ include "keypad.asm"
 include "collision.asm"
 include "assets.asm"
 include "vdp.asm"
+include "text.asm"
+include "fx.asm"
 include "vblank.asm"
 
 ; --- Generated Data (tools/*.sh) ---
