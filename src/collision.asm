@@ -9,6 +9,12 @@ SPRITE_HIT_BOTTOM: equ 15                                     ; Bottom edge Y of
 SPRITE_HIT_MID_X:  equ (SPRITE_HIT_LEFT + SPRITE_HIT_RIGHT) / 2 ; Horizontal midpoint (7)
 SPRITE_HIT_MID_Y:  equ (SPRITE_HIT_TOP + SPRITE_HIT_BOTTOM) / 2 ; Vertical midpoint (7)
 
+; --- 5x2 Laser Hitbox Offsets Inside 16x16 Sprite Canvas ---
+LASER_HIT_LEFT:    equ 0                                      ; Left edge X offset
+LASER_HIT_RIGHT:   equ 4                                      ; Right edge X offset (5 px wide)
+LASER_HIT_TOP:     equ 0                                      ; Top edge Y offset
+LASER_HIT_BOTTOM:  equ 1                                      ; Bottom edge Y offset (2 px tall)
+
 
 ; ==============================================================================
 ; Routine:      is_pixel_solid
@@ -128,3 +134,69 @@ sprite_hitbox_offsets:
   defb SPRITE_HIT_MID_X, SPRITE_HIT_BOTTOM ; Bottom-center edge
   defb SPRITE_HIT_RIGHT, SPRITE_HIT_BOTTOM ; Bottom-right corner
   defb $FF                                 ; End-of-table sentinel
+
+
+; ==============================================================================
+; Routine:      check_laser_collision
+; Description:  Tests whether a 5x2 laser sprite at (X, SAT_Y) overlaps any
+;               solid 8x8 tile in collision_map by sampling its 4 corners:
+;               (0,0), (4,0), (0,1), (4,1). Any corner past X=255 or Y=191 is
+;               skipped so edge positions never wrap into column 0.
+;
+; Inputs:
+;   D = Laser sprite X coordinate (0..255)
+;   E = Laser sprite SAT Y coordinate (actual_screen_y - 1)
+;
+; Outputs:
+;   Z flag = Set (Z) if clear, Clear (NZ) if solid tile hit
+;
+; Destroys:
+;   A, DE, HL (BC is preserved)
+; ==============================================================================
+check_laser_collision:
+  push bc                         ; Preserve caller's BC
+  ld b, d                         ; B = laser base X (0..255)
+  ld a, e                         ; A = laser SAT Y
+  inc a                           ; Convert to actual screen Y (0..191; $FF -> 0)
+  ld c, a                         ; C = laser base screen Y
+  ld hl, laser_hitbox_offsets     ; Start of (dx, dy) 4-corner table
+
+.check_laser_collision_loop:
+  ld a, (hl)                      ; Read dx offset (or $FF end-of-table sentinel)
+  cp $FF                          ; Reached end of table?
+  jr z, .check_laser_collision_clear ; All corners clear -> Z flag is set!
+  inc hl                          ; Advance to dy offset
+  add a, b                        ; Sample X = base_x + dx
+  jr c, .check_laser_collision_skip ; Wrapped past X = 255 -> skip off-screen corner
+  ld d, a                         ; D = sample pixel X
+  ld a, (hl)                      ; Read dy offset
+  inc hl                          ; Advance to next (dx, dy) pair
+  add a, c                        ; Sample Y = base_y + dy
+  cp 192                          ; Past bottom of screen (or wrapped)?
+  jr nc, .check_laser_collision_loop ; Off-screen -> skip
+  ld e, a                         ; E = sample pixel Y
+
+  push hl                         ; Save offset table pointer
+  call is_pixel_solid             ; Test collision_map at (D, E) (preserves BC)
+  pop hl                          ; Restore offset table pointer (flags untouched)
+  jr z, .check_laser_collision_loop ; Passable (Z) -> test remaining corners
+
+  pop bc                          ; Solid tile hit (NZ already set); restore BC
+  ret                             ; Return NZ (hit solid)
+
+.check_laser_collision_skip:
+  inc hl                          ; Skip dy byte of this out-of-bounds corner
+  jr .check_laser_collision_loop  ; Continue with remaining corners
+
+.check_laser_collision_clear:
+  pop bc                          ; Restore caller's BC (Z flag still set from cp $FF)
+  ret                             ; Return Z (clear)
+
+
+; --- 4 Corner Sample Offsets (dx, dy) For 5x2 Laser Sprite ---
+laser_hitbox_offsets:
+  defb LASER_HIT_LEFT,  LASER_HIT_TOP     ; Top-left (0, 0)
+  defb LASER_HIT_RIGHT, LASER_HIT_TOP     ; Top-right (4, 0)
+  defb LASER_HIT_LEFT,  LASER_HIT_BOTTOM  ; Bottom-left (0, 1)
+  defb LASER_HIT_RIGHT, LASER_HIT_BOTTOM  ; Bottom-right (4, 1)
+  defb $FF                                ; End-of-table sentinel

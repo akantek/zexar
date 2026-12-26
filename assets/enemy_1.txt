@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-color sprite rotated 45 degrees clockwise from enemy_0.txt
+; around the 2x2 white core center (5.5, 6.5):
+;   0 = black (transparent)
+;   1 = gray
+;   2 = white
+
+-- enemy_1 1=gray 2=white
+
+00000011 10000000
+00101112 22100000
+01101122 12210000
+01101111 11210000
+11210100 11121000
+11211022 00111000
+01221022 01000000
+01122100 11100000
+
+00111011 12100000
+00000111 22100000
+00011212 21100000
+00001121 11000000
+00000111 10000000
+00000000 00000000
+00000000 00000000
+00000000 00000000
+

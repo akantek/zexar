@@ -29,6 +29,7 @@ player_facing:          equ $C021  ; 1 Byte (0 = right, 1 = left; used for robot
 player_jump_idx:        equ $C022  ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
 player_jump_vx:         equ $C023  ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
 fx_ptr:                 equ $C024  ; 2 Bytes ($C024-$C025): active FX stream pointer (0 = idle)
+enemy_anim_timer:       equ $C026  ; 1 Byte (frame counter for Stage 1 enemy animation)
 
 shadow_sat:      equ $C120
 

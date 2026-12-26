@@ -1,11 +1,13 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
-; --- Stage 1 Player Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 6      ; 2 player sprite layers + 4 player laser sprites
+; --- Stage 1 Sprite Configuration ---
+STAGE1_NUM_SPRITES:    equ 8      ; 2 player + 4 laser + 2 enemy sprite layers
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
-STAGE1_PLAYER_START_Y: equ 168    ; Player start Y coordinate (spans rows 160..175)
-STAGE1_PLAYER_MIN_Y:   equ 16     ; Top playfield ceiling (below scoreboard)
+STAGE1_PLAYER_START_Y: equ 168    ; Player start Y coordinate (spans rows 168..183)
+STAGE1_ENEMY0_START_X: equ 200    ; Enemy 0 start X coordinate
+STAGE1_ENEMY0_START_Y: equ 80     ; Enemy 0 start Y coordinate
+STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
 STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
@@ -53,6 +55,7 @@ stage1:
   ld (player_laser_active + 3), a ; No laser 3 in flight at stage start
   ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
+  ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
@@ -66,8 +69,8 @@ stage1:
   ; ==========================================================================
   ; Phase: Render (VBlank-Only VRAM Updates)
   ; ==========================================================================
-  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (6)
-  call load_sprite_attributes_rotated ; Upload SAT with slots 2..5 rotated per frame
+  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (8)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..7 rotated per frame
 
 .stage1_vblank_trace_end:
   ; ==========================================================================
@@ -78,6 +81,7 @@ stage1:
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
   call update_player_laser        ; Fire laser on Space & advance active bolts
+  call update_enemy               ; Cycle enemy sprite pattern every 4 frames
 
   jr .stage1_loop                 ; Stay on stage 1
 
@@ -122,3 +126,5 @@ stage1_sprites_attributes_data:
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 4: laser 2 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
+  defb STAGE1_ENEMY0_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY0_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 6: enemy 0 gray
+  defb STAGE1_ENEMY0_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY0_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 7: enemy 0 white

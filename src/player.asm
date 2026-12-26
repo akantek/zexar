@@ -610,11 +610,20 @@ update_player_laser:
 .update_laser_store_x:
   ld (hl), a                      ; Store updated laser X in shadow_sat
   dec hl                          ; Restore HL = &spriteN_y
+  push hl                         ; Save SAT entry pointer
+  push de                         ; Save player_laser_active pointer
+  ld d, a                         ; D = updated laser X
+  ld e, (hl)                      ; E = laser SAT Y
+  call check_laser_collision      ; Hit a solid tile? (preserves BC)
+  pop de                          ; Restore player_laser_active pointer (flags intact)
+  pop hl                          ; Restore SAT entry pointer (flags intact)
+  jr nz, .update_laser_hit_solid  ; Solid tile hit -> hide & free slot
   ld c, 1                         ; At least one laser is still visible on screen
   jr .update_laser_step_next      ; Continue to next slot
 
 .update_laser_despawn:
   dec hl                          ; Restore HL = &spriteN_y
+.update_laser_hit_solid:
   ld (hl), SPRITE_OFFSCREEN_Y     ; Hide sprite off-screen without SAT $D0 stop
   xor a                           ; A = LASER_INACTIVE (0)
   ld (de), a                      ; Mark laser slot free for next shot
@@ -702,6 +711,23 @@ update_player_laser:
   ld a, LASER_DIR_LEFT            ; Direction: flying left (2)
 
 .spawn_laser_finish:
+  ; Cancel spawn if the laser starts inside a solid tile (e.g. flush against wall)
+  ld b, a                         ; Preserve direction in B (check_laser_collision keeps BC)
+  push de                         ; Save player_laser_active pointer
+  push hl                         ; Save HL = &spriteN_x
+  ld d, (hl)                      ; D = spawn X
+  dec hl                          ; HL = &spriteN_y
+  ld e, (hl)                      ; E = spawn SAT Y
+  call check_laser_collision      ; Already inside a solid tile? (preserves BC)
+  pop hl                          ; Restore HL = &spriteN_x (flags untouched)
+  pop de                          ; Restore player_laser_active pointer (flags untouched)
+  jr z, .spawn_laser_commit       ; Clear -> activate laser
+  dec hl                          ; HL = &spriteN_y
+  ld (hl), SPRITE_OFFSCREEN_Y     ; Hide sprite off-screen
+  ret                             ; Do not activate slot
+
+.spawn_laser_commit:
+  ld a, b                         ; Restore direction (1=right, 2=left)
   ld (de), a                      ; Save active direction (1=right, 2=left) in RAM
   inc hl                          ; HL = &spriteN_pat
   ld (hl), SPRITE_LASER           ; Store 5x2 laser sprite pattern
