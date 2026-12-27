@@ -49,29 +49,10 @@ stage1:
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
   ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
+  call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+  call reset_enemy_state          ; Reset enemy anim timer & set all enemies alive
   xor a                           ; A = 0
-  ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
-  ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
-  ld (player_facing), a           ; Start facing right (PLAYER_FACING_RIGHT = 0)
-  ld (player_jump_idx), a         ; Not jumping at stage start
-  ld (player_jump_vx), a          ; Zero jump horizontal velocity
-  ld (player_transform_timer), a  ; Clear transformation frame timer
-  ld (player_laser_active + 0), a ; No laser 0 in flight at stage start
-  ld (player_laser_active + 1), a ; No laser 1 in flight at stage start
-  ld (player_laser_active + 2), a ; No laser 2 in flight at stage start
-  ld (player_laser_active + 3), a ; No laser 3 in flight at stage start
-  ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
-  ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
-  ld (enemy_explode_timer + 0), a ; Clear enemy 0 explosion countdown
-  ld (enemy_explode_timer + 1), a ; Clear enemy 1 explosion countdown
-  ld (enemy_explode_timer + 2), a ; Clear enemy 2 explosion countdown
-  ld (player_death_timer), a      ; Clear post-death countdown
-  ld a, 1                         ; A = 1 (alive / ENEMY_STATE_ALIVE)
-  ld (player_alive), a            ; Player starts Stage 1 alive
-  ld (enemy_state + 0), a         ; Enemy 0 starts Stage 1 alive
-  ld (enemy_state + 1), a         ; Enemy 1 starts Stage 1 alive
-  ld (enemy_state + 2), a         ; Enemy 2 starts Stage 1 alive
   ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after all enemies die
   ld (stage1_win_timer), a        ; Preload post-victory countdown
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD

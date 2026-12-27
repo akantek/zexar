@@ -65,11 +65,9 @@ intro:
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
   ; --- 5. Reset Intro State & Turn Display On ---
+  call reset_player_state         ; Reset attract-mode robot to frame 0 (ZEXAR1)
   xor a                           ; A = 0
   ld (push_fire_timer), a         ; Start 90-frame visible phase from frame 0
-  ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
-  ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
-  ld (player_transform_timer), a  ; Clear transformation frame timer
   ld (intro_exit_timer), a        ; Not exiting intro yet (0 = idle)
   ld (title_shimmer_timer), a     ; Reset title shimmer frame divider
   ld (title_shimmer_dirty), a     ; No shimmer VBlank write pending yet

@@ -13,6 +13,31 @@ ENEMY_EXPLODE_FRAMES:  equ 16                 ; Explosion display duration (~0.2
 
 
 ; ==============================================================================
+; Routine:      reset_enemy_state
+; Description:  Resets the shared enemy animation timer and initializes all
+;               ENEMY_COUNT enemies to ENEMY_STATE_ALIVE with zeroed explosion
+;               countdown timers.
+; Outputs:      Resets enemy_anim_timer, enemy_state[0..N-1],
+;               enemy_explode_timer[0..N-1]
+; Destroys:     A, B, DE, HL
+; ==============================================================================
+reset_enemy_state:
+  xor a                           ; A = 0
+  ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
+
+  ld hl, enemy_state              ; Base of enemy_state array
+  ld de, enemy_explode_timer      ; Base of enemy_explode_timer array
+  ld b, ENEMY_COUNT               ; Number of enemies to initialize
+.reset_enemy_loop:
+  ld (hl), ENEMY_STATE_ALIVE      ; Mark enemy alive (1)
+  ld (de), a                      ; Clear explosion countdown timer (A = 0)
+  inc hl                          ; Next enemy_state entry
+  inc de                          ; Next enemy_explode_timer entry
+  djnz .reset_enemy_loop          ; Repeat for all ENEMY_COUNT enemies
+  ret                             ; Return to caller
+
+
+; ==============================================================================
 ; Routine:      explode_enemy
 ; Description:  Switches enemy A (0..ENEMY_COUNT-1) to its exploding state and
 ;               updates its two SAT sprite layers to enemy_explosion

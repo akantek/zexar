@@ -33,6 +33,37 @@ JUMP_ARC_END:            equ $80  ; End-of-table sentinel in player_jump_arc_tab
 
 
 ; ==============================================================================
+; Routine:      reset_player_state
+; Description:  Resets all player form, animation, jump, laser, and life RAM
+;               variables to their starting defaults (alive robot facing right,
+;               no jump/transform/death timer, no active lasers, ready to fire).
+; Outputs:      Resets player_* RAM variables
+; Destroys:     A, B, HL
+; ==============================================================================
+reset_player_state:
+  xor a                           ; A = 0
+  ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
+  ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
+  ld (player_facing), a           ; Start facing right (PLAYER_FACING_RIGHT = 0)
+  ld (player_jump_idx), a         ; Not jumping
+  ld (player_jump_vx), a          ; Zero jump horizontal velocity
+  ld (player_transform_timer), a  ; Clear transformation frame timer
+  ld (player_death_timer), a      ; Clear post-death countdown
+  ld (player_laser_cooldown), a   ; Ready to fire immediately
+
+  ld hl, player_laser_active      ; Clear all PLAYER_MAX_LASERS active slots
+  ld b, PLAYER_MAX_LASERS         ; 4 laser slots
+.reset_player_lasers_loop:
+  ld (hl), a                      ; Mark laser slot inactive (0)
+  inc hl                          ; Next laser slot
+  djnz .reset_player_lasers_loop  ; Repeat for all laser slots
+
+  ld a, 1                         ; A = 1 (alive)
+  ld (player_alive), a            ; Player starts alive
+  ret                             ; Return to caller
+
+
+; ==============================================================================
 ; Routine:      move_player
 ; Description:  Reads curr_keys/prev_keys (updated by poll_keypad), handles
 ;               SHIFT-triggered robot <-> spaceship transformations, and updates
