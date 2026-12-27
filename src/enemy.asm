@@ -35,16 +35,17 @@ explode_enemy:
 
 ; ==============================================================================
 ; Routine:      update_enemy
-; Description:  Updates the enemy (sprite6/sprite7): when alive, cycles through
-;               enemy_0, enemy_1, and enemy_2 patterns every 4 frames; when
-;               exploding, counts down enemy_explode_timer and hides both
+; Description:  Updates the enemy (sprite6/sprite7): when alive, moves 1 pixel
+;               left per frame (wrapping continuously 0 -> 255) and cycles
+;               through enemy_0, enemy_1, and enemy_2 patterns every 4 frames;
+;               when exploding, counts down enemy_explode_timer and hides both
 ;               sprites off-screen when done.
 ; Destroys:     A, DE, HL
 ; ==============================================================================
 update_enemy:
   ld a, (enemy_state)             ; Load enemy state (0=dead, 1=alive, 2=exploding)
   cp ENEMY_STATE_ALIVE            ; Alive?
-  jr z, .update_enemy_alive       ; Yes -> run spin animation
+  jr z, .update_enemy_alive       ; Yes -> move left and run spin animation
   cp ENEMY_STATE_EXPLODING        ; Exploding?
   ret nz                          ; Dead/hidden -> nothing to do
 
@@ -60,6 +61,11 @@ update_enemy:
   ret                             ; Return to caller
 
 .update_enemy_alive:
+  ld a, (sprite6_x)               ; Load current enemy X coordinate
+  dec a                           ; Move 1 pixel left (wraps 0 -> 255)
+  ld (sprite6_x), a               ; Update Sprite 6 (gray layer) X in shadow_sat
+  ld (sprite7_x), a               ; Update Sprite 7 (white layer) X in shadow_sat
+
   ld a, (enemy_anim_timer)        ; Load enemy animation frame counter (0..11)
   inc a                           ; Advance by 1 frame
   cp ENEMY_ANIM_LEN               ; Reached end of 3-frame cycle (12)?
