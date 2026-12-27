@@ -616,9 +616,9 @@ move_player_lasers:
   call check_laser_collision      ; Hit a solid tile? (preserves BC)
   pop de                          ; Restore (D=laser_x, E=laser_sat_y) (flags intact)
   jr nz, .update_laser_pop_hit    ; Solid tile hit -> despawn laser
-  call check_laser_enemy_collision ; Hit the enemy? (preserves BC)
+  call check_laser_enemy_collision ; Hit any enemy? (preserves BC; A = enemy idx if NZ)
   jr z, .update_laser_clear       ; No hit -> keep laser flying
-  call explode_enemy              ; Enemy hit -> switch enemy to explosion (preserves BC)
+  call explode_enemy              ; Enemy A hit -> switch it to explosion (preserves BC)
 .update_laser_pop_hit:
   pop de                          ; Restore player_laser_active pointer
   pop hl                          ; Restore SAT entry pointer

@@ -2,92 +2,171 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Enemy State & Animation Configuration ---
-ENEMY_STATE_DEAD:      equ 0      ; Hidden off-screen, inactive
-ENEMY_STATE_ALIVE:     equ 1      ; Active and animating
-ENEMY_STATE_EXPLODING: equ 2      ; Showing explosion sprite before vanishing
-ENEMY_ANIM_LEN:        equ 12     ; 3 enemy animation frames x 4 VBlanks each
-ENEMY_EXPLODE_FRAMES:  equ 16     ; Explosion display duration (~0.27 s at 60 Hz)
+ENEMY_COUNT:           equ 2                  ; Number of Stage 1 enemies (sprites 6..9)
+ENEMY_SAT_BASE:        equ sprite6_y          ; First enemy SAT entry (2 layers = 8 bytes each)
+ENEMY_SAT_STRIDE:      equ SAT_ENTRY_SIZE * 2 ; 8 bytes per 2-layer enemy
+ENEMY_STATE_DEAD:      equ 0                  ; Hidden off-screen, inactive
+ENEMY_STATE_ALIVE:     equ 1                  ; Active, moving left, and animating
+ENEMY_STATE_EXPLODING: equ 2                  ; Showing explosion sprite before vanishing
+ENEMY_ANIM_LEN:        equ 12                 ; 3 enemy animation frames x 4 VBlanks each
+ENEMY_EXPLODE_FRAMES:  equ 16                 ; Explosion display duration (~0.27 s at 60 Hz)
 
 
 ; ==============================================================================
 ; Routine:      explode_enemy
-; Description:  Switches the enemy (sprite6/sprite7) to its exploding state and
-;               updates its patterns and colors to enemy_explosion
+; Description:  Switches enemy A (0..ENEMY_COUNT-1) to its exploding state and
+;               updates its two SAT sprite layers to enemy_explosion
 ;               (LIGHT_BLUE + DARK_BLUE).
-; Outputs:      Updates enemy_state, enemy_explode_timer, sprite6/sprite7
-; Destroys:     A (BC, DE, HL preserved)
+; Inputs:       A = Enemy index (0..ENEMY_COUNT-1)
+; Outputs:      Updates enemy_state[A], enemy_explode_timer[A], and SAT entries
+; Destroys:     A, DE, HL (BC preserved)
 ; ==============================================================================
 explode_enemy:
-  ld a, ENEMY_STATE_EXPLODING     ; Mark enemy as exploding
-  ld (enemy_state), a
-  ld a, ENEMY_EXPLODE_FRAMES      ; Display explosion for 16 frames
-  ld (enemy_explode_timer), a
-  ld a, SPRITE_ENEMY_EXPLOSION_LIGHT_BLUE ; Sprite 6: explosion light blue layer
-  ld (sprite6_pat), a
-  ld a, LIGHT_BLUE                ; Sprite 6 color = LIGHT_BLUE
-  ld (sprite6_color), a
-  ld a, SPRITE_ENEMY_EXPLOSION_DARK_BLUE  ; Sprite 7: explosion dark blue layer
-  ld (sprite7_pat), a
-  ld a, DARK_BLUE                 ; Sprite 7 color = DARK_BLUE
-  ld (sprite7_color), a
-  ret                             ; Return (BC, DE, HL preserved)
+  ld e, a                         ; E = enemy index (0..ENEMY_COUNT-1)
+  ld d, 0                         ; DE = enemy index
+  ld hl, enemy_state              ; Base of enemy_state array
+  add hl, de                      ; HL = &enemy_state[idx]
+  ld (hl), ENEMY_STATE_EXPLODING  ; Mark this enemy as exploding
+  ld hl, enemy_explode_timer      ; Base of enemy_explode_timer array
+  add hl, de                      ; HL = &enemy_explode_timer[idx]
+  ld (hl), ENEMY_EXPLODE_FRAMES   ; Display explosion for 16 frames
+
+  ; Point HL to this enemy's 2-sprite SAT pair: ENEMY_SAT_BASE + (idx * 8)
+  ld a, e                         ; A = enemy index
+  add a, a                        ; * 2
+  add a, a                        ; * 4
+  add a, a                        ; * 8 (ENEMY_SAT_STRIDE)
+  ld e, a                         ; DE = byte offset into shadow_sat
+  ld hl, ENEMY_SAT_BASE           ; Base of enemy SAT slots (sprite6_y)
+  add hl, de                      ; HL = &layer0_y
+
+  inc hl                          ; -> layer0_x
+  inc hl                          ; -> layer0_pat
+  ld (hl), SPRITE_ENEMY_EXPLOSION_LIGHT_BLUE ; Layer 0: explosion light blue
+  inc hl                          ; -> layer0_color
+  ld (hl), LIGHT_BLUE             ; Layer 0 color = LIGHT_BLUE
+  inc hl                          ; -> layer1_y
+  inc hl                          ; -> layer1_x
+  inc hl                          ; -> layer1_pat
+  ld (hl), SPRITE_ENEMY_EXPLOSION_DARK_BLUE  ; Layer 1: explosion dark blue
+  inc hl                          ; -> layer1_color
+  ld (hl), DARK_BLUE              ; Layer 1 color = DARK_BLUE
+  ret                             ; Return (BC preserved)
 
 
 ; ==============================================================================
-; Routine:      update_enemy
-; Description:  Updates the enemy (sprite6/sprite7): when alive, moves 1 pixel
-;               left per frame (wrapping continuously 0 -> 255) and cycles
-;               through enemy_0, enemy_1, and enemy_2 patterns every 4 frames;
-;               when exploding, counts down enemy_explode_timer and hides both
-;               sprites off-screen when done.
-; Destroys:     A, DE, HL
+; Routine:      update_enemies
+; Description:  Updates all ENEMY_COUNT enemies (sprites 6..9): advances the
+;               shared 3-frame spin animation timer, moves each alive enemy
+;               left by enemy_speeds[i] pixels per frame (wrapping continuously)
+;               and updates its spin patterns, and counts down any exploding
+;               enemy's timer before hiding both of its sprite layers off-screen.
+; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
-update_enemy:
-  ld a, (enemy_state)             ; Load enemy state (0=dead, 1=alive, 2=exploding)
-  cp ENEMY_STATE_ALIVE            ; Alive?
-  jr z, .update_enemy_alive       ; Yes -> move left and run spin animation
-  cp ENEMY_STATE_EXPLODING        ; Exploding?
-  ret nz                          ; Dead/hidden -> nothing to do
-
-  ; --- Exploding: count down and hide sprites once finished ---
-  ld hl, enemy_explode_timer      ; Point to explosion countdown
-  dec (hl)                        ; Decrement remaining frames
-  ret nz                          ; Keep showing explosion sprite
-  xor a                           ; A = ENEMY_STATE_DEAD (0)
-  ld (enemy_state), a             ; Mark enemy dead
-  ld a, SPRITE_OFFSCREEN_Y        ; Hide off-screen without SAT $D0 stop
-  ld (sprite6_y), a               ; Hide Sprite 6
-  ld (sprite7_y), a               ; Hide Sprite 7
-  ret                             ; Return to caller
-
-.update_enemy_alive:
-  ld a, (sprite6_x)               ; Load current enemy X coordinate
-  dec a                           ; Move 1 pixel left (wraps 0 -> 255)
-  ld (sprite6_x), a               ; Update Sprite 6 (gray layer) X in shadow_sat
-  ld (sprite7_x), a               ; Update Sprite 7 (white layer) X in shadow_sat
-
+update_enemies:
+  ; --- 1. Advance Shared Spin Animation Counter & Look Up Pattern Pair ---
   ld a, (enemy_anim_timer)        ; Load enemy animation frame counter (0..11)
   inc a                           ; Advance by 1 frame
   cp ENEMY_ANIM_LEN               ; Reached end of 3-frame cycle (12)?
-  jr c, .update_enemy_ok          ; No -> keep counter
+  jr c, .update_enemies_anim_ok   ; No -> keep counter
   xor a                           ; Yes -> wrap back to 0
-.update_enemy_ok:
+.update_enemies_anim_ok:
   ld (enemy_anim_timer), a        ; Store updated counter
   srl a                           ; Divide by 2
   srl a                           ; A = frame index (0, 1, or 2)
   add a, a                        ; A = byte offset into 2-byte pair table (0, 2, 4)
   ld e, a                         ; DE = table offset
-  ld d, 0                         ;
+  ld d, 0
   ld hl, enemy_anim_frames        ; Table of (gray, white) pattern pairs
   add hl, de                      ; HL = &enemy_anim_frames[frame]
-  ld a, (hl)                      ; Read gray layer pattern
-  ld (sprite6_pat), a             ; Update Sprite 6 pattern in shadow_sat
+  ld d, (hl)                      ; D = gray layer pattern
   inc hl                          ; Advance to white layer pattern
-  ld a, (hl)                      ; Read white layer pattern
-  ld (sprite7_pat), a             ; Update Sprite 7 pattern in shadow_sat
+  ld e, (hl)                      ; E = white layer pattern
+
+  ; --- 2. Update Each Enemy Slot (Alive -> Move/Animate, Exploding -> Tick) ---
+  ld ix, ENEMY_SAT_BASE           ; IX = &sprite6_y (+8 bytes per enemy)
+  ld hl, enemy_state              ; HL = &enemy_state[0]
+  ld c, 0                         ; C = enemy index (0..ENEMY_COUNT-1)
+  ld b, ENEMY_COUNT               ; B = remaining enemies
+
+.update_enemies_loop:
+  ld a, (hl)                      ; Load enemy_state[i] (0=dead, 1=alive, 2=exploding)
+  cp ENEMY_STATE_ALIVE            ; Alive?
+  jr z, .update_enemies_alive     ; Yes -> move left and update spin patterns
+  cp ENEMY_STATE_EXPLODING        ; Exploding?
+  jr nz, .update_enemies_next     ; Dead/hidden -> skip
+
+  ; --- Exploding: count down enemy_explode_timer[i] and hide when done ---
+  push hl                         ; Save &enemy_state[i]
+  ld a, c                         ; A = enemy index i
+  ld hl, enemy_explode_timer      ; HL = &enemy_explode_timer[0]
+  add a, l                        ; Compute &enemy_explode_timer[i] (16-bit safe)
+  ld l, a
+  jr nc, .update_enemies_exp_nc
+  inc h
+.update_enemies_exp_nc:
+  dec (hl)                        ; Decrement remaining explosion frames
+  pop hl                          ; Restore &enemy_state[i] (Z flag intact)
+  jr nz, .update_enemies_next     ; Keep showing explosion sprite
+
+  ld (hl), ENEMY_STATE_DEAD       ; Mark enemy_state[i] = DEAD (0)
+  ld (ix + 0), SPRITE_OFFSCREEN_Y ; Hide layer 0 off-screen without SAT $D0 stop
+  ld (ix + 4), SPRITE_OFFSCREEN_Y ; Hide layer 1 off-screen without SAT $D0 stop
+  jr .update_enemies_next         ; Continue to next enemy
+
+.update_enemies_alive:
+  push hl                         ; Save &enemy_state[i]
+  ld hl, enemy_speeds             ; Base of per-enemy horizontal speed table
+  ld a, c                         ; A = enemy index i (0..ENEMY_COUNT-1)
+  add a, l                        ; Compute &enemy_speeds[i] (16-bit safe)
+  ld l, a
+  jr nc, .update_enemies_spd_nc
+  inc h
+.update_enemies_spd_nc:
+  ld a, (ix + 1)                  ; Load current enemy X coordinate
+  sub (hl)                        ; Move enemy_speeds[i] px left (wraps continuously)
+  pop hl                          ; Restore &enemy_state[i]
+  ld (ix + 1), a                  ; Update layer 0 (gray) X in shadow_sat
+  ld (ix + 5), a                  ; Update layer 1 (white) X in shadow_sat
+  ld (ix + 2), d                  ; Update layer 0 (gray) spin pattern
+  ld (ix + 6), e                  ; Update layer 1 (white) spin pattern
+
+.update_enemies_next:
+  push de                         ; Preserve (D=gray_pat, E=white_pat)
+  ld de, ENEMY_SAT_STRIDE         ; 8 bytes (2 sprite layers per enemy)
+  add ix, de                      ; Advance IX to next enemy's SAT pair
+  pop de                          ; Restore spin pattern pair
+  inc hl                          ; Advance HL to next enemy_state[i]
+  inc c                           ; Next enemy index
+  djnz .update_enemies_loop       ; Repeat for all ENEMY_COUNT enemies
   ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      check_all_enemies_dead
+; Description:  Tests whether every enemy in enemy_state[0..ENEMY_COUNT-1] has
+;               reached ENEMY_STATE_DEAD (0).
+; Outputs:      Z flag = Set (Z) if all enemies are dead, Clear (NZ) otherwise
+; Destroys:     A, B, HL
+; ==============================================================================
+check_all_enemies_dead:
+  ld hl, enemy_state              ; Base of enemy_state array
+  ld b, ENEMY_COUNT               ; Number of enemies to check
+.check_all_dead_loop:
+  ld a, (hl)                      ; Load enemy_state[i]
+  or a                            ; ENEMY_STATE_DEAD (0)?
+  ret nz                          ; Still alive or exploding -> return NZ
+  inc hl                          ; Next enemy
+  djnz .check_all_dead_loop       ; Repeat for all ENEMY_COUNT enemies
+  xor a                           ; All enemies dead -> set Z flag
+  ret                             ; Return Z
 
 enemy_anim_frames:
   defb SPRITE_ENEMY_GRAY,   SPRITE_ENEMY_WHITE
   defb SPRITE_ENEMY_1_GRAY, SPRITE_ENEMY_1_WHITE
   defb SPRITE_ENEMY_2_GRAY, SPRITE_ENEMY_2_WHITE
+
+; Per-enemy leftward speed in pixels per frame (indexed by enemy 0..ENEMY_COUNT-1)
+enemy_speeds:
+  defb 1                          ; Enemy 0: 1 px/frame left
+  defb 2                          ; Enemy 1: 2 px/frame left

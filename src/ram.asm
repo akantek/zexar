@@ -29,12 +29,12 @@ player_facing:          equ $C021  ; 1 Byte (0 = right, 1 = left; used for robot
 player_jump_idx:        equ $C022  ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
 player_jump_vx:         equ $C023  ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
 fx_ptr:                 equ $C024  ; 2 Bytes ($C024-$C025): active FX stream pointer (0 = idle)
-enemy_anim_timer:       equ $C026  ; 1 Byte (frame counter for Stage 1 enemy animation)
+enemy_anim_timer:       equ $C026  ; 1 Byte (shared frame counter for enemy spin animation)
 player_alive:           equ $C027  ; 1 Byte (1 = alive, 0 = dead)
 player_death_timer:     equ $C028  ; 1 Byte (frames left after death before Game Over)
-enemy_state:            equ $C029  ; 1 Byte (0 = dead/hidden, 1 = alive, 2 = exploding)
-enemy_explode_timer:    equ $C02A  ; 1 Byte (frames left to display enemy explosion)
-stage1_win_timer:       equ $C02B  ; 1 Byte (frames left after enemy dies before Won screen)
+enemy_state:            equ $C029  ; 2 Bytes ($C029-$C02A): enemy 0..1 state (0=dead, 1=alive, 2=exploding)
+enemy_explode_timer:    equ $C02B  ; 2 Bytes ($C02B-$C02C): enemy 0..1 explosion countdown frames
+stage1_win_timer:       equ $C02D  ; 1 Byte (frames left after all enemies die before Won screen)
 
 shadow_sat:      equ $C120
 

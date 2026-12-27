@@ -2,11 +2,13 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 1 Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 8      ; 2 player + 4 laser + 2 enemy sprite layers
+STAGE1_NUM_SPRITES:    equ 10     ; 2 player + 4 laser + 4 enemy sprite layers (2 enemies)
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE1_PLAYER_START_Y: equ 168    ; Player start Y coordinate (spans rows 168..183)
 STAGE1_ENEMY0_START_X: equ 200    ; Enemy 0 start X coordinate
 STAGE1_ENEMY0_START_Y: equ 80     ; Enemy 0 start Y coordinate
+STAGE1_ENEMY1_START_X: equ 180    ; Enemy 1 start X coordinate
+STAGE1_ENEMY1_START_Y: equ 50     ; Enemy 1 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
 STAGE1_DEATH_FRAMES:   equ 120    ; Post-death freeze before Game Over (2 seconds at 60 Hz)
@@ -20,13 +22,13 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ; Routine:      stage1
 ; Description:  Shows the "STAGE 1" title card for 2 seconds, then disables
 ;               display, draws stage1_screen, initializes Stage 1 sprites
-;               (player at (20, 168), 4 hidden lasers, enemy at (200, 80)),
-;               resets player/enemy state, turns the display back on, and runs
-;               the Stage 1 VBlank-synced gameplay loop.
+;               (player at (20, 168), 4 hidden lasers, enemies at (200, 80)
+;               and (180, 50)), resets player/enemy state, turns the display
+;               back on, and runs the Stage 1 VBlank-synced gameplay loop.
 ;
 ; Control Flow: Called from main_loop via dispatch_state. Exits via RET after
 ;               setting game_state to STATE_GAME_OVER (120 frames after player
-;               death) or STATE_WON (30 frames after enemy explosion ends).
+;               death) or STATE_WON (30 frames after all enemies finish exploding).
 ; ==============================================================================
 stage1:
   ; --- 0. Show "STAGE 1" Title Card for 2 Seconds (120 Frames) ---
@@ -59,12 +61,14 @@ stage1:
   ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
-  ld (enemy_explode_timer), a     ; Clear enemy explosion countdown
+  ld (enemy_explode_timer + 0), a ; Clear enemy 0 explosion countdown
+  ld (enemy_explode_timer + 1), a ; Clear enemy 1 explosion countdown
   ld (player_death_timer), a      ; Clear post-death countdown
   ld a, 1                         ; A = 1 (alive / ENEMY_STATE_ALIVE)
   ld (player_alive), a            ; Player starts Stage 1 alive
-  ld (enemy_state), a             ; Enemy starts Stage 1 alive
-  ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after enemy dies
+  ld (enemy_state + 0), a         ; Enemy 0 starts Stage 1 alive
+  ld (enemy_state + 1), a         ; Enemy 1 starts Stage 1 alive
+  ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after all enemies die
   ld (stage1_win_timer), a        ; Preload post-victory countdown
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
@@ -79,25 +83,24 @@ stage1:
   ; ==========================================================================
   ; Phase: Render (VBlank-Only VRAM Updates)
   ; ==========================================================================
-  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (8)
-  call load_sprite_attributes_rotated ; Upload SAT with slots 2..7 rotated per frame
+  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (10)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..9 rotated per frame
 
 .stage1_vblank_trace_end:
   ; ==========================================================================
   ; Phase: Input & Update
   ; ==========================================================================
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
-  call update_enemy               ; Animate live enemy or tick explosion countdown
+  call update_enemies             ; Move/animate live enemies or tick explosions
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ld a, (player_alive)            ; Is player still alive?
   or a                            ; 0 = dead, 1 = alive
   jr z, .stage1_player_dead       ; Dead -> skip keypad/player updates & count down
 
-  ld a, (enemy_state)             ; Did the enemy finish exploding?
-  or a                            ; ENEMY_STATE_DEAD (0)?
-  jr nz, .stage1_player_controls  ; Alive or still exploding -> keep playing
-  ld hl, stage1_win_timer         ; Enemy dead -> count down 30 frames (0.5s)
+  call check_all_enemies_dead     ; Did all enemies finish exploding?
+  jr nz, .stage1_player_controls  ; Any enemy alive or exploding -> keep playing
+  ld hl, stage1_win_timer         ; All enemies dead -> count down 30 frames (0.5s)
   dec (hl)                        ; Decrement remaining victory delay frames
   jr z, .stage1_won               ; 30 frames elapsed -> transition to Won screen
 
@@ -105,7 +108,7 @@ stage1:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
-  call check_player_enemy_collision ; Did player touch the enemy?
+  call check_player_enemy_collision ; Did player touch any enemy?
   jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jr .stage1_loop                 ; Continue Stage 1
@@ -183,3 +186,5 @@ stage1_sprites_attributes_data:
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
   defb STAGE1_ENEMY0_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY0_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 6: enemy 0 gray
   defb STAGE1_ENEMY0_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY0_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 7: enemy 0 white
+  defb STAGE1_ENEMY1_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY1_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 8: enemy 1 gray
+  defb STAGE1_ENEMY1_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY1_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 9: enemy 1 white
