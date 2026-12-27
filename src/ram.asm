@@ -4,37 +4,37 @@
 ; ==============================================================================
 ; RAM VARIABLES
 ; ==============================================================================
-old_htimi:              equ $C000  ; 5 Bytes ($C000-$C004)
-vsync_flag:             equ $C00A  ; 1 Byte
-frame_count:            equ $C00B  ; 1 Byte
-player_anim_frame:      equ $C00C  ; 1 Byte (walk counter 0..47; /8 selects ZEXAR1,2,3,4,3,2)
-player_state:           equ $C00D  ; 1 Byte (0=robot, 1=to_ship, 2=spaceship, 3=to_robot)
-player_transform_timer: equ $C00E  ; 1 Byte (frame counter during transformation)
-prev_keys:              equ $C00F  ; 1 Byte (previous frame keypad state for edge detect)
-push_fire_timer:        equ $C010  ; 1 Byte (frames since last "PUSH FIRE" blink toggle)
-push_fire_visible:      equ $C011  ; 1 Byte (0 = hidden, 1 = shown)
-push_fire_dirty:        equ $C012  ; 1 Byte (1 = redraw text during next VBlank)
-push_fire_blink_rate:   equ $C013  ; 1 Byte (blink period: 90 idle, 10 after Space)
-intro_exit_timer:       equ $C014  ; 1 Byte (countdown frames after Space before stage1)
-game_state:             equ $C015  ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
-title_shimmer_pos:      equ $C016  ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
-title_shimmer_timer:    equ $C017  ; 1 Byte (frame divider for title shimmer speed)
-title_shimmer_dirty:    equ $C018  ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
-player_min_y:           equ $C019  ; 1 Byte (top screen Y clamp for move_player)
-curr_keys:              equ $C01A  ; 1 Byte (current frame keypad state from poll_keypad)
-player_laser_active:    equ $C01B  ; 4 Bytes ($C01B-$C01E): laser 0..3 state (0=idle, 1=right, 2=left)
-player_laser_cooldown:  equ $C01F  ; 1 Byte (frames left before next shot while a laser is visible)
-sat_rotate_idx:         equ $C020  ; 1 Byte (start offset in rotating SAT pool 2..N-1)
-player_facing:          equ $C021  ; 1 Byte (0 = right, 1 = left; used for robot/transform lasers)
-player_jump_idx:        equ $C022  ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
-player_jump_vx:         equ $C023  ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
-fx_ptr:                 equ $C024  ; 2 Bytes ($C024-$C025): active FX stream pointer (0 = idle)
-enemy_anim_timer:       equ $C026  ; 1 Byte (shared frame counter for enemy spin animation)
-player_alive:           equ $C027  ; 1 Byte (1 = alive, 0 = dead)
-player_death_timer:     equ $C028  ; 1 Byte (frames left after death before Game Over)
-enemy_state:            equ $C029  ; 3 Bytes ($C029-$C02B): enemy 0..2 state (0=dead, 1=alive, 2=exploding)
-enemy_explode_timer:    equ $C02C  ; 3 Bytes ($C02C-$C02E): enemy 0..2 explosion countdown frames
-stage1_win_timer:       equ $C02F  ; 1 Byte (frames left after all enemies die before Won screen)
+old_htimi:              equ $C000                       ; 5 Bytes ($C000-$C004; $C005-$C009 reserved)
+vsync_flag:             equ $C00A                       ; 1 Byte
+frame_count:            equ vsync_flag + 1              ; 1 Byte
+player_anim_frame:      equ frame_count + 1             ; 1 Byte (walk counter 0..47; /8 selects ZEXAR1,2,3,4,3,2)
+player_state:           equ player_anim_frame + 1       ; 1 Byte (0=robot, 1=to_ship, 2=spaceship, 3=to_robot)
+player_transform_timer: equ player_state + 1            ; 1 Byte (frame counter during transformation)
+prev_keys:              equ player_transform_timer + 1  ; 1 Byte (previous frame keypad state for edge detect)
+push_fire_timer:        equ prev_keys + 1               ; 1 Byte (frames since last "PUSH FIRE" blink toggle)
+push_fire_visible:      equ push_fire_timer + 1         ; 1 Byte (0 = hidden, 1 = shown)
+push_fire_dirty:        equ push_fire_visible + 1       ; 1 Byte (1 = redraw text during next VBlank)
+push_fire_blink_rate:   equ push_fire_dirty + 1         ; 1 Byte (blink period: 90 idle, 10 after Space)
+intro_exit_timer:       equ push_fire_blink_rate + 1    ; 1 Byte (countdown frames after Space before stage1)
+game_state:             equ intro_exit_timer + 1        ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
+title_shimmer_pos:      equ game_state + 1              ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
+title_shimmer_timer:    equ title_shimmer_pos + 1       ; 1 Byte (frame divider for title shimmer speed)
+title_shimmer_dirty:    equ title_shimmer_timer + 1     ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
+player_min_y:           equ title_shimmer_dirty + 1     ; 1 Byte (top screen Y clamp for move_player)
+curr_keys:              equ player_min_y + 1            ; 1 Byte (current frame keypad state from poll_keypad)
+player_laser_active:    equ curr_keys + 1               ; 4 Bytes: laser 0..3 state (0=idle, 1=right, 2=left)
+player_laser_cooldown:  equ player_laser_active + 4     ; 1 Byte (frames left before next shot while a laser is visible)
+sat_rotate_idx:         equ player_laser_cooldown + 1   ; 1 Byte (start offset in rotating SAT pool 2..N-1)
+player_facing:          equ sat_rotate_idx + 1          ; 1 Byte (0 = right, 1 = left; used for robot/transform lasers)
+player_jump_idx:        equ player_facing + 1           ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
+player_jump_vx:         equ player_jump_idx + 1         ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
+fx_ptr:                 equ player_jump_vx + 1          ; 2 Bytes: active FX stream pointer (0 = idle)
+enemy_anim_timer:       equ fx_ptr + 2                  ; 1 Byte (shared frame counter for enemy spin animation)
+player_alive:           equ enemy_anim_timer + 1        ; 1 Byte (1 = alive, 0 = dead)
+player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left after death before Game Over)
+enemy_state:            equ player_death_timer + 1      ; 3 Bytes: enemy 0..2 state (0=dead, 1=alive, 2=exploding)
+enemy_explode_timer:    equ enemy_state + 3             ; 3 Bytes: enemy 0..2 explosion countdown frames
+stage1_win_timer:       equ enemy_explode_timer + 3     ; 1 Byte (frames left after all enemies die before Won screen)
 
 shadow_sat:      equ $C120
 
