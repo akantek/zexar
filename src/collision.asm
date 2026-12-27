@@ -226,21 +226,21 @@ laser_hitbox_offsets:
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 check_player_enemy_collision:
-  ; --- 1. Precompute Player Hitbox (D = screen Y, E = X, C = height) ---
+  ; --- 1. Precompute Player Hitbox (D = X, E = screen Y, C = height) ---
   ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
   ld a, (sprite0_y)               ; Load player SAT Y
   inc a                           ; Convert to screen Y (0..191; $FF -> 0)
-  ld d, a                         ; D = player screen Y
+  ld e, a                         ; E = player screen Y
   ld a, (player_state)            ; Check current player form
   cp PLAYER_STATE_SPACESHIP       ; In spaceship form?
   jr nz, .player_enemy_init_x     ; Robot / transforming -> keep full 16 px hitbox
-  ld a, d                         ; Spaceship hull starts at row 4
-  add a, SHIP_HIT_Y_OFF           ; D = player screen Y + 4
-  ld d, a
+  ld a, e                         ; Spaceship hull starts at row 4
+  add a, SHIP_HIT_Y_OFF           ; E = player screen Y + 4
+  ld e, a
   ld c, SHIP_HIT_H                ; C = spaceship hull height (7 px: rows 4..10)
 .player_enemy_init_x:
   ld a, (sprite0_x)               ; Load player X
-  ld e, a                         ; E = player X
+  ld d, a                         ; D = player X
 
   ; --- 2. Test Player Against All Enemies ---
   ld ix, ENEMY_SAT_BASE           ; IX = &sprite6_y (+8 bytes per enemy)
@@ -256,8 +256,8 @@ check_player_enemy_collision:
   cp SPRITE_OFFSCREEN_Y           ; Hidden off-screen (screen Y >= 192)?
   jr nc, .player_enemy_next       ; Yes -> skip
 
-  ; Vertical Overlap Check: compare A (ey) vs D (py)
-  sub d                           ; A = ey - py (C set if ey < py, player below)
+  ; Vertical Overlap Check: compare A (ey) vs E (py)
+  sub e                           ; A = ey - py (C set if ey < py, player below)
   jr c, .player_enemy_below       ; Player below enemy -> test (py - ey) < ENEMY_HIT_H
   cp c                            ; ey >= py: overlap iff (ey - py) < player height C
   jr nc, .player_enemy_next       ; Separated vertically -> next enemy
@@ -268,10 +268,10 @@ check_player_enemy_collision:
   cp ENEMY_HIT_H                  ; Overlap iff (py - ey) < ENEMY_HIT_H (13)
   jr nc, .player_enemy_next       ; Separated vertically -> next enemy
 
-  ; Horizontal Overlap Check: compare (ix + 1) (ex) vs E (px)
+  ; Horizontal Overlap Check: compare (ix + 1) (ex) vs D (px)
 .player_enemy_check_x:
   ld a, (ix + 1)                  ; Load enemy X (ex)
-  sub e                           ; A = ex - px (C set if ex < px, player right)
+  sub d                           ; A = ex - px (C set if ex < px, player right)
   jr c, .player_enemy_right       ; Player right of enemy -> test (px - ex) < ENEMY_HIT_W
   cp PLAYER_HIT_W                 ; ex >= px: overlap iff (ex - px) < PLAYER_HIT_W (16)
   jr nc, .player_enemy_next       ; Separated horizontally -> next enemy
@@ -286,10 +286,10 @@ check_player_enemy_collision:
   ret                             ; Return NZ
 
 .player_enemy_next:
-  push de                         ; Preserve player (D=py, E=px)
+  push de                         ; Preserve player (D=px, E=py)
   ld de, ENEMY_SAT_STRIDE         ; 8 bytes (2 sprite layers per enemy)
   add ix, de                      ; Advance IX to next enemy's SAT pair
-  pop de                          ; Restore player (D=py, E=px)
+  pop de                          ; Restore player (D=px, E=py)
   inc hl                          ; Advance HL to next enemy_state[i]
   djnz .player_enemy_loop         ; Test remaining enemies
 
