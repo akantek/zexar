@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Enemy State & Animation Configuration ---
-ENEMY_COUNT:           equ 2                  ; Number of Stage 1 enemies (sprites 6..9)
+ENEMY_COUNT:           equ 3                  ; Number of Stage 1 enemies (sprites 6..11)
 ENEMY_SAT_BASE:        equ sprite6_y          ; First enemy SAT entry (2 layers = 8 bytes each)
 ENEMY_SAT_STRIDE:      equ SAT_ENTRY_SIZE * 2 ; 8 bytes per 2-layer enemy
 ENEMY_STATE_DEAD:      equ 0                  ; Hidden off-screen, inactive
@@ -56,7 +56,7 @@ explode_enemy:
 
 ; ==============================================================================
 ; Routine:      update_enemies
-; Description:  Updates all ENEMY_COUNT enemies (sprites 6..9): advances the
+; Description:  Updates all ENEMY_COUNT enemies (sprites 6..11): advances the
 ;               shared 3-frame spin animation timer, moves each alive enemy
 ;               left by enemy_speeds[i] pixels per frame (wrapping continuously)
 ;               and updates its spin patterns, and counts down any exploding
@@ -170,3 +170,4 @@ enemy_anim_frames:
 enemy_speeds:
   defb 1                          ; Enemy 0: 1 px/frame left
   defb 2                          ; Enemy 1: 2 px/frame left
+  defb 2                          ; Enemy 2: 2 px/frame left

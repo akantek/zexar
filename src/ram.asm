@@ -32,9 +32,9 @@ fx_ptr:                 equ $C024  ; 2 Bytes ($C024-$C025): active FX stream poi
 enemy_anim_timer:       equ $C026  ; 1 Byte (shared frame counter for enemy spin animation)
 player_alive:           equ $C027  ; 1 Byte (1 = alive, 0 = dead)
 player_death_timer:     equ $C028  ; 1 Byte (frames left after death before Game Over)
-enemy_state:            equ $C029  ; 2 Bytes ($C029-$C02A): enemy 0..1 state (0=dead, 1=alive, 2=exploding)
-enemy_explode_timer:    equ $C02B  ; 2 Bytes ($C02B-$C02C): enemy 0..1 explosion countdown frames
-stage1_win_timer:       equ $C02D  ; 1 Byte (frames left after all enemies die before Won screen)
+enemy_state:            equ $C029  ; 3 Bytes ($C029-$C02B): enemy 0..2 state (0=dead, 1=alive, 2=exploding)
+enemy_explode_timer:    equ $C02C  ; 3 Bytes ($C02C-$C02E): enemy 0..2 explosion countdown frames
+stage1_win_timer:       equ $C02F  ; 1 Byte (frames left after all enemies die before Won screen)
 
 shadow_sat:      equ $C120
 
