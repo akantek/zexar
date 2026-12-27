@@ -13,7 +13,6 @@ STAGE1_ENEMY2_START_X: equ 190    ; Enemy 2 start X coordinate
 STAGE1_ENEMY2_START_Y: equ 100    ; Enemy 2 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
-STAGE1_DEATH_FRAMES:   equ 120    ; Post-death freeze before Game Over (2 seconds at 60 Hz)
 STAGE1_WIN_FRAMES:     equ 30     ; Post-victory delay before Won screen (0.5 seconds at 60 Hz)
 STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
@@ -48,9 +47,13 @@ stage1:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
 
-  ; --- 2. Load & Draw Stage 1 Screen Map ---
+  ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard Digits ---
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
+  ld de, VRAM_PGT_BANK0           ; HUD row 2 lives in Bank 0 (rows 0-7)
+  call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE
+  call reset_score                ; Reset run score to 00000 (preserves hiscore)
+  call draw_scoreboard_raw        ; Draw initial SCORE (00000) & saved HISCORE (under DI)
 
   ; --- 3. Initialize Hardware Sprites for Stage 1 ---
   ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)
@@ -87,6 +90,10 @@ stage1:
   or a                            ; Test dirty flag
   call nz, draw_stage1_cannon     ; Yes -> swap 2x2 cannon tiles via print_text
 
+  ld a, (score_dirty)             ; Did SCORE or HISCORE change?
+  or a                            ; Test dirty flag
+  call nz, draw_scoreboard        ; Yes -> redraw 5-digit SCORE & HISCORE in VBlank
+
 .stage1_vblank_trace_end:
   ; ==========================================================================
   ; Phase: Input & Update
@@ -121,19 +128,7 @@ stage1:
   ret                             ; Return to main_loop -> dispatches won
 
 .stage1_player_hit:
-  xor a                           ; A = 0 (dead)
-  ld (player_alive), a            ; Mark player dead
-  ld a, STAGE1_DEATH_FRAMES       ; 120 frames (2 seconds at 60 Hz)
-  ld (player_death_timer), a      ; Start post-death delay before Game Over
-  ld a, SPRITE_PLAYER_EXPLOSION_RED    ; Switch Sprite 0 to explosion red layer
-  ld (sprite0_pat), a
-  ld a, RED                       ; Set Sprite 0 color to RED
-  ld (sprite0_color), a
-  ld a, SPRITE_PLAYER_EXPLOSION_YELLOW ; Switch Sprite 1 to explosion yellow layer
-  ld (sprite1_pat), a
-  ld a, YELLOW                    ; Set Sprite 1 color to YELLOW
-  ld (sprite1_color), a
-  call player_explosion_fx        ; Trigger non-blocking explosion SFX (via update_fx)
+  call kill_player                ; Mark dead, switch to explosion sprite, play FX
   jr .stage1_loop                 ; Keep running Stage 1 during death delay
 
 .stage1_player_dead:

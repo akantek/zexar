@@ -76,7 +76,8 @@ explode_enemy:
   ld (hl), SPRITE_ENEMY_EXPLOSION_DARK_BLUE  ; Layer 1: explosion dark blue
   inc hl                          ; -> layer1_color
   ld (hl), DARK_BLUE              ; Layer 1 color = DARK_BLUE
-  ret                             ; Return (BC preserved)
+  ld a, SCORE_ENEMY_POINTS        ; Award +10 points (packed BCD) for enemy kill
+  jp add_score                    ; Update score/hiscore & return (BC preserved)
 
 
 ; ==============================================================================

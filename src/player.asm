@@ -30,6 +30,7 @@ PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame when not jumpin
 PLAYER_JUMP_VX:          equ 1    ; Horizontal speed during UP+LEFT / UP+RIGHT jump
 JUMP_ARC_FALL_IDX:       equ 13   ; First descending entry (+1) on ceiling bonk
 JUMP_ARC_END:            equ $80  ; End-of-table sentinel in player_jump_arc_table
+PLAYER_DEATH_FRAMES:     equ 120  ; Post-death freeze before Game Over (2s at 60 Hz)
 
 
 ; ==============================================================================
@@ -61,6 +62,31 @@ reset_player_state:
   ld a, 1                         ; A = 1 (alive)
   ld (player_alive), a            ; Player starts alive
   ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      kill_player
+; Description:  Marks the player dead, starts the PLAYER_DEATH_FRAMES (120)
+;               countdown, switches sprite0/sprite1 to the red/yellow explosion
+;               patterns and colors, and triggers the non-blocking explosion FX.
+; Outputs:      player_alive = 0, player_death_timer = PLAYER_DEATH_FRAMES,
+;               updates sprite0/sprite1 pat/color, queues player_explosion_fx
+; Destroys:     A, HL
+; ==============================================================================
+kill_player:
+  xor a                           ; A = 0 (dead)
+  ld (player_alive), a            ; Mark player dead
+  ld a, PLAYER_DEATH_FRAMES       ; 120 frames (2 seconds at 60 Hz)
+  ld (player_death_timer), a      ; Start post-death delay before Game Over
+  ld a, SPRITE_PLAYER_EXPLOSION_RED    ; Switch Sprite 0 to explosion red layer
+  ld (sprite0_pat), a
+  ld a, RED                       ; Set Sprite 0 color to RED
+  ld (sprite0_color), a
+  ld a, SPRITE_PLAYER_EXPLOSION_YELLOW ; Switch Sprite 1 to explosion yellow layer
+  ld (sprite1_pat), a
+  ld a, YELLOW                    ; Set Sprite 1 color to YELLOW
+  ld (sprite1_color), a
+  jp player_explosion_fx          ; Trigger non-blocking explosion SFX & return
 
 
 ; ==============================================================================

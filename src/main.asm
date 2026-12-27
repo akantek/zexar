@@ -89,6 +89,13 @@ boot:
   ld (vsync_flag), a              ; Clear VBlank flag before hook is used
   ld (fx_ptr), a                  ; Clear active FX stream pointer (low byte)
   ld (fx_ptr + 1), a              ; Clear active FX stream pointer (high byte)
+  ld (score), a                   ; Clear score (tens/ones)
+  ld (score + 1), a               ; Clear score (thousands/hundreds)
+  ld (score + 2), a               ; Clear score (ten-thousands)
+  ld (hiscore), a                 ; Clear high score once at boot (persists across runs)
+  ld (hiscore + 1), a             ; Clear high score (thousands/hundreds)
+  ld (hiscore + 2), a             ; Clear high score (ten-thousands)
+  ld (score_dirty), a             ; No scoreboard redraw pending
   call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
   ret                             ; Return to main (display blanked, interrupts disabled)

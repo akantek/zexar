@@ -27,6 +27,7 @@ include "collision.asm"
 include "assets.asm"
 include "vdp.asm"
 include "text.asm"
+include "scoreboard.asm"
 include "fx.asm"
 include "vblank.asm"
 

@@ -146,6 +146,35 @@ load_text_font:
 
 
 ; ==============================================================================
+; Routine:      load_digits_font
+; Description:  Uploads only digits 0-9 into one SCREEN 2 bank at their ASCII
+;               tile IDs (48..57), colored with text_font_color. Ideal for HUD
+;               scoreboards in Bank 0 without uploading unused letters.
+;
+; [!] WARNING:  Call with display disabled and interrupts disabled (DI).
+;
+; Inputs:       DE = Bank PGT base (VRAM_PGT_BANK0, VRAM_PGT_BANK1, or VRAM_PGT_BANK2)
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+load_digits_font:
+  push de                         ; Save bank PGT base
+  ld hl, ASCII_0 * 8              ; Offset of tile 48 ('0') in the bank
+  add hl, de                      ;
+  ex de, hl                       ; DE = PGT address of '0'
+  ld hl, _font_0_pattern          ; Source: digit 0 glyph in ROM (0-9 contiguous)
+  ld bc, TEXT_NUM_DIGITS * 8      ; 10 digits * 8 bytes = 80 bytes
+  call write_vram_large           ; Copy 0-9 patterns to PGT
+
+  pop de                          ; Restore bank PGT base
+  set 5, d                        ; DE = bank Color Table base (+$2000)
+  ld hl, ASCII_0 * 8              ; Offset of tile 48 ('0') in CT
+  add hl, de                      ;
+  ex de, hl                       ; DE = CT address of '0'
+  ld b, TEXT_NUM_DIGITS           ; 10 digit glyphs
+  jp .load_text_font_colors       ; Color 0-9 and return
+
+
+; ==============================================================================
 ; Routine:      print_text
 ; Description:  Writes a zero-terminated ASCII string to the Name Table starting
 ;               at VRAM address DE. Each character byte is used directly as the
