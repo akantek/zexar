@@ -27,7 +27,7 @@ This document explains how jumping works for the player in robot form (`PLAYER_S
 
 | Symbol | Address | Size | Purpose |
 |---|---:|---:|---|
-| `player_jump_idx` | `$C022` | 1 B | `0` = not jumping; `1..17` = 1-based index into `player_jump_arc_table` |
+| `player_jump_idx` | `$C022` | 1 B | `0` = not jumping; `1..23` = 1-based index into `player_jump_arc_table` |
 | `player_jump_vx` | `$C023` | 1 B | Committed horizontal jump velocity (`-1`, `0`, or `+1` px/frame) |
 | `player_facing` | `$C021` | 1 B | `0` = right, `1` = left (used for static pose & directional lasers) |
 
@@ -38,7 +38,7 @@ Both `player_jump_idx` and `player_jump_vx` are reset to `0` on stage entry in `
 | Constant | Value | Meaning |
 |---|---:|---|
 | `PLAYER_JUMP_VX` | `1` | Horizontal pixels moved per frame during an `UP+LEFT` / `UP+RIGHT` jump |
-| `JUMP_ARC_FALL_IDX` | `10` | 1-based index of the first descending step (`+1`), jumped to on a ceiling bonk |
+| `JUMP_ARC_FALL_IDX` | `13` | 1-based index of the first descending step (`+1`), jumped to on a ceiling bonk |
 | `JUMP_ARC_END` | `$80` | End-of-table sentinel ending the jump arc |
 | `PLAYER_GRAVITY_SPEED` | `8` | Downward fall speed (`px/frame`) when airborne **outside** a jump |
 
@@ -50,48 +50,53 @@ Located in `src/player.asm`, the table stores signed 8-bit `Y` deltas per frame 
 
 ```asm
 player_jump_arc_table:
-  defb -4, -3, -3, -2, -2, -1, -1 ; Indices 1..7:   ascent (-16 px total)
-  defb  0,  0                     ; Indices 8..9:   apex hang
-  defb  1,  1,  2,  2,  3,  3,  4 ; Indices 10..16: smooth descent (+16 px)
-  defb JUMP_ARC_END               ; Index 17:       end of jump arc ($80)
+  defb -2, -2, -2, -2, -2, -2, -1, -1, -1, -1 ; Indices 1..10:  ascent (-16 px total)
+  defb  0,  0                                 ; Indices 11..12: apex hang
+  defb  1,  1,  1,  1,  2,  2,  2,  2,  2,  2 ; Indices 13..22: smooth descent (+16 px)
+  defb JUMP_ARC_END                           ; Index 23:       end of jump arc ($80)
 ```
 
 ### Frame-by-Frame Trajectory (Flat Ground)
 
 ```text
 Height above floor (px)
-16 |             *  *  *
-14 |          *           *
-12 |        *               *
-10 |      *                   *
- 7 |    *                       *
- 4 |  *                           *
- 0 +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--> Frame
-   0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16
-      |<--- Ascent --->|Apex|<--- Descent --->|
+16 |                   *  *  *
+14 |             *  *           *  *
+12 |          *                       *
+ 8 |       *                             *
+ 4 |    *                                   *
+ 0 +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--> Frame
+   0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22
+      |<-------- Ascent -------->|Apex|<--------- Descent ---------->|
 ```
 
 | `player_jump_idx` | Offset | Delta `dY` | Height Above Takeoff | Phase |
 |---:|---:|---:|---:|---|
-| `1` | `0` | `-4` | `4 px` | Ascent |
-| `2` | `1` | `-3` | `7 px` | Ascent |
-| `3` | `2` | `-3` | `10 px` | Ascent |
-| `4` | `3` | `-2` | `12 px` | Ascent |
-| `5` | `4` | `-2` | `14 px` | Ascent |
-| `6` | `5` | `-1` | `15 px` | Ascent |
-| `7` | `6` | `-1` | `16 px` | Ascent (max height) |
-| `8` | `7` | `0` | `16 px` | Apex hang (frame 1) |
-| `9` | `8` | `0` | `16 px` | Apex hang (frame 2) |
-| `10` (`JUMP_ARC_FALL_IDX`) | `9` | `+1` | `15 px` | Descent |
-| `11` | `10` | `+1` | `14 px` | Descent |
-| `12` | `11` | `+2` | `12 px` | Descent |
-| `13` | `12` | `+2` | `10 px` | Descent |
-| `14` | `13` | `+3` | `7 px` | Descent |
-| `15` | `14` | `+3` | `4 px` | Descent |
-| `16` | `15` | `+4` | `0 px` | Descent (lands flush) |
-| `17` | `16` | `$80` | — | End sentinel → `idx = 0, vx = 0` |
+| `1` | `0` | `-2` | `2 px` | Ascent |
+| `2` | `1` | `-2` | `4 px` | Ascent |
+| `3` | `2` | `-2` | `6 px` | Ascent |
+| `4` | `3` | `-2` | `8 px` | Ascent |
+| `5` | `4` | `-2` | `10 px` | Ascent |
+| `6` | `5` | `-2` | `12 px` | Ascent |
+| `7` | `6` | `-1` | `13 px` | Ascent |
+| `8` | `7` | `-1` | `14 px` | Ascent |
+| `9` | `8` | `-1` | `15 px` | Ascent |
+| `10` | `9` | `-1` | `16 px` | Ascent (max height) |
+| `11` | `10` | `0` | `16 px` | Apex hang (frame 1) |
+| `12` | `11` | `0` | `16 px` | Apex hang (frame 2) |
+| `13` (`JUMP_ARC_FALL_IDX`) | `12` | `+1` | `15 px` | Descent |
+| `14` | `13` | `+1` | `14 px` | Descent |
+| `15` | `14` | `+1` | `13 px` | Descent |
+| `16` | `15` | `+1` | `12 px` | Descent |
+| `17` | `16` | `+2` | `10 px` | Descent |
+| `18` | `17` | `+2` | `8 px` | Descent |
+| `19` | `18` | `+2` | `6 px` | Descent |
+| `20` | `19` | `+2` | `4 px` | Descent |
+| `21` | `20` | `+2` | `2 px` | Descent |
+| `22` | `21` | `+2` | `0 px` | Descent (lands flush) |
+| `23` | `22` | `$80` | — | End sentinel → `idx = 0, vx = 0` |
 
-On flat ground, a full jump lasts **16 frames** (~0.27 s at 60 Hz).
+On flat ground, a full jump lasts **22 frames** (~0.37 s at 60 Hz).
 
 ---
 
@@ -157,7 +162,7 @@ Every frame while `player_jump_idx != 0`:
    - If clear, updates both `sprite0_x` and `sprite1_x`. If blocked by a solid wall or screen edge, `X` stays put while the vertical arc continues.
 4. **Vertical step (1 px at a time):**
    - **`dY == 0` (apex):** No vertical movement this frame.
-   - **`dY < 0` (ascending):** Loops `-dY` times stepping `sprite0_y - 1`. Each pixel checks `candidate_screen_y >= player_min_y` (scoreboard ceiling) and `check_sprite_collision` (overhead solid tiles). On any block, sets `player_jump_idx = JUMP_ARC_FALL_IDX` (`10`) so the robot bonks cleanly and enters smooth descent on the next frame.
+   - **`dY < 0` (ascending):** Loops `-dY` times stepping `sprite0_y - 1`. Each pixel checks `candidate_screen_y >= player_min_y` (scoreboard ceiling) and `check_sprite_collision` (overhead solid tiles). On any block, sets `player_jump_idx = JUMP_ARC_FALL_IDX` (`13`) so the robot bonks cleanly and enters smooth descent on the next frame.
    - **`dY > 0` (descending):** Loops `dY` times stepping `sprite0_y + 1` via `check_sprite_collision`. On any block (floor or higher platform), immediately resets `player_jump_idx = 0` and `player_jump_vx = 0` so the robot lands flush.
 5. **Jumping off a ledge:**
    - If the floor below is lower than the takeoff height, the robot completes all `+16 px` of the descent table, hits `$80` (`player_jump_idx = 0`), and `apply_player_gravity` seamlessly takes over (`8 px/frame`) until landing.

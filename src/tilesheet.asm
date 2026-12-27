@@ -29,6 +29,14 @@ TILE_TITLE_BORDER_DOWN_TECH: equ 21
 TILE_STAR_DIM_A: equ 22
 TILE_STAR_DIM_B: equ 23
 TILE_STAGE1_FLOOR_TILE: equ 24
+TILE_CANNON0_UP_LEFT: equ 25
+TILE_CANNON0_UP_RIGHT: equ 26
+TILE_CANNON0_DOWN_LEFT: equ 27
+TILE_CANNON0_DOWN_RIGHT: equ 28
+TILE_CANNON1_UP_LEFT: equ 29
+TILE_CANNON1_UP_RIGHT: equ 30
+TILE_CANNON1_DOWN_LEFT: equ 31
+TILE_CANNON1_DOWN_RIGHT: equ 32
 
 tile_patterns_start:
 _empty_pattern:
@@ -256,4 +264,76 @@ _stage1_floor_tile_pattern:
   defb %01111110    ; Row 5
   defb %00000000    ; Row 6
   defb %11111111    ; Row 7
+_cannon0_up_left_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00001111    ; Row 5
+  defb %00110111    ; Row 6
+  defb %01111011    ; Row 7
+_cannon0_up_right_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %10000000    ; Row 5
+  defb %10111100    ; Row 6
+  defb %10111100    ; Row 7
+_cannon0_down_left_pattern:
+  defb %01111101    ; Row 0
+  defb %01111110    ; Row 1
+  defb %01111111    ; Row 2
+  defb %00111111    ; Row 3
+  defb %00001111    ; Row 4
+  defb %01111111    ; Row 5
+  defb %11111111    ; Row 6
+  defb %10110011    ; Row 7
+_cannon0_down_right_pattern:
+  defb %10000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %11100000    ; Row 2
+  defb %11110000    ; Row 3
+  defb %10000000    ; Row 4
+  defb %11111100    ; Row 5
+  defb %11111110    ; Row 6
+  defb %00110010    ; Row 7
+_cannon1_up_left_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000001    ; Row 5
+  defb %00111101    ; Row 6
+  defb %00111101    ; Row 7
+_cannon1_up_right_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %11110000    ; Row 5
+  defb %11101100    ; Row 6
+  defb %11011110    ; Row 7
+_cannon1_down_left_pattern:
+  defb %00000001    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000111    ; Row 2
+  defb %00001111    ; Row 3
+  defb %00000001    ; Row 4
+  defb %00111111    ; Row 5
+  defb %01111111    ; Row 6
+  defb %01001100    ; Row 7
+_cannon1_down_right_pattern:
+  defb %10111110    ; Row 0
+  defb %01111110    ; Row 1
+  defb %11111110    ; Row 2
+  defb %11111100    ; Row 3
+  defb %11110000    ; Row 4
+  defb %11111110    ; Row 5
+  defb %11111111    ; Row 6
+  defb %11001101    ; Row 7
 tile_patterns_end:
