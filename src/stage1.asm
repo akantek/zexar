@@ -18,15 +18,6 @@ STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
 STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TITLE_COL
 
-; --- Stage 1 Non-Mobile Cannon Configuration (Bank 2: Rows 17-18, Cols 15-16) ---
-STAGE1_CANNON_ROW:     equ 17     ; Top tile row of 2x2 cannon (Bank 2 row 1)
-STAGE1_CANNON_COL:     equ 15     ; Left tile column of 2x2 cannon
-STAGE1_CANNON_X:       equ STAGE1_CANNON_COL * 8 ; Screen X of cannon (120)
-STAGE1_CANNON_VRAM1:   equ VRAM_PNT + STAGE1_CANNON_ROW * SCREEN_COLS + STAGE1_CANNON_COL
-STAGE1_CANNON_VRAM2:   equ STAGE1_CANNON_VRAM1 + SCREEN_COLS
-CANNON_DIR_RIGHT:      equ 0      ; cannon0_* (player X >= cannon X)
-CANNON_DIR_LEFT:       equ 1      ; cannon1_* (player X <  cannon X)
-
 
 ; ==============================================================================
 ; Routine:      stage1
@@ -63,11 +54,9 @@ stage1:
   ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
   call reset_enemy_state          ; Reset enemy anim timer & set all enemies alive
+  call reset_cannon_state         ; Reset cannon facing (left) & clear dirty flag
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
-  ld (stage1_cannon_dirty), a     ; Screenmap already starts with cannon1 (left)
-  ld a, CANNON_DIR_LEFT           ; Player starts at X=20 < 120 -> facing left
-  ld (stage1_cannon_dir), a       ; Track current cannon direction
   ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after all enemies die
   ld (stage1_win_timer), a        ; Preload post-victory countdown
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
@@ -86,9 +75,9 @@ stage1:
   ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (12)
   call load_sprite_attributes_rotated ; Upload SAT with slots 2..11 rotated per frame
 
-  ld a, (stage1_cannon_dirty)     ; Did the cannon change facing?
+  ld a, (cannon_dirty)            ; Did the cannon change facing?
   or a                            ; Test dirty flag
-  call nz, draw_stage1_cannon     ; Yes -> swap 2x2 cannon tiles via print_text
+  call nz, draw_cannon            ; Yes -> swap 2x2 cannon tiles via print_text
 
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
   or a                            ; Test dirty flag
@@ -101,7 +90,7 @@ stage1:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_enemies             ; Move/animate live enemies or tick explosions
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
-  call update_stage1_cannon       ; Point cannon left (X < 120) or right (X >= 120)
+  call update_cannon              ; Point cannon left (X < 120) or right (X >= 120)
 
   ld a, (player_alive)            ; Is player still alive?
   or a                            ; 0 = dead, 1 = alive
@@ -118,6 +107,8 @@ stage1:
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
   call check_player_enemy_collision ; Did player touch any enemy?
+  jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
+  call check_player_lethal_collision ; Did player touch a lethal tile (e.g. cannon)?
   jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jr .stage1_loop                 ; Continue Stage 1
@@ -167,68 +158,6 @@ print_stage1:
   call wait_vsync                 ; Wait for next VBlank (preserves B)
   djnz .print_stage1_loop         ; Loop until all 120 frames have elapsed
   ret                             ; Return to stage1
-
-
-; ==============================================================================
-; Routine:      update_stage1_cannon
-; Description:  Chooses cannon1 (left) when player X < STAGE1_CANNON_X (120) or
-;               cannon0 (right) when player X >= STAGE1_CANNON_X. Sets
-;               stage1_cannon_dirty only when the facing changes so VBlank
-;               redraws the 2x2 Name Table tiles via print_text.
-; Destroys:     A, B
-; ==============================================================================
-update_stage1_cannon:
-  ld a, (sprite0_x)               ; Load player screen X coordinate
-  cp STAGE1_CANNON_X              ; Is player X < cannon X (120)?
-  ld b, CANNON_DIR_RIGHT          ; Default: player X >= cannon X -> cannon0 (right)
-  jr nc, .update_cannon_compare   ; X >= 120 -> keep right
-  ld b, CANNON_DIR_LEFT           ; X < 120 -> cannon1 (left)
-.update_cannon_compare:
-  ld a, (stage1_cannon_dir)       ; Compare with current cannon direction
-  cp b                            ; Unchanged?
-  ret z                           ; Yes -> no VRAM update needed
-  ld a, b                         ; Store new direction
-  ld (stage1_cannon_dir), a       ; Save active cannon direction
-  ld a, 1                         ; Mark dirty for next VBlank redraw
-  ld (stage1_cannon_dirty), a     ; Queue draw_stage1_cannon
-  ret                             ; Return to stage1 loop
-
-
-; ==============================================================================
-; Routine:      draw_stage1_cannon
-; Description:  Swaps the 2x2 cannon tiles in VRAM_PNT (rows 17-18, cols 15-16)
-;               using print_text from text.asm. Call during VBlank only.
-; Destroys:     A, DE, HL
-; ==============================================================================
-draw_stage1_cannon:
-  xor a                           ; A = 0
-  ld (stage1_cannon_dirty), a     ; Clear dirty flag
-
-  ld a, (stage1_cannon_dir)       ; 0 = right (cannon0), 1 = left (cannon1)
-  or a                            ; Facing right?
-  ld hl, stage1_cannon0_tiles     ; Default: cannon0 (right) tile strings
-  jr z, .draw_stage1_cannon_write ; Yes -> draw cannon0
-  ld hl, stage1_cannon1_tiles     ; No -> draw cannon1 (left) tile strings
-
-.draw_stage1_cannon_write:
-  di                              ; Protect VDP address latch during VBlank
-  ld de, STAGE1_CANNON_VRAM1      ; Top row of 2x2 cannon (row 17, col 15)
-  call print_text                 ; Write 2 top tiles (HL now points at 0)
-  inc hl                          ; Advance HL to bottom-row 2-tile string
-  ld de, STAGE1_CANNON_VRAM2      ; Bottom row of 2x2 cannon (row 18, col 15)
-  call print_text                 ; Write 2 bottom tiles
-  ei                              ; Re-enable interrupts
-  ret                             ; Return to stage1 render phase
-
-
-; Zero-terminated Bank 2 tile-ID pairs for print_text (pinned in screenmaps.txt)
-stage1_cannon0_tiles:
-  defb $04, $05, 0                ; cannon0_up_left, cannon0_up_right
-  defb $06, $07, 0                ; cannon0_down_left, cannon0_down_right
-
-stage1_cannon1_tiles:
-  defb $08, $09, 0                ; cannon1_up_left, cannon1_up_right
-  defb $0A, $0B, 0                ; cannon1_down_left, cannon1_down_right
 
 
 ; "STAGE 1" title card text (ASCII = tile ID, zero-terminated)

@@ -251,7 +251,7 @@
 00000000
 11111111
 
--- cannon0_up_left
+-- cannon0_up_left lethal
 00000000
 00000000
 00000000
@@ -261,7 +261,7 @@
 00110111
 01111011
 
--- cannon0_up_right
+-- cannon0_up_right lethal
 00000000
 00000000
 00000000
@@ -271,7 +271,7 @@
 10111100
 10111100
 
--- cannon0_down_left
+-- cannon0_down_left lethal
 01111101
 01111110
 01111111
@@ -281,7 +281,7 @@
 11111111
 10110011
 
--- cannon0_down_right
+-- cannon0_down_right lethal
 10000000
 00000000
 11100000
@@ -291,7 +291,7 @@
 11111110
 00110010
 
--- cannon1_up_left
+-- cannon1_up_left lethal
 00000000
 00000000
 00000000
@@ -301,7 +301,7 @@
 00111101
 00111101
 
--- cannon1_up_right
+-- cannon1_up_right lethal
 00000000
 00000000
 00000000
@@ -311,7 +311,7 @@
 11101100
 11011110
 
--- cannon1_down_left
+-- cannon1_down_left lethal
 00000001
 00000000
 00000111
@@ -321,7 +321,7 @@
 01111111
 01001100
 
--- cannon1_down_right
+-- cannon1_down_right lethal
 10111110
 01111110
 11111110

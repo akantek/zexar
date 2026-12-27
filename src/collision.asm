@@ -117,11 +117,13 @@ check_sprite_collision:
   inc hl                          ; Advance to next (dx, dy) pair
 
   push hl                         ; Save offset table pointer
-  call is_pixel_solid             ; Test collision_map at (D, E) (preserves BC)
+  call is_pixel_solid             ; Read collision_map flag into A (preserves BC)
   pop hl                          ; Restore offset table pointer (flags untouched)
-  jr z, .check_sprite_collision_loop ; Passable (Z) -> continue testing remaining points
+  cp TILE_SOLID                   ; Only solid tiles ($01) block movement
+  jr nz, .check_sprite_collision_loop ; Passable ($00) or lethal ($02) -> keep checking
 
-  pop bc                          ; Solid tile hit (NZ already set); restore BC
+  pop bc                          ; Solid tile hit (A == TILE_SOLID == 1); restore BC
+  or a                            ; Set NZ flag (blocked)
   ret                             ; Return NZ (blocked)
 
 .check_sprite_collision_clear:
@@ -144,6 +146,63 @@ sprite_hitbox_offsets:
   defb SPRITE_HIT_MID_X, SPRITE_HIT_BOTTOM ; Bottom-center edge
   defb SPRITE_HIT_RIGHT, SPRITE_HIT_BOTTOM ; Bottom-right corner
   defb $FF                                 ; End-of-table sentinel
+
+
+; ==============================================================================
+; Routine:      check_player_lethal_collision
+; Description:  Tests whether the player's form-specific hitbox overlaps any
+;               TILE_LETHAL ($02) cell in collision_map. Uses the 8-point
+;               16x16 perimeter for robot/transforming states and a tighter
+;               6-point 16x7 hull perimeter (rows 4..10) for spaceship mode.
+;
+; Inputs:       player_state, sprite0_x, sprite0_y
+; Outputs:      Z flag = Set (Z) if safe, Clear (NZ) if touching a lethal tile
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+check_player_lethal_collision:
+  ld a, (sprite0_x)               ; B = player base X (0..240)
+  ld b, a
+  ld a, (sprite0_y)               ; Load player SAT Y
+  inc a                           ; C = player base screen Y (0..176)
+  ld c, a
+
+  ld hl, sprite_hitbox_offsets    ; Default: 16x16 robot/transforming perimeter
+  ld a, (player_state)            ; Check current player form
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
+  jr nz, .player_lethal_loop      ; No -> use 16x16 perimeter table
+  ld hl, ship_lethal_hitbox_offsets ; Spaceship -> use 16x7 hull table (rows 4..10)
+
+.player_lethal_loop:
+  ld a, (hl)                      ; Read dx offset (or $FF end-of-table sentinel)
+  cp $FF                          ; Reached end of sample table?
+  ret z                           ; All points safe -> return Z
+  add a, b                        ; Sample X = base_x + dx
+  ld d, a                         ; D = sample pixel X
+  inc hl                          ; Advance to dy offset
+  ld a, (hl)                      ; Read dy offset
+  add a, c                        ; Sample Y = base_y + dy
+  ld e, a                         ; E = sample pixel Y
+  inc hl                          ; Advance to next (dx, dy) pair
+
+  push hl                         ; Save offset table pointer
+  call is_pixel_solid             ; Read collision_map flag into A (preserves BC)
+  pop hl                          ; Restore offset table pointer
+  cp TILE_LETHAL                  ; Is this tile lethal ($02)?
+  jr nz, .player_lethal_loop      ; Not lethal -> test remaining points
+
+  or a                            ; A == TILE_LETHAL ($02) != 0 -> set NZ
+  ret                             ; Return NZ (touched lethal tile!)
+
+
+; --- 6 Perimeter Sample Offsets (dx, dy) For 16x7 Spaceship Hull (Rows 4..10) ---
+ship_lethal_hitbox_offsets:
+  defb SPRITE_HIT_LEFT,  SHIP_HIT_Y_OFF                  ; Top-left (0, 4)
+  defb SPRITE_HIT_MID_X, SHIP_HIT_Y_OFF                  ; Top-center (7, 4)
+  defb SPRITE_HIT_RIGHT, SHIP_HIT_Y_OFF                  ; Top-right (15, 4)
+  defb SPRITE_HIT_LEFT,  SHIP_HIT_Y_OFF + SHIP_HIT_H - 1 ; Bottom-left (0, 10)
+  defb SPRITE_HIT_MID_X, SHIP_HIT_Y_OFF + SHIP_HIT_H - 1 ; Bottom-center (7, 10)
+  defb SPRITE_HIT_RIGHT, SHIP_HIT_Y_OFF + SHIP_HIT_H - 1 ; Bottom-right (15, 10)
+  defb $FF                                               ; End-of-table sentinel
 
 
 ; ==============================================================================

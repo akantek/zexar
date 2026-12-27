@@ -35,9 +35,9 @@ player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left af
 enemy_state:            equ player_death_timer + 1      ; 3 Bytes: enemy 0..2 state (0=dead, 1=alive, 2=exploding)
 enemy_explode_timer:    equ enemy_state + 3             ; 3 Bytes: enemy 0..2 explosion countdown frames
 stage1_win_timer:       equ enemy_explode_timer + 3     ; 1 Byte (frames left after all enemies die before Won screen)
-stage1_cannon_dir:      equ stage1_win_timer + 1        ; 1 Byte (0 = right/cannon0, 1 = left/cannon1)
-stage1_cannon_dirty:    equ stage1_cannon_dir + 1       ; 1 Byte (1 = redraw cannon tiles on next VBlank)
-score:                  equ stage1_cannon_dirty + 1     ; 3 Bytes: packed BCD score (lo=00..99, mid=00..99, hi=00..09)
+cannon_dir:             equ stage1_win_timer + 1        ; 1 Byte (0 = right/cannon0, 1 = left/cannon1)
+cannon_dirty:           equ cannon_dir + 1              ; 1 Byte (1 = redraw cannon tiles on next VBlank)
+score:                  equ cannon_dirty + 1            ; 3 Bytes: packed BCD score (lo=00..99, mid=00..99, hi=00..09)
 hiscore:                equ score + 3                   ; 3 Bytes: packed BCD high score (persists across runs)
 score_dirty:            equ hiscore + 3                 ; 1 Byte (1 = redraw SCORE/HISCORE on next VBlank)
 

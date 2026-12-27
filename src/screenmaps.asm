@@ -6,6 +6,7 @@
 
 TILE_PASSABLE: equ $00
 TILE_SOLID:    equ $01
+TILE_LETHAL:   equ $02
 
 intro_screen:
   ; --- Bank 0 Descriptor (17 mapped tile(s)) ---
@@ -209,21 +210,21 @@ stage1_screen:
   defw _star_dim_b_pattern, _sm_color_2
   defb $03, $01 ; stage1_floor_tile (solid)
   defw _stage1_floor_tile_pattern, _sm_color_11
-  defb $04, $00 ; cannon0_up_left (passable)
+  defb $04, $02 ; cannon0_up_left (lethal)
   defw _cannon0_up_left_pattern, _sm_color_1
-  defb $05, $00 ; cannon0_up_right (passable)
+  defb $05, $02 ; cannon0_up_right (lethal)
   defw _cannon0_up_right_pattern, _sm_color_1
-  defb $06, $00 ; cannon0_down_left (passable)
+  defb $06, $02 ; cannon0_down_left (lethal)
   defw _cannon0_down_left_pattern, _sm_color_1
-  defb $07, $00 ; cannon0_down_right (passable)
+  defb $07, $02 ; cannon0_down_right (lethal)
   defw _cannon0_down_right_pattern, _sm_color_1
-  defb $08, $00 ; cannon1_up_left (passable)
+  defb $08, $02 ; cannon1_up_left (lethal)
   defw _cannon1_up_left_pattern, _sm_color_1
-  defb $09, $00 ; cannon1_up_right (passable)
+  defb $09, $02 ; cannon1_up_right (lethal)
   defw _cannon1_up_right_pattern, _sm_color_1
-  defb $0A, $00 ; cannon1_down_left (passable)
+  defb $0A, $02 ; cannon1_down_left (lethal)
   defw _cannon1_down_left_pattern, _sm_color_1
-  defb $0B, $00 ; cannon1_down_right (passable)
+  defb $0B, $02 ; cannon1_down_right (lethal)
   defw _cannon1_down_right_pattern, _sm_color_1
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
