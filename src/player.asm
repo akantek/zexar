@@ -228,7 +228,7 @@ move_player:
   jp p, .jump_step_down           ; Positive delta -> descending half of arc
 
   ; Ascending (delta < 0): step up (-delta) pixels, bonk ceiling -> start fall
-  neg                             ; A = number of upward 1px steps (1..4)
+  neg                             ; A = number of upward 1px steps (1..2)
   ld b, a                         ; B = step counter
 .jump_up_loop:
   ld a, (sprite0_x)               ; Current X
@@ -256,7 +256,7 @@ move_player:
 
 .jump_step_down:
   ; Descending (delta > 0): step down delta pixels, solid ground -> end jump
-  ld b, a                         ; B = downward 1px steps (1..4)
+  ld b, a                         ; B = downward 1px steps (1..2)
 .jump_down_loop:
   ld a, (sprite0_x)               ; Current X
   ld d, a                         ; D = candidate X
@@ -571,9 +571,10 @@ apply_player_gravity:
 ; Description:  Advances all 4 player laser sprite slots (Sprites 2..5 in
 ;               shadow_sat) by LASER_SPEED (4 px/frame) in their stored
 ;               direction (1 = right, 2 = left), hiding and freeing any bolt
-;               that exits SCREEN 2 or hits a solid tile. Also updates the
-;               8-frame inter-shot cooldown (cleared immediately when no bolts
-;               remain visible). Safe to call even while the player is dead.
+;               that exits SCREEN 2, hits a solid tile, or hits the enemy
+;               (triggering explode_enemy). Also updates the 8-frame inter-shot
+;               cooldown (cleared immediately when no bolts remain visible).
+;               Safe to call even while the player is dead.
 ; Inputs:       player_laser_active[0..3], player_laser_cooldown, sprite2..5
 ; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
 ;               sprite2..sprite5 entries in shadow_sat
@@ -708,7 +709,7 @@ fire_player_laser:
 ; Internal helper: spawns a LIGHT_BLUE laser into the given free SAT slot
 ; using the player's current form/direction and arms the 8-frame cooldown.
 ; Inputs:   HL = pointer to SAT entry (spriteN_y), DE = pointer to state byte
-; Destroys: A, HL
+; Destroys: A, B, HL
 .spawn_laser_slot:
   ld a, (sprite0_y)               ; Load current player SAT Y (screen Y - 1)
   add a, LASER_OFFSET_Y           ; Laser SAT Y = player SAT Y + 6 (screen Y + 6)

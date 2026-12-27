@@ -12,7 +12,7 @@ INTRO_TRANSFORM_TO_ROBOT_X: equ 180 ; Screen X where spaceship transforms to rob
 INTRO_STAR_NEAR_SPEED:      equ 2   ; Near star drift left (2 px/frame)
 INTRO_STAR_MID_SPEED:       equ 1   ; Mid star drift left (1 px/frame)
 
-; --- ZEXAR Title Shimmer Configuration (Idea 2: Diagonal Glint Across 9 Bands) ---
+; --- ZEXAR Title Shimmer Configuration (Diagonal Glint Across 9 Bands) ---
 TITLE_LETTER_FIRST_ID:      equ 4   ; Tile IDs 4..10 = 7 ZEXAR letter shapes (Banks 0 & 1)
 TITLE_LETTER_COUNT:         equ 7   ; '#', ']', '[', '}', '{', '<', '>'
 TITLE_FIRST_ROW:            equ 6   ; First screen row of ZEXAR letters (rows 6..10)
@@ -184,7 +184,7 @@ load_push_fire_font:
 ;               intro_exit_timer each frame. Plays the start FX on the press.
 ; Outputs:      Z flag set (Z) when countdown finishes (caller exits to main_loop);
 ;               NZ while staying on the intro screen.
-; Destroys:     A, BC, DE, HL
+; Destroys:     A, BC, HL
 ; ==============================================================================
 check_intro_start:
   ld a, (intro_exit_timer)        ; Check if exit countdown is already running
@@ -687,7 +687,7 @@ title_shimmer_patterns:
   defw _title_background_right_down_pattern
   defw _title_background_left_down_pattern
 
-; ZEXAR Title Shimmer 8-Row Palettes (Idea 2 colors on CYAN plate)
+; ZEXAR Title Shimmer 8-Row Palettes (Diagonal shimmer colors on CYAN plate)
 title_shimmer_base_color:         ; Cool alternating LIGHT_BLUE / GRAY stripes
   defb (LIGHT_BLUE << 4) | CYAN, (GRAY << 4) | CYAN
   defb (LIGHT_BLUE << 4) | CYAN, (GRAY << 4) | CYAN

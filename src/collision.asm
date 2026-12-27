@@ -73,7 +73,7 @@ is_pixel_solid:
 ; Description:  Tests whether a 16x16 sprite placed at candidate (X, SAT_Y) stays
 ;               within the 256x192 screen boundaries and does not overlap any
 ;               solid 8x8 tile in collision_map. Samples 8 perimeter points so
-;               an 8x8 obstacle (like 'R') cannot slip between corners.
+;               a single 8x8 obstacle cannot slip between corners.
 ;
 ; Inputs:
 ;   D = Candidate sprite X coordinate

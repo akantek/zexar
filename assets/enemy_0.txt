@@ -1,8 +1,7 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 ;
-; 16x16 multi-color sprite converted from zex_spaceship.png (16x7 centered in 16x16).
-; Blue pixels were merged into red so the sprite uses 3 colors (2 MSX1 sprite layers):
+; 16x16 multi-color enemy sprite (frame 0, 2 MSX1 sprite layers):
 ;   0 = black (transparent)
 ;   1 = gray
 ;   2 = white

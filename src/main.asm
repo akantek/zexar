@@ -53,7 +53,8 @@ game_state_table:
 ;               disables key click, uploads sprite patterns, and installs the
 ;               VBlank hook while the display is blanked and interrupts are
 ;               disabled. Tile patterns, colors, and the Name Table are loaded
-;               per screen by draw_screen_map (see intro).
+;               per screen by draw_screen_map (intro/stage1) or text.asm
+;               (game_over/won).
 ;
 ; Destroys:
 ;   A, BC, DE, HL

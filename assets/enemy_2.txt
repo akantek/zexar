@@ -1,8 +1,7 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 ;
-; 16x16 multi-color sprite rotated 45 degrees clockwise from enemy_0.txt
-; around the 2x2 white core center (5.5, 6.5):
+; 16x16 multi-color enemy sprite (frame 2, 2 MSX1 sprite layers):
 ;   0 = black (transparent)
 ;   1 = gray
 ;   2 = white

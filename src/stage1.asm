@@ -19,13 +19,14 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ; ==============================================================================
 ; Routine:      stage1
 ; Description:  Shows the "STAGE 1" title card for 2 seconds, then disables
-;               display, draws stage1_screen, initializes the player sprite at
-;               (20, 160), resets player state, turns the display back on, and
-;               runs the stage 1 VBlank-synced gameplay loop.
+;               display, draws stage1_screen, initializes Stage 1 sprites
+;               (player at (20, 168), 4 hidden lasers, enemy at (200, 80)),
+;               resets player/enemy state, turns the display back on, and runs
+;               the Stage 1 VBlank-synced gameplay loop.
 ;
-; Control Flow: Called from main_loop via dispatch_state. For now the loop
-;               never exits; once gameplay exists it will set game_state
-;               (e.g. STATE_GAME_OVER) and return via RET.
+; Control Flow: Called from main_loop via dispatch_state. Exits via RET after
+;               setting game_state to STATE_GAME_OVER (120 frames after player
+;               death) or STATE_WON (30 frames after enemy explosion ends).
 ; ==============================================================================
 stage1:
   ; --- 0. Show "STAGE 1" Title Card for 2 Seconds (120 Frames) ---
@@ -39,11 +40,11 @@ stage1:
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
 
   ; --- 3. Initialize Hardware Sprites for Stage 1 ---
-  ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (X = 20, Y = 160)
+  ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)
   ld a, STAGE1_NUM_SPRITES        ; Number of active stage 1 sprites
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
-  ; --- 4. Reset Stage 1 Player State & Re-enable Display ---
+  ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
   xor a                           ; A = 0
   ld (player_anim_frame), a       ; Start robot walk cycle on frame 0 (ZEXAR1)
   ld (player_state), a            ; Start in PLAYER_STATE_ROBOT (0)
@@ -86,7 +87,7 @@ stage1:
   ; Phase: Input & Update
   ; ==========================================================================
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
-  call update_enemy               ; Cycle enemy sprite pattern every 4 frames
+  call update_enemy               ; Animate live enemy or tick explosion countdown
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ld a, (player_alive)            ; Is player still alive?
