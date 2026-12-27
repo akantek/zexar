@@ -163,6 +163,16 @@ lddddddddddddddddddddddddddddddr
 
 -- stage1_screen
 
+[palette cannon_tile_color]
+  GRAY, BLACK     ; Row 0
+  GRAY, BLACK     ; Row 1
+  DARK_GREEN, BLACK     ; Row 2
+  DARK_GREEN,  BLACK     ; Row 3
+  GRAY, BLACK     ; Row 4
+  GRAY,  BLACK     ; Row 5
+  DARK_GREEN, BLACK     ; Row 6
+  DARK_GREEN,  BLACK     ; Row 7
+
 [bank 0]
 @font: @font_color
 '.' = empty: BLACK, BLACK
@@ -181,14 +191,14 @@ lddddddddddddddddddddddddddddddr
 '*' = star_dim_a: WHITE, BLACK
 ',' = star_dim_b: DARK_BLUE, BLACK
 't' = stage1_floor_tile: GRAY, DARK_BLUE
-$04 'a' = cannon0_up_left: GRAY, BLACK
-$05 'b' = cannon0_up_right: GRAY, BLACK
-$06 'c' = cannon0_down_left: GRAY, BLACK
-$07 'd' = cannon0_down_right: GRAY, BLACK
-$08 'e' = cannon1_up_left: GRAY, BLACK
-$09 'f' = cannon1_up_right: GRAY, BLACK
-$0A 'g' = cannon1_down_left: GRAY, BLACK
-$0B 'h' = cannon1_down_right: GRAY, BLACK
+$04 'a' = cannon0_up_left: @cannon_tile_color
+$05 'b' = cannon0_up_right: @cannon_tile_color
+$06 'c' = cannon0_down_left: @cannon_tile_color
+$07 'd' = cannon0_down_right: @cannon_tile_color
+$08 'e' = cannon1_up_left: @cannon_tile_color
+$09 'f' = cannon1_up_right: @cannon_tile_color
+$0A 'g' = cannon1_down_left: @cannon_tile_color
+$0B 'h' = cannon1_down_right: @cannon_tile_color
 
 [matrix 0]
 ................................

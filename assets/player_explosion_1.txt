@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-color player explosion sprite (frame 0, 2 MSX1 sprite layers):
+;   0 = black (transparent)
+;   1 = red
+;   2 = yellow
+
+-- player_explosion_2 1=red 2=yellow
+
+00000000 00000000
+00000001 10000000
+00000111 11100000
+00001122 22110000
+00011222 22211000
+00112222 22221100
+01112222 22221110
+11122222 22222111
+
+01112222 22221100
+00112222 22221100
+00011222 22211000
+00001122 22110000
+00000111 11100000
+00000001 10000000
+00000000 00000000
+00000000 00000000
+

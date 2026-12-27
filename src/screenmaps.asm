@@ -211,21 +211,21 @@ stage1_screen:
   defb $03, $01 ; stage1_floor_tile (solid)
   defw _stage1_floor_tile_pattern, _sm_color_11
   defb $04, $02 ; cannon0_up_left (lethal)
-  defw _cannon0_up_left_pattern, _sm_color_1
+  defw _cannon0_up_left_pattern, _sm_color_12
   defb $05, $02 ; cannon0_up_right (lethal)
-  defw _cannon0_up_right_pattern, _sm_color_1
+  defw _cannon0_up_right_pattern, _sm_color_12
   defb $06, $02 ; cannon0_down_left (lethal)
-  defw _cannon0_down_left_pattern, _sm_color_1
+  defw _cannon0_down_left_pattern, _sm_color_12
   defb $07, $02 ; cannon0_down_right (lethal)
-  defw _cannon0_down_right_pattern, _sm_color_1
+  defw _cannon0_down_right_pattern, _sm_color_12
   defb $08, $02 ; cannon1_up_left (lethal)
-  defw _cannon1_up_left_pattern, _sm_color_1
+  defw _cannon1_up_left_pattern, _sm_color_12
   defb $09, $02 ; cannon1_up_right (lethal)
-  defw _cannon1_up_right_pattern, _sm_color_1
+  defw _cannon1_up_right_pattern, _sm_color_12
   defb $0A, $02 ; cannon1_down_left (lethal)
-  defw _cannon1_down_left_pattern, _sm_color_1
+  defw _cannon1_down_left_pattern, _sm_color_12
   defb $0B, $02 ; cannon1_down_right (lethal)
-  defw _cannon1_down_right_pattern, _sm_color_1
+  defw _cannon1_down_right_pattern, _sm_color_12
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
   defb $00, $00, $03, $04, $05, $06, $07, $00, $00, $08, $09, $03, $04, $05, $06, $07, $00, $00, $03, $08, $09, $07, $0A, $0B, $00, $00, $06, $07, $03, $0C, $00, $00 ; Bank 0 Row 1
@@ -277,3 +277,5 @@ _sm_color_10:
   defb $F1, $F1, $F1, $F1, $F1, $F1, $F1, $F1
 _sm_color_11:
   defb $E4, $E4, $E4, $E4, $E4, $E4, $E4, $E4
+_sm_color_12:
+  defb $E1, $E1, $21, $21, $E1, $E1, $21, $21

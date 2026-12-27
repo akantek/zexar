@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 1 Sprite Configuration ---
-STAGE1_NUM_SPRITES:    equ 12     ; 2 player + 4 laser + 6 enemy sprite layers (3 enemies)
+STAGE1_NUM_SPRITES:    equ 17     ; 2 player + 4 laser + 10 enemy + 1 enemy shot
 STAGE1_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE1_PLAYER_START_Y: equ 168    ; Player start Y coordinate (spans rows 168..183)
 STAGE1_ENEMY0_START_X: equ 200    ; Enemy 0 start X coordinate
@@ -11,6 +11,10 @@ STAGE1_ENEMY1_START_X: equ 180    ; Enemy 1 start X coordinate
 STAGE1_ENEMY1_START_Y: equ 50     ; Enemy 1 start Y coordinate
 STAGE1_ENEMY2_START_X: equ 190    ; Enemy 2 start X coordinate
 STAGE1_ENEMY2_START_Y: equ 100    ; Enemy 2 start Y coordinate
+STAGE1_ENEMY3_START_X: equ 215    ; Enemy 3 start X coordinate
+STAGE1_ENEMY3_START_Y: equ 30     ; Enemy 3 start Y coordinate
+STAGE1_ENEMY4_START_X: equ 230    ; Enemy 4 start X coordinate
+STAGE1_ENEMY4_START_Y: equ 120    ; Enemy 4 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
 STAGE1_WIN_FRAMES:     equ 30     ; Post-victory delay before Won screen (0.5 seconds at 60 Hz)
@@ -55,6 +59,7 @@ stage1:
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
   call reset_enemy_state          ; Reset enemy anim timer & set all enemies alive
   call reset_cannon_state         ; Reset cannon facing (left) & clear dirty flag
+  call reset_enemy_shots          ; Clear all enemy projectile slots
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after all enemies die
@@ -72,8 +77,8 @@ stage1:
   ; ==========================================================================
   ; Phase: Render (VBlank-Only VRAM Updates)
   ; ==========================================================================
-  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (12)
-  call load_sprite_attributes_rotated ; Upload SAT with slots 2..11 rotated per frame
+  ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (17)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
 
   ld a, (cannon_dirty)            ; Did the cannon change facing?
   or a                            ; Test dirty flag
@@ -90,7 +95,8 @@ stage1:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_enemies             ; Move/animate live enemies or tick explosions
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
-  call update_cannon              ; Point cannon left (X < 120) or right (X >= 120)
+  call move_enemy_shots           ; Advance in-flight enemy projectiles
+  call update_cannon              ; Track player X and fire when Y-aligned
 
   ld a, (player_alive)            ; Is player still alive?
   or a                            ; 0 = dead, 1 = alive
@@ -110,6 +116,8 @@ stage1:
   jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
   call check_player_lethal_collision ; Did player touch a lethal tile (e.g. cannon)?
   jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
+  call check_player_enemy_shot_collision ; Did an enemy shot hit the player?
+  jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jr .stage1_loop                 ; Continue Stage 1
 
@@ -123,8 +131,7 @@ stage1:
   jr .stage1_loop                 ; Keep running Stage 1 during death delay
 
 .stage1_player_dead:
-  ld hl, player_death_timer       ; Point to post-death frame counter
-  dec (hl)                        ; Count down 1 frame
+  call update_player_death        ; Tick death countdown & swap explosion frame
   jr nz, .stage1_loop             ; Keep waiting until all 120 frames elapse
 
   ld a, STATE_GAME_OVER           ; Transition to Game Over screen
@@ -178,3 +185,8 @@ stage1_sprites_attributes_data:
   defb STAGE1_ENEMY1_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY1_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 9: enemy 1 white
   defb STAGE1_ENEMY2_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY2_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 10: enemy 2 gray
   defb STAGE1_ENEMY2_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY2_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 11: enemy 2 white
+  defb STAGE1_ENEMY3_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY3_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 12: enemy 3 gray
+  defb STAGE1_ENEMY3_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY3_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 13: enemy 3 white
+  defb STAGE1_ENEMY4_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY4_START_X, SPRITE_ENEMY_GRAY,         GRAY       ; Sprite 14: enemy 4 gray
+  defb STAGE1_ENEMY4_START_Y - SPRITE_Y_BIAS, STAGE1_ENEMY4_START_X, SPRITE_ENEMY_WHITE,        WHITE      ; Sprite 15: enemy 4 white
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_CANNON_SHOOT,       RED        ; Sprite 16: cannon shot (hidden)

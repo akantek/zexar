@@ -2,13 +2,22 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Non-Mobile Ground Cannon Configuration (Bank 2: Rows 17-18, Cols 15-16) ---
-CANNON_ROW:       equ 17          ; Top tile row of 2x2 cannon (Bank 2 row 1)
-CANNON_COL:       equ 15          ; Left tile column of 2x2 cannon
-CANNON_X:         equ CANNON_COL * 8 ; Screen X of cannon (120)
-CANNON_VRAM1:     equ VRAM_PNT + CANNON_ROW * SCREEN_COLS + CANNON_COL
-CANNON_VRAM2:     equ CANNON_VRAM1 + SCREEN_COLS
-CANNON_DIR_RIGHT: equ 0           ; cannon0_* (player X >= cannon X)
-CANNON_DIR_LEFT:  equ 1           ; cannon1_* (player X <  cannon X)
+CANNON_ROW:          equ 17       ; Top tile row of 2x2 cannon (Bank 2 row 1)
+CANNON_COL:          equ 15       ; Left tile column of 2x2 cannon
+CANNON_X:            equ CANNON_COL * 8 ; Screen X of cannon (120)
+CANNON_Y:            equ CANNON_ROW * 8 ; Top screen Y of 2x2 cannon (136)
+CANNON_H:            equ 16       ; Height of 2x2 cannon (136..151)
+CANNON_VRAM1:        equ VRAM_PNT + CANNON_ROW * SCREEN_COLS + CANNON_COL
+CANNON_VRAM2:        equ CANNON_VRAM1 + SCREEN_COLS
+CANNON_DIR_RIGHT:    equ 0        ; cannon0_* (player X >= cannon X)
+CANNON_DIR_LEFT:     equ 1        ; cannon1_* (player X <  cannon X)
+
+; --- Cannon Projectile Spawn Configuration (Uses enemy_shot.asm Slot 0) ---
+CANNON_SHOT_SLOT:    equ 0        ; Dedicated slot in enemy_shot_active (max 1 visible)
+CANNON_SHOT_Y:       equ CANNON_Y + 6  ; Barrel Y (142..143, rows 6-7 of row 17)
+CANNON_SHOT_X_LEFT:  equ CANNON_X - 2  ; Left muzzle spawn X (118)
+CANNON_SHOT_X_RIGHT: equ CANNON_X + 16 ; Right muzzle spawn X (136)
+CANNON_SHOT_COLOR:   equ RED      ; Projectile color (RED)
 
 
 ; ==============================================================================
@@ -29,13 +38,17 @@ reset_cannon_state:
 
 ; ==============================================================================
 ; Routine:      update_cannon
-; Description:  Chooses cannon1 (left) when player X < CANNON_X (120) or
-;               cannon0 (right) when player X >= CANNON_X. Sets cannon_dirty
-;               only when the facing changes so VBlank redraws the 2x2 Name
-;               Table tiles via print_text.
-; Destroys:     A, B
+; Description:  1. Tracks player X: chooses cannon1 (left) when player X <
+;                  CANNON_X (120) or cannon0 (right) when X >= 120, setting
+;                  cannon_dirty only when the facing changes.
+;               2. Fires a RED cannon_shoot via spawn_enemy_shot (slot 0) only
+;                  if the player is alive, no cannon shot is currently visible,
+;                  and the player's vertical hitbox overlaps the cannon's Y
+;                  band (136..151).
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 update_cannon:
+  ; --- 1. Update Facing Direction Based on Player X ---
   ld a, (sprite0_x)               ; Load player screen X coordinate
   cp CANNON_X                     ; Is player X < cannon X (120)?
   ld b, CANNON_DIR_RIGHT          ; Default: player X >= cannon X -> cannon0 (right)
@@ -44,12 +57,60 @@ update_cannon:
 .update_cannon_compare:
   ld a, (cannon_dir)              ; Compare with current cannon direction
   cp b                            ; Unchanged?
-  ret z                           ; Yes -> no VRAM update needed
+  jr z, .update_cannon_try_fire   ; Yes -> skip redraw, check firing trigger
   ld a, b                         ; Store new direction
   ld (cannon_dir), a              ; Save active cannon direction
   ld a, 1                         ; Mark dirty for next VBlank redraw
   ld (cannon_dirty), a            ; Queue draw_cannon
-  ret                             ; Return to caller
+
+  ; --- 2. Fire Only If Player Alive, No Shot Visible, & Player Y Aligned ---
+.update_cannon_try_fire:
+  ld a, (player_alive)            ; Do not fire after player is dead
+  or a
+  ret z
+  ld a, (enemy_shot_active + CANNON_SHOT_SLOT) ; Is a cannon shot already visible?
+  or a
+  ret nz                          ; Yes -> wait until it disappears
+
+  ; Compute player form-specific vertical hitbox (A = py, C = height)
+  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
+  ld a, (sprite0_y)               ; Load player SAT Y
+  inc a                           ; Convert to screen Y (0..191)
+  ld b, a                         ; Save screen Y in B
+  ld a, (player_state)            ; Check current player form
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
+  ld a, b                         ; Restore screen Y (preserves Z flag)
+  jr nz, .cannon_check_y          ; Robot -> use full 16 px height
+  add a, SHIP_HIT_Y_OFF           ; Spaceship hull starts at row 4
+  ld c, SHIP_HIT_H                ; Spaceship hull height (7 px)
+
+.cannon_check_y:
+  sub CANNON_Y                    ; A = py - CANNON_Y (C set if py < 136)
+  jr c, .cannon_player_above      ; Player above cannon -> test (136 - py) < player_h
+  cp CANNON_H                     ; py >= 136: overlap iff (py - 136) < 16
+  ret nc                          ; Below cannon -> do not fire
+  jr .cannon_fire                 ; Y aligned -> fire!
+
+.cannon_player_above:
+  neg                             ; A = CANNON_Y - py
+  cp c                            ; Overlap iff (136 - py) < player_h (16 or 7)
+  ret nc                          ; Above cannon -> do not fire
+
+.cannon_fire:
+  ld a, (cannon_dir)              ; Choose muzzle X & direction from facing
+  or a                            ; CANNON_DIR_RIGHT (0)?
+  jr nz, .cannon_fire_left        ; No -> fire left
+  ld b, ENEMY_SHOT_DIR_RIGHT      ; Flying right
+  ld d, CANNON_SHOT_X_RIGHT       ; Right muzzle X (136)
+  jr .cannon_fire_spawn
+.cannon_fire_left:
+  ld b, ENEMY_SHOT_DIR_LEFT       ; Flying left
+  ld d, CANNON_SHOT_X_LEFT        ; Left muzzle X (118)
+.cannon_fire_spawn:
+  ld e, CANNON_SHOT_Y - SPRITE_Y_BIAS ; Barrel SAT Y (141 -> screen Y 142)
+  ld c, CANNON_SHOT_COLOR         ; RED
+  ld a, CANNON_SHOT_SLOT          ; Dedicated cannon shot slot (0)
+  jp spawn_enemy_shot             ; Spawn projectile via enemy_shot.asm & return
 
 
 ; ==============================================================================

@@ -30,7 +30,9 @@ PLAYER_GRAVITY_SPEED:    equ 8    ; Robot falls up to 8 px/frame when not jumpin
 PLAYER_JUMP_VX:          equ 1    ; Horizontal speed during UP+LEFT / UP+RIGHT jump
 JUMP_ARC_FALL_IDX:       equ 13   ; First descending entry (+1) on ceiling bonk
 JUMP_ARC_END:            equ $80  ; End-of-table sentinel in player_jump_arc_table
-PLAYER_DEATH_FRAMES:     equ 120  ; Post-death freeze before Game Over (2s at 60 Hz)
+PLAYER_DEATH_FRAMES:      equ 120  ; Post-death freeze before Game Over (2s at 60 Hz)
+PLAYER_EXPLODE_STAGE2_AT: equ PLAYER_DEATH_FRAMES - 30 ; 90 left -> explosion_2 (frames 31..90)
+PLAYER_EXPLODE_STAGE3_AT: equ 30                       ; 30 left -> explosion (frames 91..120)
 
 
 ; ==============================================================================
@@ -87,6 +89,42 @@ kill_player:
   ld a, YELLOW                    ; Set Sprite 1 color to YELLOW
   ld (sprite1_color), a
   jp player_explosion_fx          ; Trigger non-blocking explosion SFX & return
+
+
+; ==============================================================================
+; Routine:      update_player_death
+; Description:  Ticks player_death_timer down from 120 to 0:
+;                 Frames  1..30:  player_explosion   (initial flash)
+;                 Frames 31..90:  player_explosion_2 (expanded fireball)
+;                 Frames 91..120: player_explosion   (shrinking flash)
+; Outputs:      Z flag = Set (Z) when countdown reaches 0, Clear (NZ) otherwise
+; Destroys:     A, HL
+; ==============================================================================
+update_player_death:
+  ld hl, player_death_timer       ; Point to post-death frame counter
+  dec (hl)                        ; Decrement remaining frames (120 -> 0)
+  ret z                           ; Reached 0 -> return Z (transition to Game Over)
+  ld a, (hl)                      ; Load remaining frame count
+  cp PLAYER_EXPLODE_STAGE2_AT     ; Elapsed 30 frames (90 remaining)?
+  jr z, .update_player_death_s2   ; Yes -> expand to player_explosion_2
+  cp PLAYER_EXPLODE_STAGE3_AT     ; Elapsed 90 frames (30 remaining)?
+  jr nz, .update_player_death_wait ; No -> keep current explosion sprite
+
+  ld a, SPRITE_PLAYER_EXPLOSION_RED    ; Frames 91..120: back to player_explosion red
+  ld (sprite0_pat), a
+  ld a, SPRITE_PLAYER_EXPLOSION_YELLOW ; Frames 91..120: back to player_explosion yellow
+  ld (sprite1_pat), a
+  jr .update_player_death_wait
+
+.update_player_death_s2:
+  ld a, SPRITE_PLAYER_EXPLOSION_2_RED    ; Frames 31..90: explosion_2 red layer
+  ld (sprite0_pat), a
+  ld a, SPRITE_PLAYER_EXPLOSION_2_YELLOW ; Frames 31..90: explosion_2 yellow layer
+  ld (sprite1_pat), a
+
+.update_player_death_wait:
+  or 1                            ; Ensure NZ (still counting down)
+  ret                             ; Return NZ
 
 
 ; ==============================================================================

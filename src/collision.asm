@@ -433,3 +433,88 @@ check_laser_enemy_collision:
   pop bc                          ; Restore caller's BC
   xor a                           ; Set Z flag (no collision)
   ret                             ; Return Z
+
+
+; ==============================================================================
+; Routine:      check_player_enemy_shot_collision
+; Description:  Tests AABB overlap between the player's form-specific hitbox
+;               (16x16 robot / 16x7 spaceship hull at +4 Y) and all active
+;               ENEMY_SHOT_MAX enemy projectiles (2x2). On impact, hides the
+;               hitting projectile and marks its slot inactive.
+;
+; Inputs:       player_state, sprite0_x/y, enemy_shot_active[0..N-1],
+;               ENEMY_SHOT_SAT_BASE
+; Outputs:      Z flag = Set (Z) if safe, Clear (NZ) if hit by an enemy shot
+; Destroys:     A, BC, DE, HL, IX
+; ==============================================================================
+check_player_enemy_shot_collision:
+  ; --- 1. Precompute Player Hitbox (D = X, E = screen Y, C = height) ---
+  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
+  ld a, (sprite0_y)               ; Load player SAT Y
+  inc a                           ; Convert to screen Y (0..191)
+  ld e, a                         ; E = player screen Y
+  ld a, (player_state)            ; Check current player form
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
+  jr nz, .player_eshot_init_x     ; Robot / transforming -> full 16 px height
+  ld a, e                         ; Spaceship hull starts at row 4
+  add a, SHIP_HIT_Y_OFF           ; E = player screen Y + 4
+  ld e, a
+  ld c, SHIP_HIT_H                ; C = spaceship hull height (7 px)
+.player_eshot_init_x:
+  ld a, (sprite0_x)               ; Load player X
+  ld d, a                         ; D = player X
+
+  ; --- 2. Test Player Against All Active Enemy Shots ---
+  ld ix, ENEMY_SHOT_SAT_BASE      ; IX = &sprite16_y (+4 bytes per shot)
+  ld hl, enemy_shot_active        ; HL = &enemy_shot_active[0]
+  ld b, ENEMY_SHOT_MAX            ; Number of enemy shot slots
+
+.player_eshot_loop:
+  ld a, (hl)                      ; Is shot slot active?
+  or a                            ; ENEMY_SHOT_INACTIVE (0)?
+  jr z, .player_eshot_next        ; Idle -> skip
+
+  ; Vertical Overlap Check: compare A (shot screen Y) vs E (player screen Y)
+  ld a, (ix + 0)                  ; Load shot SAT Y
+  inc a                           ; Convert to screen Y (0..191)
+  sub e                           ; A = sy - py (C set if sy < py, shot above)
+  jr c, .player_eshot_below       ; Shot above player -> test (py - sy) < ENEMY_SHOT_HIT_H
+  cp c                            ; sy >= py: overlap iff (sy - py) < player height C
+  jr nc, .player_eshot_next       ; Separated vertically -> next shot
+  jr .player_eshot_check_x        ; Overlaps in Y -> check X
+
+.player_eshot_below:
+  neg                             ; A = py - sy
+  cp ENEMY_SHOT_HIT_H             ; Overlap iff (py - sy) < 2
+  jr nc, .player_eshot_next       ; Separated vertically -> next shot
+
+  ; Horizontal Overlap Check: compare (ix + 1) (shot X) vs D (player X)
+.player_eshot_check_x:
+  ld a, (ix + 1)                  ; Load shot X (sx)
+  sub d                           ; A = sx - px (C set if sx < px, shot left)
+  jr c, .player_eshot_right       ; Shot left of player -> test (px - sx) < ENEMY_SHOT_HIT_W
+  cp PLAYER_HIT_W                 ; sx >= px: overlap iff (sx - px) < 16
+  jr nc, .player_eshot_next       ; Separated horizontally -> next shot
+  jr .player_eshot_hit            ; Hit!
+
+.player_eshot_right:
+  neg                             ; A = px - sx
+  cp ENEMY_SHOT_HIT_W             ; Overlap iff (px - sx) < 2
+  jr nc, .player_eshot_next       ; Separated horizontally -> next shot
+
+.player_eshot_hit:
+  ld (ix + 0), SPRITE_OFFSCREEN_Y ; Hide hitting projectile off-screen
+  ld (hl), ENEMY_SHOT_INACTIVE    ; Free projectile slot
+  or 1                            ; Force NZ (player hit!)
+  ret                             ; Return NZ
+
+.player_eshot_next:
+  push de                         ; Preserve player (D=px, E=py)
+  ld de, SAT_ENTRY_SIZE           ; 4 bytes per single-layer shot sprite
+  add ix, de                      ; Advance IX to next shot SAT entry
+  pop de                          ; Restore player (D=px, E=py)
+  inc hl                          ; Advance HL to next enemy_shot_active[i]
+  djnz .player_eshot_loop         ; Test remaining shot slots
+
+  xor a                           ; No hit -> set Z flag
+  ret                             ; Return Z

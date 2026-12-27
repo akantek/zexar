@@ -45,6 +45,9 @@ SPRITE_PLAYER_EXPLOSION_RED: equ 148
 SPRITE_PLAYER_EXPLOSION_YELLOW: equ 152
 SPRITE_ENEMY_EXPLOSION_LIGHT_BLUE: equ 156
 SPRITE_ENEMY_EXPLOSION_DARK_BLUE: equ 160
+SPRITE_PLAYER_EXPLOSION_2_RED: equ 164
+SPRITE_PLAYER_EXPLOSION_2_YELLOW: equ 168
+SPRITE_CANNON_SHOOT: equ 172
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
@@ -1559,6 +1562,117 @@ _enemy_explosion_dark_blue_pattern:
   defb %00000000
   defb %00000000
   defb %00010000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_player_explosion_2_red_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000001
+  defb %00000111
+  defb %00001100
+  defb %00011000
+  defb %00110000
+  defb %01110000
+  defb %11100000
+  ; Bottom-Left
+  defb %01110000
+  defb %00110000
+  defb %00011000
+  defb %00001100
+  defb %00000111
+  defb %00000001
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %10000000
+  defb %11100000
+  defb %00110000
+  defb %00011000
+  defb %00001100
+  defb %00001110
+  defb %00000111
+  ; Bottom-Right
+  defb %00001100
+  defb %00001100
+  defb %00011000
+  defb %00110000
+  defb %11100000
+  defb %10000000
+  defb %00000000
+  defb %00000000
+_player_explosion_2_yellow_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000011
+  defb %00000111
+  defb %00001111
+  defb %00001111
+  defb %00011111
+  ; Bottom-Left
+  defb %00001111
+  defb %00001111
+  defb %00000111
+  defb %00000011
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %11000000
+  defb %11100000
+  defb %11110000
+  defb %11110000
+  defb %11111000
+  ; Bottom-Right
+  defb %11110000
+  defb %11110000
+  defb %11100000
+  defb %11000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_cannon_shoot_pattern:
+  ; Top-Left
+  defb %11000000
+  defb %11000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
