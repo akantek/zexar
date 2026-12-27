@@ -16,7 +16,7 @@ push_fire_visible:      equ $C011  ; 1 Byte (0 = hidden, 1 = shown)
 push_fire_dirty:        equ $C012  ; 1 Byte (1 = redraw text during next VBlank)
 push_fire_blink_rate:   equ $C013  ; 1 Byte (blink period: 90 idle, 10 after Space)
 intro_exit_timer:       equ $C014  ; 1 Byte (countdown frames after Space before stage1)
-game_state:             equ $C015  ; 1 Byte (0 = STATE_INTRO, 1 = STATE_GAME_OVER, 2 = STATE_STAGE1)
+game_state:             equ $C015  ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
 title_shimmer_pos:      equ $C016  ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
 title_shimmer_timer:    equ $C017  ; 1 Byte (frame divider for title shimmer speed)
 title_shimmer_dirty:    equ $C018  ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
@@ -30,6 +30,11 @@ player_jump_idx:        equ $C022  ; 1 Byte (0 = not jumping, 1..23 = index into
 player_jump_vx:         equ $C023  ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
 fx_ptr:                 equ $C024  ; 2 Bytes ($C024-$C025): active FX stream pointer (0 = idle)
 enemy_anim_timer:       equ $C026  ; 1 Byte (frame counter for Stage 1 enemy animation)
+player_alive:           equ $C027  ; 1 Byte (1 = alive, 0 = dead)
+player_death_timer:     equ $C028  ; 1 Byte (frames left after death before Game Over)
+enemy_state:            equ $C029  ; 1 Byte (0 = dead/hidden, 1 = alive, 2 = exploding)
+enemy_explode_timer:    equ $C02A  ; 1 Byte (frames left to display enemy explosion)
+stage1_win_timer:       equ $C02B  ; 1 Byte (frames left after enemy dies before Won screen)
 
 shadow_sat:      equ $C120
 

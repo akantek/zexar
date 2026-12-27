@@ -9,6 +9,8 @@ STAGE1_ENEMY0_START_X: equ 200    ; Enemy 0 start X coordinate
 STAGE1_ENEMY0_START_Y: equ 80     ; Enemy 0 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
+STAGE1_DEATH_FRAMES:   equ 120    ; Post-death freeze before Game Over (2 seconds at 60 Hz)
+STAGE1_WIN_FRAMES:     equ 30     ; Post-victory delay before Won screen (0.5 seconds at 60 Hz)
 STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
 STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TITLE_COL
@@ -56,6 +58,13 @@ stage1:
   ld (player_laser_cooldown), a   ; Ready to fire immediately at stage start
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
+  ld (enemy_explode_timer), a     ; Clear enemy explosion countdown
+  ld (player_death_timer), a      ; Clear post-death countdown
+  ld a, 1                         ; A = 1 (alive / ENEMY_STATE_ALIVE)
+  ld (player_alive), a            ; Player starts Stage 1 alive
+  ld (enemy_state), a             ; Enemy starts Stage 1 alive
+  ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after enemy dies
+  ld (stage1_win_timer), a        ; Preload post-victory countdown
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
@@ -76,14 +85,59 @@ stage1:
   ; ==========================================================================
   ; Phase: Input & Update
   ; ==========================================================================
-  call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
+  call update_enemy               ; Cycle enemy sprite pattern every 4 frames
+  call move_player_lasers         ; Advance in-flight lasers (even during death delay)
+
+  ld a, (player_alive)            ; Is player still alive?
+  or a                            ; 0 = dead, 1 = alive
+  jr z, .stage1_player_dead       ; Dead -> skip keypad/player updates & count down
+
+  ld a, (enemy_state)             ; Did the enemy finish exploding?
+  or a                            ; ENEMY_STATE_DEAD (0)?
+  jr nz, .stage1_player_controls  ; Alive or still exploding -> keep playing
+  ld hl, stage1_win_timer         ; Enemy dead -> count down 30 frames (0.5s)
+  dec (hl)                        ; Decrement remaining victory delay frames
+  jr z, .stage1_won               ; 30 frames elapsed -> transition to Won screen
+
+.stage1_player_controls:
+  call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
-  call update_player_laser        ; Fire laser on Space & advance active bolts
-  call update_enemy               ; Cycle enemy sprite pattern every 4 frames
+  call check_player_enemy_collision ; Did player touch the enemy?
+  jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
+  call fire_player_laser          ; Fire laser on Space (only while alive)
+  jr .stage1_loop                 ; Continue Stage 1
 
-  jr .stage1_loop                 ; Stay on stage 1
+.stage1_won:
+  ld a, STATE_WON                 ; Transition to Victory screen
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return to main_loop -> dispatches won
+
+.stage1_player_hit:
+  xor a                           ; A = 0 (dead)
+  ld (player_alive), a            ; Mark player dead
+  ld a, STAGE1_DEATH_FRAMES       ; 120 frames (2 seconds at 60 Hz)
+  ld (player_death_timer), a      ; Start post-death delay before Game Over
+  ld a, SPRITE_PLAYER_EXPLOSION_RED    ; Switch Sprite 0 to explosion red layer
+  ld (sprite0_pat), a
+  ld a, RED                       ; Set Sprite 0 color to RED
+  ld (sprite0_color), a
+  ld a, SPRITE_PLAYER_EXPLOSION_YELLOW ; Switch Sprite 1 to explosion yellow layer
+  ld (sprite1_pat), a
+  ld a, YELLOW                    ; Set Sprite 1 color to YELLOW
+  ld (sprite1_color), a
+  call player_explosion_fx        ; Trigger non-blocking explosion SFX (via update_fx)
+  jr .stage1_loop                 ; Keep running Stage 1 during death delay
+
+.stage1_player_dead:
+  ld hl, player_death_timer       ; Point to post-death frame counter
+  dec (hl)                        ; Count down 1 frame
+  jr nz, .stage1_loop             ; Keep waiting until all 120 frames elapse
+
+  ld a, STATE_GAME_OVER           ; Transition to Game Over screen
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return to main_loop -> dispatches game_over
 
 
 ; ==============================================================================

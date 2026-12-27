@@ -567,22 +567,19 @@ apply_player_gravity:
 
 
 ; ==============================================================================
-; Routine:      update_player_laser
-; Description:  Updates the player's 4 laser sprite slots (Sprites 2..5 in
-;               shadow_sat). Each active laser moves by LASER_SPEED (4 px/frame)
-;               in its stored direction (1 = right, 2 = left) and hides
-;               off-screen once it exits SCREEN 2 (< 0 or > 255). On a fresh
-;               SPACE press, spawns a LIGHT_BLUE laser into the first free slot:
-;               spaceship always fires right from (X + 12, Y + 6); robot and
-;               transforming states follow player_facing (right from X + 12,
-;               left from X + 0). An 8-frame cooldown applies only while another
-;               laser is visible.
-; Inputs:       curr_keys, prev_keys, player_state, player_facing
+; Routine:      move_player_lasers
+; Description:  Advances all 4 player laser sprite slots (Sprites 2..5 in
+;               shadow_sat) by LASER_SPEED (4 px/frame) in their stored
+;               direction (1 = right, 2 = left), hiding and freeing any bolt
+;               that exits SCREEN 2 or hits a solid tile. Also updates the
+;               8-frame inter-shot cooldown (cleared immediately when no bolts
+;               remain visible). Safe to call even while the player is dead.
+; Inputs:       player_laser_active[0..3], player_laser_cooldown, sprite2..5
 ; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
 ;               sprite2..sprite5 entries in shadow_sat
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
-update_player_laser:
+move_player_lasers:
   ; --- 1. Advance All 4 Active Laser Slots & Track If Any Remain Visible ---
   ld hl, sprite2_y                ; First laser SAT entry (Sprites 2..5)
   ld de, player_laser_active      ; First laser state byte (0=idle, 1=right, 2=left)
@@ -614,10 +611,20 @@ update_player_laser:
   push de                         ; Save player_laser_active pointer
   ld d, a                         ; D = updated laser X
   ld e, (hl)                      ; E = laser SAT Y
+  push de                         ; Save (laser_x, laser_sat_y) for enemy check
   call check_laser_collision      ; Hit a solid tile? (preserves BC)
-  pop de                          ; Restore player_laser_active pointer (flags intact)
-  pop hl                          ; Restore SAT entry pointer (flags intact)
-  jr nz, .update_laser_hit_solid  ; Solid tile hit -> hide & free slot
+  pop de                          ; Restore (D=laser_x, E=laser_sat_y) (flags intact)
+  jr nz, .update_laser_pop_hit    ; Solid tile hit -> despawn laser
+  call check_laser_enemy_collision ; Hit the enemy? (preserves BC)
+  jr z, .update_laser_clear       ; No hit -> keep laser flying
+  call explode_enemy              ; Enemy hit -> switch enemy to explosion (preserves BC)
+.update_laser_pop_hit:
+  pop de                          ; Restore player_laser_active pointer
+  pop hl                          ; Restore SAT entry pointer
+  jr .update_laser_hit_solid      ; Hide laser & free slot
+.update_laser_clear:
+  pop de                          ; Restore player_laser_active pointer
+  pop hl                          ; Restore SAT entry pointer
   ld c, 1                         ; At least one laser is still visible on screen
   jr .update_laser_step_next      ; Continue to next slot
 
@@ -639,22 +646,41 @@ update_player_laser:
   ; --- 2. Update Cooldown (Only Applies While Any Laser Is Still Visible) ---
   ld a, c                         ; Was any laser still active after stepping?
   or a                            ; Test C (0 = none visible, 1 = at least one)
-  jr nz, .update_laser_tick_cd    ; Visible -> enforce/decrement 8-frame cooldown
+  jr nz, .update_laser_tick_cd    ; Visible -> decrement 8-frame cooldown
 
   xor a                           ; No lasers visible -> clear cooldown immediately
   ld (player_laser_cooldown), a   ; Player may fire again at any time
-  jr .update_laser_check_fire     ; Check SPACE trigger
+  ret                             ; Return to caller
 
 .update_laser_tick_cd:
   ld hl, player_laser_cooldown    ; Point to inter-shot cooldown counter
   ld a, (hl)                      ; Load remaining cooldown frames
   or a                            ; Already at 0?
-  jr z, .update_laser_check_fire  ; Yes -> firing allowed
+  ret z                           ; Yes -> firing allowed
   dec (hl)                        ; Decrement cooldown by 1 frame
-  ret nz                          ; Still > 0 -> wait before allowing next shot
+  ret                             ; Return to caller
 
-.update_laser_check_fire:
-  ; --- 3. Fire on Fresh SPACE Press (0 now, 1 last frame) ---
+
+; ==============================================================================
+; Routine:      fire_player_laser
+; Description:  On a fresh SPACE press (and when player_laser_cooldown == 0),
+;               spawns a LIGHT_BLUE laser into the first free slot (Sprites
+;               2..5): spaceship always fires right from (X + 12, Y + 6);
+;               robot and transforming states follow player_facing (right from
+;               X + 12, left from X + 0).
+; Inputs:       curr_keys, prev_keys, player_state, player_facing,
+;               player_laser_cooldown
+; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
+;               the spawned spriteN entry in shadow_sat
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+fire_player_laser:
+  ; --- 1. Respect Inter-Shot Cooldown ---
+  ld a, (player_laser_cooldown)   ; Load remaining cooldown frames
+  or a                            ; Still cooling down?
+  ret nz                          ; Yes -> wait before allowing next shot
+
+  ; --- 2. Fire on Fresh SPACE Press (0 now, 1 last frame) ---
   ld a, (curr_keys)               ; Load current frame keypad state
   bit KEY_SPACE_BIT, a            ; Is SPACE pressed this frame (Z = pressed)?
   ret nz                          ; Not pressed -> done
@@ -662,7 +688,7 @@ update_player_laser:
   bit KEY_SPACE_BIT, a            ; Was SPACE already held last frame (Z = held)?
   ret z                           ; Still held -> wait for release before firing
 
-  ; --- 4. Spawn Into First Free Laser Slot (Sprites 2..5) ---
+  ; --- 3. Spawn Into First Free Laser Slot (Sprites 2..5) ---
   ld hl, sprite2_y                ; First laser SAT entry
   ld de, player_laser_active      ; First laser state byte
   ld b, PLAYER_MAX_LASERS         ; Search all 4 slots

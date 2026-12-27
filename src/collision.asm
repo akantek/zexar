@@ -15,6 +15,14 @@ LASER_HIT_RIGHT:   equ 4                                      ; Right edge X off
 LASER_HIT_TOP:     equ 0                                      ; Top edge Y offset
 LASER_HIT_BOTTOM:  equ 1                                      ; Bottom edge Y offset (2 px tall)
 
+; --- Sprite-vs-Sprite AABB Hitbox Dimensions ---
+PLAYER_HIT_W:      equ 16                                     ; Player sprite width (px)
+PLAYER_HIT_H:      equ 16                                     ; Player sprite height (px)
+ENEMY_HIT_W:       equ 13                                     ; Enemy sprite width (px)
+ENEMY_HIT_H:       equ 13                                     ; Enemy sprite height (px)
+LASER_HIT_W:       equ 5                                      ; Laser sprite width (px)
+LASER_HIT_H:       equ 2                                      ; Laser sprite height (px)
+
 
 ; ==============================================================================
 ; Routine:      is_pixel_solid
@@ -200,3 +208,119 @@ laser_hitbox_offsets:
   defb LASER_HIT_LEFT,  LASER_HIT_BOTTOM  ; Bottom-left (0, 1)
   defb LASER_HIT_RIGHT, LASER_HIT_BOTTOM  ; Bottom-right (4, 1)
   defb $FF                                ; End-of-table sentinel
+
+
+; ==============================================================================
+; Routine:      check_player_enemy_collision
+; Description:  Tests AABB overlap between the player sprite (sprite0, 16x16)
+;               and the Stage 1 enemy sprite (sprite6, 13x13). Returns clear if
+;               the enemy is hidden off-screen (SAT Y >= 192).
+;
+; Inputs:       sprite0_x, sprite0_y, sprite6_x, sprite6_y in shadow_sat
+; Outputs:      Z flag = Set (Z) if no collision, Clear (NZ) if touching
+; Destroys:     A, D, E
+; ==============================================================================
+check_player_enemy_collision:
+  ld a, (enemy_state)             ; Only alive enemies can hurt the player
+  cp ENEMY_STATE_ALIVE            ; Is enemy alive?
+  jr nz, .player_enemy_no_hit     ; Exploding or dead -> no collision
+  ld a, (sprite6_y)               ; Load enemy SAT Y
+  cp SPRITE_OFFSCREEN_Y           ; Hidden off-screen (>= 192)?
+  jr nc, .player_enemy_no_hit     ; Yes -> no collision
+  ld e, a                         ; E = enemy SAT Y
+
+  ; --- 1. Vertical Overlap Check (SAT Y difference == screen Y difference) ---
+  ld a, (sprite0_y)               ; A = player SAT Y
+  sub e                           ; A = py - ey (C set if py < ey)
+  jr c, .player_enemy_y_above     ; Player is above enemy -> test (ey - py) < PLAYER_HIT_H
+  cp ENEMY_HIT_H                  ; py >= ey: overlap iff (py - ey) < ENEMY_HIT_H
+  jr nc, .player_enemy_no_hit     ; Separated vertically -> no collision
+  jr .player_enemy_check_x        ; Overlaps in Y -> check X
+
+.player_enemy_y_above:
+  neg                             ; A = ey - py
+  cp PLAYER_HIT_H                 ; Overlap iff (ey - py) < PLAYER_HIT_H
+  jr nc, .player_enemy_no_hit     ; Separated vertically -> no collision
+
+  ; --- 2. Horizontal Overlap Check ---
+.player_enemy_check_x:
+  ld a, (sprite6_x)               ; Load enemy X
+  ld d, a                         ; D = enemy X
+  ld a, (sprite0_x)               ; A = player X
+  sub d                           ; A = px - ex (C set if px < ex)
+  jr c, .player_enemy_x_left      ; Player is left of enemy -> test (ex - px) < PLAYER_HIT_W
+  cp ENEMY_HIT_W                  ; px >= ex: overlap iff (px - ex) < ENEMY_HIT_W
+  jr nc, .player_enemy_no_hit     ; Separated horizontally -> no collision
+  or 1                            ; Force NZ (collision!)
+  ret                             ; Return NZ
+
+.player_enemy_x_left:
+  neg                             ; A = ex - px
+  cp PLAYER_HIT_W                 ; Overlap iff (ex - px) < PLAYER_HIT_W
+  jr nc, .player_enemy_no_hit     ; Separated horizontally -> no collision
+  or 1                            ; Force NZ (collision!)
+  ret                             ; Return NZ
+
+.player_enemy_no_hit:
+  xor a                           ; Set Z flag (no collision)
+  ret                             ; Return Z
+
+
+; ==============================================================================
+; Routine:      check_laser_enemy_collision
+; Description:  Tests AABB overlap between a 5x2 laser sprite at (D, E) and the
+;               13x13 enemy sprite (sprite6). Returns clear if the enemy is not
+;               alive (exploding or dead).
+;
+; Inputs:
+;   D = Laser sprite X coordinate (0..255)
+;   E = Laser sprite SAT Y coordinate (actual_screen_y - 1)
+;
+; Outputs:
+;   Z flag = Set (Z) if no collision, Clear (NZ) if laser hit enemy
+;
+; Destroys:
+;   A, L (BC, DE, H preserved)
+; ==============================================================================
+check_laser_enemy_collision:
+  ld a, (enemy_state)             ; Only alive enemies can be hit
+  cp ENEMY_STATE_ALIVE            ; Is enemy alive?
+  jr nz, .laser_enemy_no_hit      ; Exploding or dead -> no collision
+
+  ; --- 1. Vertical Overlap Check (SAT Y difference == screen Y difference) ---
+  ld a, (sprite6_y)               ; Load enemy SAT Y
+  ld l, a                         ; L = enemy SAT Y
+  ld a, e                         ; A = laser SAT Y
+  sub l                           ; A = ly - ey (C set if ly < ey)
+  jr c, .laser_enemy_y_above      ; Laser is above enemy -> test (ey - ly) < LASER_HIT_H
+  cp ENEMY_HIT_H                  ; ly >= ey: overlap iff (ly - ey) < ENEMY_HIT_H
+  jr nc, .laser_enemy_no_hit      ; Separated vertically -> no collision
+  jr .laser_enemy_check_x         ; Overlaps in Y -> check X
+
+.laser_enemy_y_above:
+  neg                             ; A = ey - ly
+  cp LASER_HIT_H                  ; Overlap iff (ey - ly) < LASER_HIT_H
+  jr nc, .laser_enemy_no_hit      ; Separated vertically -> no collision
+
+  ; --- 2. Horizontal Overlap Check ---
+.laser_enemy_check_x:
+  ld a, (sprite6_x)               ; Load enemy X
+  ld l, a                         ; L = enemy X
+  ld a, d                         ; A = laser X
+  sub l                           ; A = lx - ex (C set if lx < ex)
+  jr c, .laser_enemy_x_left       ; Laser is left of enemy -> test (ex - lx) < LASER_HIT_W
+  cp ENEMY_HIT_W                  ; lx >= ex: overlap iff (lx - ex) < ENEMY_HIT_W
+  jr nc, .laser_enemy_no_hit      ; Separated horizontally -> no collision
+  or 1                            ; Force NZ (hit!)
+  ret                             ; Return NZ
+
+.laser_enemy_x_left:
+  neg                             ; A = ex - lx
+  cp LASER_HIT_W                  ; Overlap iff (ex - lx) < LASER_HIT_W
+  jr nc, .laser_enemy_no_hit      ; Separated horizontally -> no collision
+  or 1                            ; Force NZ (hit!)
+  ret                             ; Return NZ
+
+.laser_enemy_no_hit:
+  xor a                           ; Set Z flag (no collision)
+  ret                             ; Return Z
