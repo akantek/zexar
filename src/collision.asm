@@ -17,7 +17,9 @@ LASER_HIT_BOTTOM:  equ 1                                      ; Bottom edge Y of
 
 ; --- Sprite-vs-Sprite AABB Hitbox Dimensions ---
 PLAYER_HIT_W:      equ 16                                     ; Player sprite width (px)
-PLAYER_HIT_H:      equ 16                                     ; Player sprite height (px)
+PLAYER_HIT_H:      equ 16                                     ; Robot / transforming height (px)
+SHIP_HIT_Y_OFF:    equ 4                                      ; Spaceship top blank rows (0..3)
+SHIP_HIT_H:        equ 7                                      ; Spaceship hull height (rows 4..10)
 ENEMY_HIT_W:       equ 13                                     ; Enemy sprite width (px)
 ENEMY_HIT_H:       equ 13                                     ; Enemy sprite height (px)
 LASER_HIT_W:       equ 5                                      ; Laser sprite width (px)
@@ -212,11 +214,13 @@ laser_hitbox_offsets:
 
 ; ==============================================================================
 ; Routine:      check_player_enemy_collision
-; Description:  Tests AABB overlap between the player sprite (sprite0, 16x16)
-;               and the Stage 1 enemy sprite (sprite6, 13x13). Returns clear if
-;               the enemy is hidden off-screen (SAT Y >= 192).
+; Description:  Tests AABB overlap between the player sprite (sprite0) and the
+;               Stage 1 enemy sprite (sprite6, 13x13). Uses a full 16x16 hitbox
+;               for robot/transforming states and a tighter 16x7 hitbox offset
+;               by +4 rows for spaceship mode (matching its opaque hull rows
+;               4..10). Returns clear if the enemy is not alive or off-screen.
 ;
-; Inputs:       sprite0_x, sprite0_y, sprite6_x, sprite6_y in shadow_sat
+; Inputs:       player_state, enemy_state, sprite0_x/y, sprite6_x/y
 ; Outputs:      Z flag = Set (Z) if no collision, Clear (NZ) if touching
 ; Destroys:     A, D, E
 ; ==============================================================================
@@ -229,20 +233,29 @@ check_player_enemy_collision:
   jr nc, .player_enemy_no_hit     ; Yes -> no collision
   ld e, a                         ; E = enemy SAT Y
 
-  ; --- 1. Vertical Overlap Check (SAT Y difference == screen Y difference) ---
-  ld a, (sprite0_y)               ; A = player SAT Y
+  ; --- 1. Select Form-Specific Vertical Hitbox (Robot 16px vs Ship 7px @ +4) ---
+  ld d, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
+  ld a, (player_state)            ; Check current player form
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship form?
+  ld a, (sprite0_y)               ; Load player SAT Y (preserves Z flag)
+  jr nz, .player_enemy_check_y    ; Robot / transforming -> use full 16 px height
+  add a, SHIP_HIT_Y_OFF           ; Spaceship hull starts at row 4
+  ld d, SHIP_HIT_H                ; Spaceship hull height (7 px: rows 4..10)
+
+  ; --- 2. Vertical Overlap Check (SAT Y difference == screen Y difference) ---
+.player_enemy_check_y:
   sub e                           ; A = py - ey (C set if py < ey)
-  jr c, .player_enemy_y_above     ; Player is above enemy -> test (ey - py) < PLAYER_HIT_H
+  jr c, .player_enemy_y_above     ; Player is above enemy -> test (ey - py) < D
   cp ENEMY_HIT_H                  ; py >= ey: overlap iff (py - ey) < ENEMY_HIT_H
   jr nc, .player_enemy_no_hit     ; Separated vertically -> no collision
   jr .player_enemy_check_x        ; Overlaps in Y -> check X
 
 .player_enemy_y_above:
   neg                             ; A = ey - py
-  cp PLAYER_HIT_H                 ; Overlap iff (ey - py) < PLAYER_HIT_H
+  cp d                            ; Overlap iff (ey - py) < active height (16 or 7)
   jr nc, .player_enemy_no_hit     ; Separated vertically -> no collision
 
-  ; --- 2. Horizontal Overlap Check ---
+  ; --- 3. Horizontal Overlap Check ---
 .player_enemy_check_x:
   ld a, (sprite6_x)               ; Load enemy X
   ld d, a                         ; D = enemy X
