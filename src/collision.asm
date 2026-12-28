@@ -272,6 +272,37 @@ laser_hitbox_offsets:
 
 
 ; ==============================================================================
+; Routine:      get_player_hitbox
+; Description:  Computes the player's form-specific screen-space hitbox:
+;               16x16 at (sprite0_x, sprite0_y + 1) in robot/transforming
+;               states, or 16x7 at (sprite0_x, sprite0_y + 1 + 4) in spaceship
+;               mode (matching its opaque hull rows 4..10).
+;
+; Inputs:       player_state, sprite0_x, sprite0_y
+; Outputs:      D = Player hitbox X (0..240)
+;               E = Player hitbox top screen Y (0..180)
+;               C = Player hitbox height (16 for robot/transform, 7 for ship)
+; Destroys:     A, C, DE (B, HL, IX preserved)
+; ==============================================================================
+get_player_hitbox:
+  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
+  ld a, (sprite0_y)               ; Load player SAT Y
+  inc a                           ; Convert to screen Y (0..191; $FF -> 0)
+  ld e, a                         ; E = player screen Y
+  ld a, (player_state)            ; Check current player form
+  cp PLAYER_STATE_SPACESHIP       ; In spaceship form?
+  jr nz, .get_player_hitbox_x     ; Robot / transforming -> keep full 16 px hitbox
+  ld a, e                         ; Spaceship hull starts at row 4
+  add a, SHIP_HIT_Y_OFF           ; E = player screen Y + 4
+  ld e, a
+  ld c, SHIP_HIT_H                ; C = spaceship hull height (7 px: rows 4..10)
+.get_player_hitbox_x:
+  ld a, (sprite0_x)               ; Load player X
+  ld d, a                         ; D = player X
+  ret                             ; Return (D=X, E=Y, C=H)
+
+
+; ==============================================================================
 ; Routine:      check_player_enemy_collision
 ; Description:  Tests AABB overlap between the player sprite (sprite0) and all
 ;               ENEMY_COUNT alive enemies (13x13, starting at ENEMY_SAT_BASE).
@@ -286,20 +317,7 @@ laser_hitbox_offsets:
 ; ==============================================================================
 check_player_enemy_collision:
   ; --- 1. Precompute Player Hitbox (D = X, E = screen Y, C = height) ---
-  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
-  ld a, (sprite0_y)               ; Load player SAT Y
-  inc a                           ; Convert to screen Y (0..191; $FF -> 0)
-  ld e, a                         ; E = player screen Y
-  ld a, (player_state)            ; Check current player form
-  cp PLAYER_STATE_SPACESHIP       ; In spaceship form?
-  jr nz, .player_enemy_init_x     ; Robot / transforming -> keep full 16 px hitbox
-  ld a, e                         ; Spaceship hull starts at row 4
-  add a, SHIP_HIT_Y_OFF           ; E = player screen Y + 4
-  ld e, a
-  ld c, SHIP_HIT_H                ; C = spaceship hull height (7 px: rows 4..10)
-.player_enemy_init_x:
-  ld a, (sprite0_x)               ; Load player X
-  ld d, a                         ; D = player X
+  call get_player_hitbox          ; D = px, E = py, C = height (16 or 7)
 
   ; --- 2. Test Player Against All Enemies ---
   ld ix, ENEMY_SAT_BASE           ; IX = &sprite6_y (+8 bytes per enemy)
@@ -449,20 +467,7 @@ check_laser_enemy_collision:
 ; ==============================================================================
 check_player_enemy_shot_collision:
   ; --- 1. Precompute Player Hitbox (D = X, E = screen Y, C = height) ---
-  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
-  ld a, (sprite0_y)               ; Load player SAT Y
-  inc a                           ; Convert to screen Y (0..191)
-  ld e, a                         ; E = player screen Y
-  ld a, (player_state)            ; Check current player form
-  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
-  jr nz, .player_eshot_init_x     ; Robot / transforming -> full 16 px height
-  ld a, e                         ; Spaceship hull starts at row 4
-  add a, SHIP_HIT_Y_OFF           ; E = player screen Y + 4
-  ld e, a
-  ld c, SHIP_HIT_H                ; C = spaceship hull height (7 px)
-.player_eshot_init_x:
-  ld a, (sprite0_x)               ; Load player X
-  ld d, a                         ; D = player X
+  call get_player_hitbox          ; D = px, E = py, C = height (16 or 7)
 
   ; --- 2. Test Player Against All Active Enemy Shots ---
   ld ix, ENEMY_SHOT_SAT_BASE      ; IX = &sprite16_y (+4 bytes per shot)

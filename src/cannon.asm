@@ -72,19 +72,9 @@ update_cannon:
   or a
   ret nz                          ; Yes -> wait until it disappears
 
-  ; Compute player form-specific vertical hitbox (A = py, C = height)
-  ld c, PLAYER_HIT_H              ; Default: robot / transforming height (16 px)
-  ld a, (sprite0_y)               ; Load player SAT Y
-  inc a                           ; Convert to screen Y (0..191)
-  ld b, a                         ; Save screen Y in B
-  ld a, (player_state)            ; Check current player form
-  cp PLAYER_STATE_SPACESHIP       ; In spaceship mode?
-  ld a, b                         ; Restore screen Y (preserves Z flag)
-  jr nz, .cannon_check_y          ; Robot -> use full 16 px height
-  add a, SHIP_HIT_Y_OFF           ; Spaceship hull starts at row 4
-  ld c, SHIP_HIT_H                ; Spaceship hull height (7 px)
-
-.cannon_check_y:
+  ; Check if player's form-specific vertical hitbox overlaps CANNON_Y..CANNON_Y+15
+  call get_player_hitbox          ; D = px, E = hitbox top screen Y, C = height (16 or 7)
+  ld a, e                         ; A = player hitbox top screen Y
   sub CANNON_Y                    ; A = py - CANNON_Y (C set if py < 136)
   jr c, .cannon_player_above      ; Player above cannon -> test (136 - py) < player_h
   cp CANNON_H                     ; py >= 136: overlap iff (py - 136) < 16
