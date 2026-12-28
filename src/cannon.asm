@@ -33,22 +33,53 @@ CANNON_VERT_SHOT_X_LEFT:  equ CANNON_X + 4 ; cannon5_up_left barrel tip X (124)
 CANNON_VERT_SHOT_X_RIGHT: equ CANNON_X + 10 ; cannon4_up_right barrel tip X (130)
 CANNON_DIAG_AIM_TOL:      equ 12           ; |dx - dy| <= 12 px firing corridor
 CANNON_SHOT_COLOR:        equ RED          ; Projectile color (RED)
+CANNON_FIRST_TILE:        equ $04          ; First cannon tile ID in Bank 2 ($04..$1B)
+CANNON_NUM_TILES:         equ 24           ; 6 orientations x 4 tiles each
+CANNON_CT_VRAM:           equ VRAM_CT_BANK2 + CANNON_FIRST_TILE * 8 ; Bank 2 CT base ($3020)
+CANNON_FLASH_FRAMES:      equ 10           ; Flash / stun duration (~0.17s at 60 Hz)
 
 
 ; ==============================================================================
 ; Routine:      reset_cannon_state
-; Description:  Initializes cannon tracking state for stage start (facing left
-;               to match the initial screenmap tiles, with no VBlank redraw
-;               pending).
-; Outputs:      cannon_dir = CANNON_DIR_LEFT, cannon_dirty = 0
+; Description:  Initializes cannon tracking and flash state for stage start
+;               (facing left, live/able to shoot, no VBlank redraw pending).
+; Outputs:      cannon_dir = CANNON_DIR_LEFT, cannon_live = 1,
+;               cannon_dirty = 0, cannon_flash_timer = 0, cannon_flash_dirty = 0
 ; Destroys:     A
 ; ==============================================================================
 reset_cannon_state:
   xor a                           ; A = 0
   ld (cannon_dirty), a            ; Screenmap already starts with cannon1 (left)
+  ld (cannon_flash_timer), a      ; No flash active
+  ld (cannon_flash_dirty), a      ; Normal palette already loaded by draw_screen_map
   ld a, CANNON_DIR_LEFT           ; Player starts at X=20 < 120 -> facing left
   ld (cannon_dir), a              ; Store initial cannon direction
+  ld a, 1                         ; A = 1 (live)
+  ld (cannon_live), a             ; Cannon starts live and able to shoot
   ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      hit_cannon
+; Description:  Triggered when a player laser hits a TILE_LETHAL cannon tile.
+;               If the cannon is currently live, switches cannon_live = 0 for
+;               CANNON_FLASH_FRAMES (10 frames) so it cannot shoot and queues
+;               cannon_flash_tile_color on the next VBlank. No-op while already
+;               flashed.
+; Outputs:      cannon_live = 0, cannon_flash_timer = 10, cannon_flash_dirty = 1
+; Destroys:     A (BC, DE, HL preserved)
+; ==============================================================================
+hit_cannon:
+  ld a, (cannon_live)             ; Already flashed / stunned?
+  or a
+  ret z                           ; Yes -> keep current 10-frame countdown
+  xor a                           ; A = 0 (flashed / cannot shoot)
+  ld (cannon_live), a
+  ld a, CANNON_FLASH_FRAMES       ; 10 frames flash duration
+  ld (cannon_flash_timer), a
+  ld a, 1
+  ld (cannon_flash_dirty), a      ; Queue flash palette upload on next VBlank
+  ret                             ; Return (BC, DE, HL preserved)
 
 
 ; ==============================================================================
@@ -65,6 +96,20 @@ reset_cannon_state:
 update_cannon:
   call update_cannon_facing       ; Update cannon_dir (0..5) and dirty flag
 
+  ld a, (cannon_live)             ; Is cannon live (normal colors)?
+  or a
+  jr nz, .update_cannon_check_fire ; Yes -> check firing triggers
+
+  ; Flashed/stunned: count down 10 frames, then restore normal colors & shooting
+  ld hl, cannon_flash_timer
+  dec (hl)                        ; Decrement flash countdown (10 -> 0)
+  ret nz                          ; Still flashed -> cannot shoot yet
+  ld a, 1
+  ld (cannon_live), a             ; Restore live state (can shoot next frame)
+  ld (cannon_flash_dirty), a      ; Queue normal-palette upload on next VBlank
+  ret
+
+.update_cannon_check_fire:
   ld a, (player_alive)            ; Do not fire after player is dead
   or a
   ret z
@@ -266,6 +311,45 @@ draw_cannon:
   inc hl                          ; Advance HL to bottom-row 2-tile string
   ld de, CANNON_VRAM2             ; Bottom row of 2x2 cannon (row 18, col 15)
   call print_text                 ; Write 2 bottom tiles
+  ei                              ; Re-enable interrupts
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      draw_cannon_color
+; Description:  Uploads either cannon_tile_color (when cannon_live == 1) or
+;               cannon_flash_tile_color (when cannon_live == 0) to all 24
+;               cannon tiles ($04..$1B) in Bank 2's Color Table ($3020).
+;               Call during VBlank only.
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+draw_cannon_color:
+  xor a                           ; A = 0
+  ld (cannon_flash_dirty), a      ; Clear dirty flag
+
+  ld a, (cannon_live)             ; 1 = normal palette, 0 = flash palette
+  or a
+  ld hl, stage1_screen_cannon_tile_color
+  jr nz, .draw_cannon_color_vram  ; Live -> restore normal colors
+  ld hl, stage1_screen_cannon_flash_tile_color ; Flashed -> use flash palette
+
+.draw_cannon_color_vram:
+  ex de, hl                       ; Save 8-byte palette pointer in DE
+  push de
+  ld de, CANNON_CT_VRAM           ; Destination: Bank 2 CT for tiles $04..$1B
+  di                              ; Protect VDP address latch during VBlank
+  call set_vram_write_address     ; Latch VRAM write address
+  pop de                          ; Restore 8-byte palette pointer in DE
+
+  ld a, CANNON_NUM_TILES          ; 24 contiguous cannon tiles ($04..$1B)
+  ld c, VDP_DATA_PORT             ; VDP data port for OTIR
+.draw_cannon_color_tile:
+  ld h, d                         ; HL = start of 8-byte palette
+  ld l, e
+  ld b, 8                         ; 8 color rows per tile
+  otir                            ; Write 8 color bytes
+  dec a                           ; Next tile
+  jr nz, .draw_cannon_color_tile  ; Repeat for all 24 tiles
   ei                              ; Re-enable interrupts
   ret                             ; Return to caller
 

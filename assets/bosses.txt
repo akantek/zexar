@@ -1,0 +1,78 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; Boss definitions for MSX1 SCREEN 2 (Option A: anchored tile hull + sprite overlays).
+; Generated into src/bosses.asm via tools/bosses.sh.
+; Use [grid] for a single static hull, or [frame 0], [frame 1], ... for animated/phase states.
+
+-- stage1_boss
+[anchor]
+x = 22
+y = 5
+tile_base = $80
+banks = 0, 1
+flash_frames = 10
+flash_palette = flash_color
+
+[palette armor_color]
+WHITE,      BLACK
+GRAY,       DARK_BLUE
+GRAY,       BLACK
+LIGHT_BLUE, DARK_BLUE
+DARK_BLUE,  BLACK
+GRAY,       DARK_BLUE
+GRAY,       BLACK
+BLACK,      BLACK
+
+[palette core_color]
+LIGHT_RED,  DARK_RED
+LIGHT_RED,  BLACK
+RED,        BLACK
+DARK_RED,   BLACK
+DARK_RED,   BLACK
+RED,        BLACK
+LIGHT_RED,  BLACK
+WHITE,      RED
+
+[palette flash_color]
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+WHITE, BLACK
+
+[tiles]
+. = empty (passable)
+A = title_border_left_up (solid) @armor_color
+B = title_border_up_tech (solid) @armor_color
+C = title_border_right_up (solid) @armor_color
+L = title_border_left (solid) @armor_color
+R = title_border_right (solid) @armor_color
+H = robo_tile_0 (solid) @armor_color
+X = berzerk (weak) @core_color
+D = title_border_left_down (solid) @armor_color
+E = title_border_down_tech (solid) @armor_color
+F = title_border_right_down (solid) @armor_color
+
+[frame 0]
+..ABBBBC
+.LHHHHHR
+.LH..HHR
+LHHXXHHR
+LHHXXHHR
+.LH..HHR
+.LHHHHHR
+..DEEEEF
+
+[frame 1]
+..ABBBBC
+.LHHHHHR
+.LH.XHHR
+LHH..HHR
+LHH..HHR
+.LH.XHHR
+.LHHHHHR
+..DEEEEF

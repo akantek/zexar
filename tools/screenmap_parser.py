@@ -28,7 +28,9 @@ MSX_COLORS = {
 TILE_FLAGS = {
     "passable": 0,
     "solid": 1,
+    "lethal": 2,
 }
+TILE_FLAG_NAMES = {v: k for k, v in TILE_FLAGS.items()}
 
 # Default single-character mappings for named punctuation/space glyphs in fonts.txt
 FONT_SPECIAL_GLYPHS = {
@@ -70,7 +72,7 @@ def read_tile_catalog(path, label_prefix=""):
                     )
                 if len(parts) > 2:
                     raise ValueError(
-                        f"{path}:{line_num}: Expected '-- <name> [passable|solid]'"
+                        f"{path}:{line_num}: Expected '-- <name> [passable|solid|lethal]'"
                     )
                 tile_name = parts[0]
                 flag_name = parts[1].lower() if len(parts) == 2 else "passable"
@@ -454,6 +456,15 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
                     color_to_label[color_bytes] = label
                     color_pool.append((label, color_bytes))
 
+    # Include any screen palettes (even if not directly assigned to a tile,
+    # e.g. runtime flash palettes) in the shared deduplicated color pool.
+    for screen in screens:
+        for pal_name, color_bytes in screen["palettes"].items():
+            if color_bytes not in color_to_label:
+                label = f"_sm_color_{len(color_pool)}"
+                color_to_label[color_bytes] = label
+                color_pool.append((label, color_bytes))
+
     return screens, color_pool, color_to_label
 
 
@@ -479,7 +490,8 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path, fonts_path=None
             f_out.write("; " + "=" * 65 + "\n\n")
 
             f_out.write("TILE_PASSABLE: equ $00\n")
-            f_out.write("TILE_SOLID:    equ $01\n\n")
+            f_out.write("TILE_SOLID:    equ $01\n")
+            f_out.write("TILE_LETHAL:   equ $02\n\n")
 
             for screen in screens:
                 sname = sanitize_ident(screen["name"])
@@ -492,7 +504,7 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path, fonts_path=None
                     )
                     f_out.write(f"  defb {len(entries)}\n")
                     for tile_id, display_name, flag_byte, pat_label, color_bytes in entries:
-                        flag_label = "solid" if flag_byte == 1 else "passable"
+                        flag_label = TILE_FLAG_NAMES.get(flag_byte, "passable")
                         col_label = color_to_label[color_bytes]
                         f_out.write(
                             f"  defb ${tile_id:02X}, ${flag_byte:02X} ; {display_name} ({flag_label})\n"
@@ -515,6 +527,15 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path, fonts_path=None
                 hex_bytes = ", ".join(f"${b:02X}" for b in color_bytes)
                 f_out.write(f"{label}:\n")
                 f_out.write(f"  defb {hex_bytes}\n")
+
+            for screen in screens:
+                if screen["palettes"]:
+                    sname = sanitize_ident(screen["name"])
+                    f_out.write(f"\n; --- {sname} Named Palettes ---\n")
+                    for pal_name, color_bytes in screen["palettes"].items():
+                        pname = sanitize_ident(pal_name)
+                        col_label = color_to_label[color_bytes]
+                        f_out.write(f"{sname}_{pname}: equ {col_label}\n")
 
         print(
             f"Successfully converted {len(screens)} screenmap(s) "

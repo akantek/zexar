@@ -311,3 +311,24 @@ _sm_color_11:
   defb $E4, $E4, $E4, $E4, $E4, $E4, $E4, $E4
 _sm_color_12:
   defb $E1, $E1, $21, $21, $E1, $E1, $21, $21
+_sm_color_13:
+  defb $FF, $9F, $6F, $FF, $FF, $9F, $6F, $FF
+_sm_color_14:
+  defb $7F, $4F, $7F, $4F, $7F, $4F, $7F, $4F
+_sm_color_15:
+  defb $75, $F5, $75, $F5, $75, $F5, $75, $F5
+
+; --- intro_screen Named Palettes ---
+intro_screen_font_color: equ _sm_color_9
+intro_screen_brick_red: equ _sm_color_13
+intro_screen_robot_tile_color: equ _sm_color_14
+intro_screen_title_diag_color: equ _sm_color_15
+intro_screen_title_letter_base: equ _sm_color_4
+intro_screen_title_tech_top: equ _sm_color_6
+intro_screen_title_tech_bot: equ _sm_color_7
+intro_screen_subtitle_color: equ _sm_color_8
+
+; --- stage1_screen Named Palettes ---
+stage1_screen_font_color: equ _sm_color_9
+stage1_screen_cannon_tile_color: equ _sm_color_12
+stage1_screen_cannon_flash_tile_color: equ _sm_color_10

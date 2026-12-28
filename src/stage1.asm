@@ -84,6 +84,10 @@ stage1:
   or a                            ; Test dirty flag
   call nz, draw_cannon            ; Yes -> swap 2x2 cannon tiles via print_text
 
+  ld a, (cannon_flash_dirty)      ; Did the cannon switch normal <-> flash color?
+  or a                            ; Test dirty flag
+  call nz, draw_cannon_color      ; Yes -> update Bank 2 cannon Color Table in VBlank
+
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
   or a                            ; Test dirty flag
   call nz, draw_scoreboard        ; Yes -> redraw 5-digit SCORE & HISCORE in VBlank
@@ -94,9 +98,9 @@ stage1:
   ; ==========================================================================
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_enemies             ; Move/animate live enemies or tick explosions
+  call update_cannon              ; Track player, fire, & tick flash timer before laser hits
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
   call move_enemy_shots           ; Advance in-flight enemy projectiles
-  call update_cannon              ; Track player X and fire when Y-aligned
 
   ld a, (player_alive)            ; Is player still alive?
   or a                            ; 0 = dead, 1 = alive

@@ -173,6 +173,16 @@ lddddddddddddddddddddddddddddddr
   DARK_GREEN, BLACK     ; Row 6
   DARK_GREEN,  BLACK     ; Row 7
 
+[palette cannon_flash_tile_color]
+  WHITE, BLACK		; Row 0
+  WHITE, BLACK		; Row 1
+  WHITE, BLACK		; Row 2
+  WHITE, BLACK		; Row 3
+  WHITE, BLACK		; Row 4
+  WHITE, BLACK		; Row 5
+  WHITE, BLACK		; Row 6
+  WHITE, BLACK		; Row 7
+
 [bank 0]
 @font: @font_color
 '.' = empty: BLACK, BLACK

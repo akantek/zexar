@@ -60,9 +60,14 @@ move_player_lasers:
   ld d, a                         ; D = updated laser X
   ld e, (hl)                      ; E = laser SAT Y
   push de                         ; Save (laser_x, laser_sat_y) for enemy check
-  call check_laser_collision      ; Hit a solid tile? (preserves BC)
-  pop de                          ; Restore (D=laser_x, E=laser_sat_y) (flags intact)
-  jr nz, .update_laser_pop_hit    ; Solid tile hit -> despawn laser
+  call check_laser_collision      ; Z = clear, NZ = tile hit (A = TILE_SOLID or TILE_LETHAL)
+  pop de                          ; Restore (D=laser_x, E=laser_sat_y) (flags & A intact)
+  jr z, .update_laser_check_enemy ; Clear -> check enemy collision
+  cp TILE_LETHAL                  ; Hit the lethal cannon tiles?
+  call z, hit_cannon              ; Yes -> flash/stun cannon (preserves BC)
+  jr .update_laser_pop_hit        ; Despawn laser (solid & lethal both stop bolts)
+
+.update_laser_check_enemy:
   call check_laser_enemy_collision ; Hit any enemy? (preserves BC; A = enemy idx if NZ)
   jr z, .update_laser_clear       ; No hit -> keep laser flying
   call explode_enemy              ; Enemy A hit -> switch it to explosion (preserves BC)

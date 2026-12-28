@@ -7,7 +7,7 @@ import re
 import sys
 
 
-VALID_TILE_FLAGS = ("passable", "solid")
+VALID_TILE_FLAGS = ("passable", "solid", "lethal")
 
 
 def sanitize_ident(name):
@@ -29,20 +29,20 @@ def pattern_label_name(tile_name, const_prefix="TILE"):
 
 
 def parse_tile_header(line, line_num):
-    """Parse '-- <tile_name> [passable|solid]' and return (tile_name, flag)."""
+    """Parse '-- <tile_name> [passable|solid|lethal]' and return (tile_name, flag)."""
     parts = line[2:].strip().split()
     if not parts:
         raise ValueError(f"Line {line_num}: Empty tile name after '--'")
     if len(parts) > 2:
         raise ValueError(
-            f"Line {line_num}: Expected '-- <name> [passable|solid]', got '{line}'"
+            f"Line {line_num}: Expected '-- <name> [passable|solid|lethal]', got '{line}'"
         )
     tile_name = parts[0]
     flag = parts[1].lower() if len(parts) == 2 else "passable"
     if flag not in VALID_TILE_FLAGS:
         raise ValueError(
             f"Line {line_num}: Invalid collision flag '{parts[1]}' "
-            f"for tile '{tile_name}' (expected 'passable' or 'solid')"
+            f"for tile '{tile_name}' (expected 'passable', 'solid', or 'lethal')"
         )
     return tile_name, flag
 
