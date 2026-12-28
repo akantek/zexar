@@ -90,12 +90,12 @@ is_pixel_solid:
 check_sprite_collision:
   ; --- 1. Check 256x192 Screen Boundaries ---
   ld a, d                         ; Load candidate sprite X
-  cp 256 - SPRITE_HIT_RIGHT       ; Check if right edge exceeds X = 255 (or X wrapped < 0)
+  cp SCREEN_WIDTH - SPRITE_HIT_RIGHT  ; Check if right edge exceeds X = 255 (or X wrapped < 0)
   jr nc, .check_sprite_collision_blocked ; Out of horizontal bounds -> blocked
 
   ld a, e                         ; Load candidate SAT Y (actual_y - 1)
   inc a                           ; Convert to actual screen Y (0..191; $FF -> 0)
-  cp 192 - SPRITE_HIT_BOTTOM      ; Check if bottom edge exceeds Y = 191 (or Y wrapped < 0)
+  cp SCREEN_HEIGHT - SPRITE_HIT_BOTTOM ; Check if bottom edge exceeds Y = 191 (or Y wrapped < 0)
   jr nc, .check_sprite_collision_blocked ; Out of vertical bounds -> blocked
 
   ; --- 2. Test All 8 Perimeter Sample Points Against collision_map ---
@@ -241,7 +241,7 @@ check_laser_collision:
   ld a, (hl)                      ; Read dy offset
   inc hl                          ; Advance to next (dx, dy) pair
   add a, c                        ; Sample Y = base_y + dy
-  cp 192                          ; Past bottom of screen (or wrapped)?
+  cp SCREEN_HEIGHT                ; Past bottom of screen (or wrapped)?
   jr nc, .check_laser_collision_loop ; Off-screen -> skip
   ld e, a                         ; E = sample pixel Y
 
@@ -328,7 +328,7 @@ check_player_enemy_collision:
   ld a, (hl)                      ; Only alive enemies can hurt the player
   cp ENEMY_STATE_ALIVE            ; Is enemy[i] alive?
   jr nz, .player_enemy_next       ; Exploding or dead -> skip
-  ld a, (ix + 0)                  ; Load enemy SAT Y
+  ld a, (ix + SAT_OFF_Y)          ; Load enemy SAT Y
   inc a                           ; Convert to screen Y (0..191; $FF -> 0)
   cp SPRITE_OFFSCREEN_Y           ; Hidden off-screen (screen Y >= 192)?
   jr nc, .player_enemy_next       ; Yes -> skip
@@ -345,9 +345,9 @@ check_player_enemy_collision:
   cp ENEMY_HIT_H                  ; Overlap iff (py - ey) < ENEMY_HIT_H (13)
   jr nc, .player_enemy_next       ; Separated vertically -> next enemy
 
-  ; Horizontal Overlap Check: compare (ix + 1) (ex) vs D (px)
+  ; Horizontal Overlap Check: compare (ix + SAT_OFF_X) (ex) vs D (px)
 .player_enemy_check_x:
-  ld a, (ix + 1)                  ; Load enemy X (ex)
+  ld a, (ix + SAT_OFF_X)          ; Load enemy X (ex)
   sub d                           ; A = ex - px (C set if ex < px, player right)
   jr c, .player_enemy_right       ; Player right of enemy -> test (px - ex) < ENEMY_HIT_W
   cp PLAYER_HIT_W                 ; ex >= px: overlap iff (ex - px) < PLAYER_HIT_W (16)
@@ -404,7 +404,7 @@ check_laser_enemy_collision:
   jr nz, .laser_enemy_next        ; Exploding or dead -> skip
 
   ; --- 1. Vertical Overlap Check (compare enemy screen Y vs laser screen Y) ---
-  ld a, (ix + 0)                  ; Load enemy SAT Y
+  ld a, (ix + SAT_OFF_Y)          ; Load enemy SAT Y
   inc a                           ; Convert to screen Y (0..191; $FF -> 0)
   cp SPRITE_OFFSCREEN_Y           ; Hidden off-screen (screen Y >= 192)?
   jr nc, .laser_enemy_next        ; Yes -> skip
@@ -421,7 +421,7 @@ check_laser_enemy_collision:
 
   ; --- 2. Horizontal Overlap Check (compare enemy X vs laser X) ---
 .laser_enemy_check_x:
-  ld a, (ix + 1)                  ; Load enemy X (ex)
+  ld a, (ix + SAT_OFF_X)          ; Load enemy X (ex)
   sub d                           ; A = ex - lx (C set if ex < lx, laser right)
   jr c, .laser_enemy_right        ; Laser right of enemy -> test (lx - ex) < ENEMY_HIT_W
   cp LASER_HIT_W                  ; ex >= lx: overlap iff (ex - lx) < LASER_HIT_W (5)
@@ -480,7 +480,7 @@ check_player_enemy_shot_collision:
   jr z, .player_eshot_next        ; Idle -> skip
 
   ; Vertical Overlap Check: compare A (shot screen Y) vs E (player screen Y)
-  ld a, (ix + 0)                  ; Load shot SAT Y
+  ld a, (ix + SAT_OFF_Y)          ; Load shot SAT Y
   inc a                           ; Convert to screen Y (0..191)
   sub e                           ; A = sy - py (C set if sy < py, shot above)
   jr c, .player_eshot_below       ; Shot above player -> test (py - sy) < ENEMY_SHOT_HIT_H
@@ -493,9 +493,9 @@ check_player_enemy_shot_collision:
   cp ENEMY_SHOT_HIT_H             ; Overlap iff (py - sy) < 2
   jr nc, .player_eshot_next       ; Separated vertically -> next shot
 
-  ; Horizontal Overlap Check: compare (ix + 1) (shot X) vs D (player X)
+  ; Horizontal Overlap Check: compare (ix + SAT_OFF_X) (shot X) vs D (player X)
 .player_eshot_check_x:
-  ld a, (ix + 1)                  ; Load shot X (sx)
+  ld a, (ix + SAT_OFF_X)          ; Load shot X (sx)
   sub d                           ; A = sx - px (C set if sx < px, shot left)
   jr c, .player_eshot_right       ; Shot left of player -> test (px - sx) < ENEMY_SHOT_HIT_W
   cp PLAYER_HIT_W                 ; sx >= px: overlap iff (sx - px) < 16
@@ -508,7 +508,7 @@ check_player_enemy_shot_collision:
   jr nc, .player_eshot_next       ; Separated horizontally -> next shot
 
 .player_eshot_hit:
-  ld (ix + 0), SPRITE_OFFSCREEN_Y ; Hide hitting projectile off-screen
+  ld (ix + SAT_OFF_Y), SPRITE_OFFSCREEN_Y ; Hide hitting projectile off-screen
   ld (hl), ENEMY_SHOT_INACTIVE    ; Free projectile slot
   or 1                            ; Force NZ (player hit!)
   ret                             ; Return NZ

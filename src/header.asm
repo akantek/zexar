@@ -42,13 +42,19 @@ VRAM_SPT:          equ $3800  ; Sprite Pattern Generator Table
 
 SCREEN_COLS:       equ 32     ; Tiles per horizontal row
 SCREEN_ROWS:       equ 24     ; Tile rows on screen
+SCREEN_WIDTH:      equ 256    ; Screen width in pixels (32 * 8)
+SCREEN_HEIGHT:     equ 192    ; Screen height in pixels (24 * 8)
 
 ; --- Sprite Attribute Table (SAT) Layout ---
 SAT_NUM_SPRITES:   equ 32                               ; Hardware sprite slots
 SAT_ENTRY_SIZE:    equ 4                                ; Bytes per sprite (Y, X, Pattern, Color)
+SAT_OFF_Y:         equ 0                                ; Offset of Y coordinate byte
+SAT_OFF_X:         equ 1                                ; Offset of X coordinate byte
+SAT_OFF_PAT:       equ 2                                ; Offset of Pattern index byte
+SAT_OFF_COLOR:     equ 3                                ; Offset of Color / Early Clock byte
 SAT_SIZE:          equ SAT_NUM_SPRITES * SAT_ENTRY_SIZE ; 128 bytes
 SPRITE_HIDE_Y:     equ $D0    ; SAT Y value that hides this and all following sprites
-SPRITE_OFFSCREEN_Y: equ 192   ; Off-screen Y (hides 1 sprite without SAT $D0 stop)
+SPRITE_OFFSCREEN_Y: equ SCREEN_HEIGHT ; Off-screen Y (hides 1 sprite without SAT $D0 stop)
 SPRITE_Y_BIAS:     equ 1      ; VDP draws a sprite at screen Y = SAT Y + 1
 SPRITE_EC_BIT:     equ 7      ; Bit 7 of SAT color byte = Early Clock (-32 px)
 SPRITE_EC_MASK:    equ $80    ; Mask to set Early Clock bit

@@ -136,8 +136,8 @@ update_enemies:
   jr nz, .update_enemies_next     ; Keep showing explosion sprite
 
   ld (hl), ENEMY_STATE_DEAD       ; Mark enemy_state[i] = DEAD (0)
-  ld (ix + 0), SPRITE_OFFSCREEN_Y ; Hide layer 0 off-screen without SAT $D0 stop
-  ld (ix + 4), SPRITE_OFFSCREEN_Y ; Hide layer 1 off-screen without SAT $D0 stop
+  ld (ix + SAT_OFF_Y), SPRITE_OFFSCREEN_Y ; Hide layer 0 off-screen without SAT $D0 stop
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_Y), SPRITE_OFFSCREEN_Y ; Hide layer 1 off-screen without SAT $D0 stop
   jr .update_enemies_next         ; Continue to next enemy
 
 .update_enemies_alive:
@@ -149,13 +149,13 @@ update_enemies:
   jr nc, .update_enemies_spd_nc
   inc h
 .update_enemies_spd_nc:
-  ld a, (ix + 1)                  ; Load current enemy X coordinate
+  ld a, (ix + SAT_OFF_X)          ; Load current enemy X coordinate
   sub (hl)                        ; Move enemy_speeds[i] px left (wraps continuously)
   pop hl                          ; Restore &enemy_state[i]
-  ld (ix + 1), a                  ; Update layer 0 (gray) X in shadow_sat
-  ld (ix + 5), a                  ; Update layer 1 (white) X in shadow_sat
-  ld (ix + 2), d                  ; Update layer 0 (gray) spin pattern
-  ld (ix + 6), e                  ; Update layer 1 (white) spin pattern
+  ld (ix + SAT_OFF_X), a          ; Update layer 0 (gray) X in shadow_sat
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_X), a ; Update layer 1 (white) X in shadow_sat
+  ld (ix + SAT_OFF_PAT), d        ; Update layer 0 (gray) spin pattern
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_PAT), e ; Update layer 1 (white) spin pattern
 
 .update_enemies_next:
   push de                         ; Preserve (D=gray_pat, E=white_pat)

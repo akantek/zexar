@@ -137,7 +137,7 @@ move_enemy_shots:
   jr nz, .move_enemy_shots_clear  ; Same tile row -> already checked
   inc e                           ; E = bottom pixel Y (Y + 1)
   ld a, e
-  cp 192                          ; Below screen?
+  cp SCREEN_HEIGHT                ; Below screen?
   jr nc, .move_enemy_shots_clear
   call is_pixel_solid             ; Read collision_map flag at (D, Y+1)
   cp TILE_SOLID                   ; Hit a solid tile?
