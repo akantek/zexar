@@ -42,7 +42,6 @@ stage1:
 
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
-  call init_psg                   ; Ensure PSG is silent & pre-armed for Stage 1 FX
 
   ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard + Boss Tiles ---
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
