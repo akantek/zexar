@@ -83,6 +83,17 @@ reset_cannon_state:
 ; Destroys:     A, HL (BC, DE preserved)
 ; ==============================================================================
 hit_cannon:
+  ; Verify laser (D=X, E=SAT_Y) actually hit the cannon's 16x16 area (not another TILE_LETHAL such as boss_laser)
+  ld a, d
+  sub CANNON_X - (LASER_HIT_W - 1) ; Shift [116..135] to [0..19]
+  cp 16 + (LASER_HIT_W - 1)        ; Within horizontal cannon span?
+  ret nc                           ; No -> other lethal tile (ignore)
+  ld a, e
+  inc a                            ; Convert laser SAT Y to screen Y
+  sub CANNON_Y - (LASER_HIT_H - 1) ; Shift [135..151] to [0..16]
+  cp CANNON_H + (LASER_HIT_H - 1)  ; Within vertical cannon span?
+  ret nc                           ; No -> other lethal tile (ignore)
+
   ld a, (cannon_live)             ; Already flashed, exploding, or dead?
   or a
   ret z                           ; Yes -> ignore hit

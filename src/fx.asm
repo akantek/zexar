@@ -98,6 +98,19 @@ cannon_shoot_fx:
 
 
 ; ==============================================================================
+; Routine:      boss_laser_fx
+; Description:  Starts the non-blocking "Ignite & Blaze" boss laser sound
+;               (translated from experimental/fx/boss_laser2.bas.txt). Plays
+;               over 22 active frames (~0.37 s at 60 Hz) via update_fx and
+;               silences all three channels cleanly on Frame 22.
+; Destroys:     A, HL (BC, DE preserved)
+; ==============================================================================
+boss_laser_fx:
+  ld hl, fx_boss_laser_data       ; "Ignite & Blaze" frame-scripted PSG stream
+  jr play_fx                      ; Queue stream & execute Frame 0 immediately
+
+
+; ==============================================================================
 ; Routine:      cannon_explosion_fx
 ; Description:  Starts the non-blocking "Dry Thump" cannon explosion sound
 ;               (translated from experimental/fx/cannon_explosion15.bas.txt).
@@ -255,6 +268,42 @@ fx_cannon_explosion_data:
   ; Frame 8: Instant cutoff
   defb PSG_VOLUME_A,      0,   PSG_VOLUME_C, 0
   defb FX_END
+
+; --- Boss Laser FX: "Ignite & Blaze" (experimental/fx/boss_laser2.bas.txt) ---
+; 22-frame flaming twin-beam roar (~0.37 s at 60 Hz): 4-frame rising ignition
+; whoosh (N=26..14, P=520..340, V=11..14), 14-frame full-blast 3-channel fire
+; stream (V=15/14 flicker, N=9..17, P=300..405), and 4-frame cooling tail.
+fx_boss_laser_data:
+  ; Frames 0-3: Ignition whoosh (latch pitches & volumes before mixer)
+  defb PSG_NOISE_PERIOD, 26, PSG_TONE_A_FINE,   8, PSG_TONE_A_COARSE, 2, PSG_VOLUME_A, 11, PSG_VOLUME_B, 11, PSG_VOLUME_C, 11, PSG_MIXER, %10000110, FX_WAIT ; Frame  0 (N=26, P=520, V=11/11)
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE, 204, PSG_TONE_A_COARSE, 1, PSG_VOLUME_A, 12, PSG_VOLUME_C, 12, FX_WAIT ; Frame  1 (N=22, P=460, V=12/11)
+  defb PSG_NOISE_PERIOD, 18, PSG_TONE_A_FINE, 144, PSG_VOLUME_A, 13, PSG_VOLUME_B, 13, PSG_VOLUME_C, 13, FX_WAIT     ; Frame  2 (N=18, P=400, V=13/13)
+  defb PSG_NOISE_PERIOD, 14, PSG_TONE_A_FINE,  84, PSG_VOLUME_A, 14, PSG_VOLUME_C, 14, FX_WAIT                       ; Frame  3 (N=14, P=340, V=14/13)
+
+  ; Frames 4-17: Loud sustained blazing jet (Tone A + Noise A+B+C at V=15)
+  defb PSG_NOISE_PERIOD, 17, PSG_TONE_A_FINE,  44, PSG_VOLUME_A, 15, PSG_VOLUME_B, 15, PSG_VOLUME_C, 15, FX_WAIT     ; Frame  4 (N=17, P=300, V=15/15)
+  defb PSG_NOISE_PERIOD,  9, PSG_TONE_A_FINE,  79, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame  5 (N= 9, P=335, V=15/14)
+  defb PSG_NOISE_PERIOD, 11, PSG_TONE_A_FINE, 114, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame  6 (N=11, P=370, V=15/15)
+  defb PSG_NOISE_PERIOD, 13, PSG_TONE_A_FINE, 149, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame  7 (N=13, P=405, V=15/14)
+  defb PSG_NOISE_PERIOD, 15, PSG_TONE_A_FINE,  44, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame  8 (N=15, P=300, V=15/15)
+  defb PSG_NOISE_PERIOD, 17, PSG_TONE_A_FINE,  79, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame  9 (N=17, P=335, V=15/14)
+  defb PSG_NOISE_PERIOD,  9, PSG_TONE_A_FINE, 114, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame 10 (N= 9, P=370, V=15/15)
+  defb PSG_NOISE_PERIOD, 11, PSG_TONE_A_FINE, 149, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame 11 (N=11, P=405, V=15/14)
+  defb PSG_NOISE_PERIOD, 13, PSG_TONE_A_FINE,  44, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame 12 (N=13, P=300, V=15/15)
+  defb PSG_NOISE_PERIOD, 15, PSG_TONE_A_FINE,  79, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame 13 (N=15, P=335, V=15/14)
+  defb PSG_NOISE_PERIOD, 17, PSG_TONE_A_FINE, 114, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame 14 (N=17, P=370, V=15/15)
+  defb PSG_NOISE_PERIOD,  9, PSG_TONE_A_FINE, 149, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame 15 (N= 9, P=405, V=15/14)
+  defb PSG_NOISE_PERIOD, 11, PSG_TONE_A_FINE,  44, PSG_VOLUME_B, 15, FX_WAIT                                         ; Frame 16 (N=11, P=300, V=15/15)
+  defb PSG_NOISE_PERIOD, 13, PSG_TONE_A_FINE,  79, PSG_VOLUME_B, 14, FX_WAIT                                         ; Frame 17 (N=13, P=335, V=15/14)
+
+  ; Frames 18-21: Cooling roar tail
+  defb PSG_NOISE_PERIOD, 15, PSG_TONE_A_FINE,  84, PSG_VOLUME_A, 12, PSG_VOLUME_B, 12, PSG_VOLUME_C, 12, FX_WAIT     ; Frame 18 (N=15, P=340, V=12/12)
+  defb PSG_NOISE_PERIOD, 19, PSG_TONE_A_FINE, 174, PSG_VOLUME_A,  9, PSG_VOLUME_B,  8, PSG_VOLUME_C,  9, FX_WAIT     ; Frame 19 (N=19, P=430, V= 9/ 8)
+  defb PSG_NOISE_PERIOD, 23, PSG_TONE_A_FINE,   8, PSG_TONE_A_COARSE, 2, PSG_VOLUME_A, 6, PSG_VOLUME_B, 6, PSG_VOLUME_C, 6, FX_WAIT ; Frame 20 (N=23, P=520, V=6/6)
+  defb PSG_NOISE_PERIOD, 27, PSG_TONE_A_FINE,  98, PSG_VOLUME_A,  3, PSG_VOLUME_B,  2, PSG_VOLUME_C,  3, FX_WAIT     ; Frame 21 (N=27, P=610, V= 3/ 2)
+
+  ; Frame 22: Clean cutoff
+  defb PSG_VOLUME_A, 0, PSG_VOLUME_B, 0, PSG_VOLUME_C, 0, FX_END
 
 ; --- Player Explosion FX: "Crumbling Fireball" (experimental/fx/explosion3.bas.txt) ---
 ; 28-step crackling debris rumble (4 VBlanks per step = 112 frames / ~1.87 s at 60 Hz,

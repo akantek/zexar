@@ -491,7 +491,7 @@
 11111111
 11001101
 
--- cannon_explosion_left_up
+-- cannon_explosion_left_up lethal
 00000000
 00000000
 00000000
@@ -501,7 +501,7 @@
 01100011
 01100111
 
--- cannon_explosion_left_down 
+-- cannon_explosion_left_down lethal
 00000111
 00000111
 00111011
@@ -511,7 +511,7 @@
 10111100
 00000101
 
--- cannon_explosion_right_up
+-- cannon_explosion_right_up lethal
 00000000
 00000000
 00000000
@@ -521,7 +521,7 @@
 11110000
 11010000
 
--- cannon_explosion_right_down
+-- cannon_explosion_right_down lethal
 11000000 
 11000000
 11001100 
@@ -531,7 +531,7 @@
 01000000 
 00000000
 
--- boss_laser
+-- boss_laser lethal
 00000000
 00000000
 11111111

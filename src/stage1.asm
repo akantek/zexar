@@ -103,6 +103,10 @@ stage1:
   call nz, draw_boss_color        ; Yes -> update Banks 0-2 boss CT in VBlank
 
 .stage1_check_score:
+  ld a, (boss_beam_dirty)         ; Did the boss turn twin laser beams on/off?
+  or a                            ; Test dirty flag
+  call nz, draw_boss_beam         ; Yes -> draw/erase boss_laser rows in VBlank
+
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
   or a                            ; Test dirty flag
   call nz, draw_scoreboard        ; Yes -> redraw 5-digit SCORE & HISCORE in VBlank

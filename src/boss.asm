@@ -28,6 +28,20 @@ BOSS_CT_BANK0:       equ VRAM_CT_BANK0  + stage1_boss_TILE_BASE * 8 ; Bank 0 CT 
 BOSS_CT_BANK1:       equ VRAM_CT_BANK1  + stage1_boss_TILE_BASE * 8 ; Bank 1 CT  ($2C00)
 BOSS_CT_BANK2:       equ VRAM_CT_BANK2  + stage1_boss_TILE_BASE * 8 ; Bank 2 CT  ($3400)
 
+; --- Boss Twin Laser Beam Configuration (Tile $8A, RED on BLACK in Banks 0-2) ---
+BOSS_LASER_TILE:      equ stage1_boss_TILE_BASE + stage1_boss_TILE_COUNT ; $8A (right after boss hull)
+BOSS_LASER_COLOR:     equ (RED << 4) | BLACK ; RED foreground, BLACK background ($61)
+BOSS_LASER_PGT_BANK0: equ VRAM_PGT_BANK0 + BOSS_LASER_TILE * 8 ; Bank 0 PGT ($0450)
+BOSS_LASER_PGT_BANK1: equ VRAM_PGT_BANK1 + BOSS_LASER_TILE * 8 ; Bank 1 PGT ($0C50)
+BOSS_LASER_PGT_BANK2: equ VRAM_PGT_BANK2 + BOSS_LASER_TILE * 8 ; Bank 2 PGT ($1450)
+BOSS_LASER_CT_BANK0:  equ VRAM_CT_BANK0  + BOSS_LASER_TILE * 8 ; Bank 0 CT  ($2450)
+BOSS_LASER_CT_BANK1:  equ VRAM_CT_BANK1  + BOSS_LASER_TILE * 8 ; Bank 1 CT  ($2C50)
+BOSS_LASER_CT_BANK2:  equ VRAM_CT_BANK2  + BOSS_LASER_TILE * 8 ; Bank 2 CT  ($3450)
+BOSS_BEAM_TOP_OFF:    equ 1        ; Top arm row offset from boss_y (row 1: LHHHHHHR)
+BOSS_BEAM_BOT_OFF:    equ 6        ; Bottom arm row offset from boss_y (row 6: LHHHHHHR)
+BOSS_BEAM_COOLDOWN:   equ 60       ; Frames between twin-beam shots (~1.0 s)
+BOSS_BEAM_DURATION:   equ 30       ; Frames beams stay active on screen (~0.5 s)
+
 
 ; ==============================================================================
 ; Routine:      reset_boss_state
@@ -45,6 +59,9 @@ reset_boss_state:
   ld (boss_anim_timer), a         ; Reset step countdown
   ld (boss_flash_timer), a        ; Not flashing
   ld (boss_flash_dirty), a        ; No Color Table upload pending
+  ld (boss_beam_active), a        ; Beams off
+  ld (boss_beam_timer), a         ; Clear beam timer
+  ld (boss_beam_dirty), a         ; No beam VRAM write pending
   ld a, BOSS_FRAME_CLEAR          ; No previous tiles drawn on screen yet
   ld (boss_prev_frame), a
   ret                             ; Return to caller
@@ -73,7 +90,8 @@ load_boss_tiles:
   ld de, BOSS_CT_BANK1            ; Upload normal palettes to Bank 1 CT ($2C00)
   call .upload_boss_normal_colors
   ld de, BOSS_CT_BANK2            ; Upload normal palettes to Bank 2 CT ($3400)
-  jp .upload_boss_normal_colors   ; Upload and return
+  call .upload_boss_normal_colors
+  jp .upload_boss_laser_tile      ; Upload boss_laser ($8A, RED/BLACK) to Banks 0-2 & return
 
 
 ; ==============================================================================
@@ -105,6 +123,9 @@ spawn_stage1_boss:
   ld (boss_frame), a              ; Start on [frame 0]
   ld (boss_flash_timer), a        ; Not flashing
   ld (boss_flash_dirty), a        ; Normal colors already loaded
+  ld (boss_beam_active), a        ; Beams off while entering
+  ld (boss_beam_timer), a         ; Armed when boss finishes entering
+  ld (boss_beam_dirty), a         ; No beam VRAM write pending
   ld a, BOSS_FRAME_CLEAR          ; Nothing previously drawn to erase
   ld (boss_prev_frame), a
   ld a, 1
@@ -151,6 +172,9 @@ hit_boss:
   ld (boss_flash_dirty), a
   push bc                         ; Preserve caller's BC (player_laser loop)
   push de                         ; Preserve caller's DE
+  ld a, (boss_beam_active)        ; Erase active twin beams if firing when defeated
+  or a
+  call nz, .stop_boss_beam
   call .clear_boss_collision      ; Clear boss tiles from collision_map
   pop de
   pop bc
@@ -180,19 +204,42 @@ update_boss:
   or a
   ret z                           ; BOSS_STATE_INACTIVE -> nothing to do
   cp BOSS_STATE_ENTERING
-  jr z, .update_boss_entering     ; Still sliding in from right edge
+  jp z, .update_boss_entering     ; Still sliding in from right edge
 
   ; --- Active State 1: Tick Hit-Flash Countdown (10 -> 0 -> Restore Normal) ---
   ld hl, boss_flash_timer
   ld a, (hl)
   or a
-  jr z, .update_boss_patrol       ; Not flashing -> check patrol timer
+  jr z, .update_boss_beam         ; Not flashing -> advance beam timer
   dec (hl)                        ; Decrement remaining flash frames
-  jr nz, .update_boss_patrol      ; Still flashing
+  jr nz, .update_boss_beam        ; Still flashing
   ld a, 1
   ld (boss_flash_dirty), a        ; Timer hit 0 -> restore normal CT colors
 
-  ; --- Active State 2: Vertical Patrol & Frame Toggle Every 30 Frames ---
+  ; --- Active State 2: Twin Arm Laser Beams (Pause While Firing) ---
+.update_boss_beam:
+  ld a, (boss_beam_active)        ; Currently firing twin beams?
+  or a
+  jr z, .update_boss_beam_cd      ; Off -> count down cooldown while patrolling
+
+  ld hl, boss_beam_timer          ; Firing: hold position until 30 frames elapse
+  dec (hl)
+  ret nz                          ; Keep firing beams (no vertical move while firing)
+  call .stop_boss_beam            ; Turn beams off & clear collision_map
+  ld a, BOSS_BEAM_COOLDOWN        ; Wait 60 frames before firing again
+  ld (boss_beam_timer), a
+  ret
+
+.update_boss_beam_cd:
+  ld hl, boss_beam_timer          ; Count down cooldown between beam shots
+  dec (hl)
+  jr nz, .update_boss_patrol      ; Still cooling down -> patrol vertically
+  call .start_boss_beam           ; Fire twin RED beams from top & bottom arms!
+  ld a, BOSS_BEAM_DURATION        ; Hold beams active for 30 frames
+  ld (boss_beam_timer), a
+  jp boss_laser_fx                ; Trigger flaming boss beam SFX & return
+
+  ; --- Active State 3: Vertical Patrol & Frame Toggle Every 30 Frames ---
 .update_boss_patrol:
   ld hl, boss_anim_timer          ; Count down 30 frames per vertical tile step
   dec (hl)
@@ -272,6 +319,8 @@ update_boss:
   ld (boss_state), a
   ld a, BOSS_PATROL_FRAMES        ; First vertical step after 30 frames
   ld (boss_anim_timer), a
+  ld a, BOSS_BEAM_COOLDOWN        ; First twin-beam shot after 60 frames
+  ld (boss_beam_timer), a
 
 .enter_commit:
   call .stamp_boss_collision      ; Stamp new visible columns into collision_map
@@ -394,6 +443,40 @@ draw_boss_color:
   ld de, BOSS_CT_BANK2
   call .upload_boss_normal_colors
   ei
+  ret
+
+
+; ==============================================================================
+; Routine:      draw_boss_beam
+; Description:  Draws (when boss_beam_active == 1) or erases (when 0) the two
+;               horizontal boss_laser tile arrays from the top arm and bottom
+;               arm in VRAM_PNT during VBlank (~0.35 ms max).
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+draw_boss_beam:
+  xor a
+  ld (boss_beam_dirty), a         ; Clear dirty flag
+
+  ld a, (boss_beam_active)        ; 1 -> fill with BOSS_LASER_TILE ($8A), 0 -> $00
+  or a
+  jr z, .draw_boss_beam_tile_ok
+  ld a, BOSS_LASER_TILE
+.draw_boss_beam_tile_ok:
+  ld c, a                         ; C = tile ID to stream ($8A or $00)
+
+  di                              ; Protect VDP address latch during VBlank
+  ld a, (boss_beam_top_row)       ; Top arm beam row
+  ld e, a
+  ld a, (boss_beam_top_col)       ; Leftmost column of top arm beam
+  ld d, a
+  call .vram_fill_beam_row
+
+  ld a, (boss_beam_bot_row)       ; Bottom arm beam row
+  ld e, a
+  ld a, (boss_beam_bot_col)       ; Leftmost column of bottom arm beam
+  ld d, a
+  call .vram_fill_beam_row
+  ei                              ; Re-enable interrupts
   ret
 
 
@@ -762,4 +845,151 @@ draw_boss_color:
   otir                            ; Stream 8 flash bytes to VDP
   dec a
   jr nz, .upload_boss_flash_loop
+  ret
+
+; Uploads boss_laser pattern (_boss_laser_pattern) and RED/BLACK color ($61)
+; into tile slot BOSS_LASER_TILE ($8A) across Banks 0, 1, and 2 (under DI).
+.upload_boss_laser_tile:
+  ld de, BOSS_LASER_PGT_BANK0     ; Bank 0 pattern
+  call .upload_one_laser_pat
+  ld de, BOSS_LASER_PGT_BANK1     ; Bank 1 pattern
+  call .upload_one_laser_pat
+  ld de, BOSS_LASER_PGT_BANK2     ; Bank 2 pattern
+  call .upload_one_laser_pat
+  ld de, BOSS_LASER_CT_BANK0      ; Bank 0 color (RED on BLACK)
+  call .upload_one_laser_col
+  ld de, BOSS_LASER_CT_BANK1      ; Bank 1 color (RED on BLACK)
+  call .upload_one_laser_col
+  ld de, BOSS_LASER_CT_BANK2      ; Bank 2 color (RED on BLACK)
+.upload_one_laser_col:
+  call set_vram_write_address
+  ld a, BOSS_LASER_COLOR          ; RED foreground, BLACK background ($61)
+  ld b, 8
+.upload_laser_col_loop:
+  out (VDP_DATA_PORT), a
+  djnz .upload_laser_col_loop
+  ret
+
+.upload_one_laser_pat:
+  call set_vram_write_address
+  ld hl, _boss_laser_pattern
+  ld c, VDP_DATA_PORT
+  ld b, 8
+  otir
+  ret
+
+; Activates both twin arm beams (rows boss_y+1 and boss_y+6), scanning left
+; from boss_x-1 to col 0 in collision_map and marking passable cells TILE_LETHAL
+; until hitting any solid/lethal terrain tile so floor/cannon stay untouched.
+.start_boss_beam:
+  ld a, 1
+  ld (boss_beam_active), a
+  ld (boss_beam_dirty), a
+
+  ld a, (boss_y)
+  add a, BOSS_BEAM_TOP_OFF        ; Top arm row = boss_y + 1
+  ld (boss_beam_top_row), a
+  call .fill_beam_collision       ; A = leftmost filled column (0..24)
+  ld (boss_beam_top_col), a
+
+  ld a, (boss_y)
+  add a, BOSS_BEAM_BOT_OFF        ; Bottom arm row = boss_y + 6
+  ld (boss_beam_bot_row), a
+  call .fill_beam_collision       ; A = leftmost filled column (0..24)
+  ld (boss_beam_bot_col), a
+  ret
+
+; Deactivates both twin arm beams, clearing their TILE_LETHAL cells back to
+; TILE_PASSABLE in collision_map and queuing VBlank VRAM erase.
+.stop_boss_beam:
+  xor a
+  ld (boss_beam_active), a
+  ld a, 1
+  ld (boss_beam_dirty), a
+
+  ld a, (boss_beam_top_row)
+  ld e, a
+  ld a, (boss_beam_top_col)
+  ld d, a
+  call .clear_beam_collision
+
+  ld a, (boss_beam_bot_row)
+  ld e, a
+  ld a, (boss_beam_bot_col)
+  ld d, a
+  jp .clear_beam_collision
+
+; Scans left in collision_map on screen row A starting at (boss_x - 1) down to
+; col 0, setting each TILE_PASSABLE cell to TILE_LETHAL and stopping at the
+; first solid/lethal obstacle. Returns leftmost filled column in A (0..boss_x).
+.fill_beam_collision:
+  ld e, a                         ; E = screen row
+  ld a, (boss_x)
+  ld d, a                         ; D = boss_x (first column to left is boss_x - 1)
+  ld l, e                         ; HL = row * 32
+  ld h, 0
+  add hl, hl
+  add hl, hl
+  add hl, hl
+  add hl, hl
+  add hl, hl
+  ld a, h
+  add a, collision_map >> 8
+  ld h, a                         ; HL = &collision_map[row][0]
+  ld a, d                         ; Add boss_x -> HL = &collision_map[row][boss_x]
+  add a, l
+  ld l, a
+  jr nc, .fill_beam_loop
+  inc h
+.fill_beam_loop:
+  ld a, d                         ; Reached left edge (col 0 already filled)?
+  or a
+  ret z                           ; Yes -> leftmost col = 0
+  dec hl                          ; Move 1 column left
+  ld a, (hl)                      ; Inspect underlying tile flag
+  or a                            ; TILE_PASSABLE ($00)?
+  jr nz, .fill_beam_blocked       ; Hit solid floor/cannon -> stop before it!
+  ld (hl), TILE_LETHAL            ; Mark beam cell lethal to player
+  dec d                           ; Leftmost filled column moved left by 1
+  jr .fill_beam_loop
+.fill_beam_blocked:
+  ld a, d                         ; Return leftmost filled column (D)
+  ret
+
+; Clears collision_map on row E across columns [D .. boss_x - 1] back to $00.
+.clear_beam_collision:
+  ld a, (boss_x)
+  sub d                           ; Count = boss_x - start_col
+  ret z                           ; 0 tiles -> nothing to clear
+  ret c
+  ld b, a                         ; B = tile count to clear
+  call .calc_boss_grid_pos        ; HL = (E * 32) + D
+  ld a, h
+  add a, collision_map >> 8
+  ld h, a                         ; HL = &collision_map[E][D]
+  xor a                           ; TILE_PASSABLE ($00)
+.clear_beam_cmap_loop:
+  ld (hl), a
+  inc hl
+  djnz .clear_beam_cmap_loop
+  ret
+
+; Streams tile ID C ($8A or $00) to VRAM_PNT on row E across columns [D .. boss_x - 1].
+; Must run under DI. Destroys: A, B, DE, HL (preserves C)
+.vram_fill_beam_row:
+  ld a, (boss_x)
+  sub d                           ; Count = boss_x - start_col
+  ret z                           ; 0 tiles -> nothing to write
+  ret c
+  ld b, a                         ; B = tile count (1..24)
+  call .calc_boss_grid_pos        ; HL = (E * 32) + D
+  ld a, h
+  add a, VRAM_PNT >> 8
+  ld h, a
+  ex de, hl                       ; DE = VRAM_PNT address of (row E, col D)
+  call set_vram_write_address     ; Latch VRAM write address once for whole beam
+  ld a, c                         ; Tile ID ($8A or $00)
+.vram_fill_beam_loop:
+  out (VDP_DATA_PORT), a
+  djnz .vram_fill_beam_loop
   ret

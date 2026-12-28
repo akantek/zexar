@@ -57,6 +57,7 @@ TILE_CANNON_EXPLOSION_LEFT_UP: equ 49
 TILE_CANNON_EXPLOSION_LEFT_DOWN: equ 50
 TILE_CANNON_EXPLOSION_RIGHT_UP: equ 51
 TILE_CANNON_EXPLOSION_RIGHT_DOWN: equ 52
+TILE_BOSS_LASER: equ 53
 
 tile_patterns_start:
 _empty_pattern:
@@ -535,5 +536,14 @@ _cannon_explosion_right_down_pattern:
   defb %11100000    ; Row 4
   defb %11100000    ; Row 5
   defb %01000000    ; Row 6
+  defb %00000000    ; Row 7
+_boss_laser_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %11111111    ; Row 2
+  defb %11111111    ; Row 3
+  defb %11111111    ; Row 4
+  defb %11111111    ; Row 5
+  defb %00000000    ; Row 6
   defb %00000000    ; Row 7
 tile_patterns_end:

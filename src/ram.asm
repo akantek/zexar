@@ -61,6 +61,13 @@ boss_vy:                equ boss_y + 1                  ; 1 Byte: patrol dir (+1
 boss_prev_x:            equ boss_vy + 1                 ; 1 Byte: last drawn tile column (for erase)
 boss_prev_y:            equ boss_prev_x + 1             ; 1 Byte: last drawn tile row (for erase)
 boss_prev_frame:        equ boss_prev_y + 1             ; 1 Byte: last drawn frame ($FF = none yet)
+boss_beam_active:       equ boss_prev_frame + 1         ; 1 Byte: 0=off, 1=firing twin boss_laser beams
+boss_beam_timer:        equ boss_beam_active + 1        ; 1 Byte: frames until fire / stop beams
+boss_beam_dirty:        equ boss_beam_timer + 1         ; 1 Byte: 1=draw or erase beams in VBlank
+boss_beam_top_row:      equ boss_beam_dirty + 1         ; 1 Byte: screen row of top arm beam
+boss_beam_top_col:      equ boss_beam_top_row + 1       ; 1 Byte: leftmost col of top arm beam (0..24)
+boss_beam_bot_row:      equ boss_beam_top_col + 1       ; 1 Byte: screen row of bottom arm beam
+boss_beam_bot_col:      equ boss_beam_bot_row + 1       ; 1 Byte: leftmost col of bottom arm beam (0..24)
 
 shadow_sat:      equ $C120
 
