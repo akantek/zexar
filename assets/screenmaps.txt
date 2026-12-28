@@ -35,8 +35,8 @@
   DARK_BLUE,  WHITE     ; Row 7
 
 [palette title_diag_color]
-  LIGHT_BLUE, CYAN      ; Row 0 (matches robo_tile_0 even row)
-  WHITE,      CYAN      ; Row 1 (matches robo_tile_0 white stripe)
+  LIGHT_BLUE, CYAN      ; Row 0 (matches stage1_floor even row)
+  WHITE,      CYAN      ; Row 1 (matches stage1_floor white stripe)
   LIGHT_BLUE, CYAN      ; Row 2
   WHITE,      CYAN      ; Row 3
   LIGHT_BLUE, CYAN      ; Row 4

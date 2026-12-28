@@ -31,8 +31,8 @@ stage1_boss_tiles:
   defw _title_border_left_pattern, _boss_color_0
   defb $84, $01 ; title_border_right (solid)
   defw _title_border_right_pattern, _boss_color_0
-  defb $85, $01 ; robo_tile_0 (solid)
-  defw _robo_tile_0_pattern, _boss_color_0
+  defb $85, $01 ; stage1_floor (solid)
+  defw _stage1_floor_pattern, _boss_color_0
   defb $86, $03 ; berzerk (weak)
   defw _berzerk_pattern, _boss_color_1
   defb $87, $01 ; title_border_left_down (solid)
