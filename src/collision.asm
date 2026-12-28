@@ -313,6 +313,7 @@ get_player_hitbox:
 ; Inputs:       player_state, enemy_state[0..ENEMY_COUNT-1], sprite0_x/y,
 ;               enemy SAT entries in shadow_sat
 ; Outputs:      Z flag = Set (Z) if no collision, Clear (NZ) if touching any
+;               A      = Collided enemy index (0..ENEMY_COUNT-1) when NZ; 0 when Z
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 check_player_enemy_collision:
@@ -352,15 +353,20 @@ check_player_enemy_collision:
   jr c, .player_enemy_right       ; Player right of enemy -> test (px - ex) < ENEMY_HIT_W
   cp PLAYER_HIT_W                 ; ex >= px: overlap iff (ex - px) < PLAYER_HIT_W (16)
   jr nc, .player_enemy_next       ; Separated horizontally -> next enemy
-  or 1                            ; Force NZ (collision!)
-  ret                             ; Return NZ
+  jr .player_enemy_hit            ; Collision!
 
 .player_enemy_right:
   neg                             ; A = px - ex
   cp ENEMY_HIT_W                  ; Overlap iff (px - ex) < ENEMY_HIT_W (13)
   jr nc, .player_enemy_next       ; Separated horizontally -> next enemy
+
+.player_enemy_hit:
+  ld a, ENEMY_COUNT               ; Compute collided enemy index (0..ENEMY_COUNT-1)
+  sub b                           ; A = ENEMY_COUNT - remaining loop counter B
+  ld e, a                         ; Save index across flag-setting OR
   or 1                            ; Force NZ (collision!)
-  ret                             ; Return NZ
+  ld a, e                         ; Restore A = collided enemy index (NZ preserved)
+  ret                             ; Return NZ with A = enemy index
 
 .player_enemy_next:
   push de                         ; Preserve player (D=px, E=py)

@@ -117,7 +117,7 @@ stage1:
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
   call check_player_enemy_collision ; Did player touch any enemy?
-  jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
+  jr nz, .stage1_player_hit_enemy ; Hit -> explode enemy (+10 pts) & kill player
   call check_player_lethal_collision ; Did player touch a lethal tile (e.g. cannon)?
   jr nz, .stage1_player_hit       ; Hit -> mark dead before allowing a new shot
   call check_player_enemy_shot_collision ; Did an enemy shot hit the player?
@@ -130,6 +130,8 @@ stage1:
   ld (game_state), a              ; Store next state for main_loop
   ret                             ; Return to main_loop -> dispatches won
 
+.stage1_player_hit_enemy:
+  call explode_enemy              ; Explode collided enemy A & award +10 points
 .stage1_player_hit:
   call kill_player                ; Mark dead, switch to explosion sprite, play FX
   jr .stage1_loop                 ; Keep running Stage 1 during death delay
