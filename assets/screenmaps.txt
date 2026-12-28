@@ -199,6 +199,22 @@ $08 'e' = cannon1_up_left: @cannon_tile_color
 $09 'f' = cannon1_up_right: @cannon_tile_color
 $0A 'g' = cannon1_down_left: @cannon_tile_color
 $0B 'h' = cannon1_down_right: @cannon_tile_color
+$0C 'i' = cannon2_up_left: @cannon_tile_color
+$0D 'j' = cannon2_up_right: @cannon_tile_color
+$0E 'k' = cannon2_down_left: @cannon_tile_color
+$0F 'l' = cannon2_down_right: @cannon_tile_color
+$10 'm' = cannon3_up_left: @cannon_tile_color
+$11 'n' = cannon3_up_right: @cannon_tile_color
+$12 'o' = cannon3_down_left: @cannon_tile_color
+$13 'p' = cannon3_down_right: @cannon_tile_color
+$14 'q' = cannon4_up_left: @cannon_tile_color
+$15 'r' = cannon4_up_right: @cannon_tile_color
+$16 's' = cannon4_down_left: @cannon_tile_color
+$17 'u' = cannon4_down_right: @cannon_tile_color
+$18 'v' = cannon5_up_left: @cannon_tile_color
+$19 'w' = cannon5_up_right: @cannon_tile_color
+$1A 'x' = cannon5_down_left: @cannon_tile_color
+$1B 'y' = cannon5_down_right: @cannon_tile_color
 
 [matrix 0]
 ................................

@@ -200,8 +200,8 @@ stage1_screen:
   defw _star_dim_a_pattern, _sm_color_10
   defb $02, $00 ; star_dim_b (passable)
   defw _star_dim_b_pattern, _sm_color_2
-  ; --- Bank 2 Descriptor (12 mapped tile(s)) ---
-  defb 12
+  ; --- Bank 2 Descriptor (28 mapped tile(s)) ---
+  defb 28
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
   defb $01, $00 ; star_dim_a (passable)
@@ -226,6 +226,38 @@ stage1_screen:
   defw _cannon1_down_left_pattern, _sm_color_12
   defb $0B, $02 ; cannon1_down_right (lethal)
   defw _cannon1_down_right_pattern, _sm_color_12
+  defb $0C, $02 ; cannon2_up_left (lethal)
+  defw _cannon2_up_left_pattern, _sm_color_12
+  defb $0D, $02 ; cannon2_up_right (lethal)
+  defw _cannon2_up_right_pattern, _sm_color_12
+  defb $0E, $02 ; cannon2_down_left (lethal)
+  defw _cannon2_down_left_pattern, _sm_color_12
+  defb $0F, $02 ; cannon2_down_right (lethal)
+  defw _cannon2_down_right_pattern, _sm_color_12
+  defb $10, $02 ; cannon3_up_left (lethal)
+  defw _cannon3_up_left_pattern, _sm_color_12
+  defb $11, $02 ; cannon3_up_right (lethal)
+  defw _cannon3_up_right_pattern, _sm_color_12
+  defb $12, $02 ; cannon3_down_left (lethal)
+  defw _cannon3_down_left_pattern, _sm_color_12
+  defb $13, $02 ; cannon3_down_right (lethal)
+  defw _cannon3_down_right_pattern, _sm_color_12
+  defb $14, $02 ; cannon4_up_left (lethal)
+  defw _cannon4_up_left_pattern, _sm_color_12
+  defb $15, $02 ; cannon4_up_right (lethal)
+  defw _cannon4_up_right_pattern, _sm_color_12
+  defb $16, $02 ; cannon4_down_left (lethal)
+  defw _cannon4_down_left_pattern, _sm_color_12
+  defb $17, $02 ; cannon4_down_right (lethal)
+  defw _cannon4_down_right_pattern, _sm_color_12
+  defb $18, $02 ; cannon5_up_left (lethal)
+  defw _cannon5_up_left_pattern, _sm_color_12
+  defb $19, $02 ; cannon5_up_right (lethal)
+  defw _cannon5_up_right_pattern, _sm_color_12
+  defb $1A, $02 ; cannon5_down_left (lethal)
+  defw _cannon5_down_left_pattern, _sm_color_12
+  defb $1B, $02 ; cannon5_down_right (lethal)
+  defw _cannon5_down_right_pattern, _sm_color_12
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
   defb $00, $00, $03, $04, $05, $06, $07, $00, $00, $08, $09, $03, $04, $05, $06, $07, $00, $00, $03, $08, $09, $07, $0A, $0B, $00, $00, $06, $07, $03, $0C, $00, $00 ; Bank 0 Row 1
