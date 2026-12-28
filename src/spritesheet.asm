@@ -48,8 +48,14 @@ SPRITE_ENEMY_EXPLOSION_DARK_BLUE: equ 160
 SPRITE_PLAYER_EXPLOSION_2_RED: equ 164
 SPRITE_PLAYER_EXPLOSION_2_YELLOW: equ 168
 SPRITE_CANNON_SHOOT: equ 172
-SPRITE_SPACE_ENEMY_LIGHT_BLUE: equ 176
-SPRITE_SPACE_ENEMY_GRAY: equ 180
+SPRITE_SPACE_ENEMY0_LIGHT_BLUE: equ 176
+SPRITE_SPACE_ENEMY0_GRAY: equ 180
+SPRITE_SPACE_ENEMY1_LIGHT_BLUE: equ 184
+SPRITE_SPACE_ENEMY1_GRAY: equ 188
+SPRITE_SPACE_ENEMY2_LIGHT_BLUE: equ 192
+SPRITE_SPACE_ENEMY2_GRAY: equ 196
+SPRITE_SPACE_ENEMY3_LIGHT_BLUE: equ 200
+SPRITE_SPACE_ENEMY3_GRAY: equ 204
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
@@ -1680,7 +1686,7 @@ _cannon_shoot_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
-_space_enemy_light_blue_pattern:
+_space_enemy0_light_blue_pattern:
   ; Top-Left
   defb %00000010
   defb %00000100
@@ -1717,7 +1723,7 @@ _space_enemy_light_blue_pattern:
   defb %01111000
   defb %01110000
   defb %00000000
-_space_enemy_gray_pattern:
+_space_enemy0_gray_pattern:
   ; Top-Left
   defb %00000001
   defb %00000011
@@ -1751,6 +1757,228 @@ _space_enemy_gray_pattern:
   defb %00000000
   defb %00000000
   defb %01111100
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy1_light_blue_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000011
+  defb %00000100
+  defb %00001000
+  defb %00010000
+  defb %00000000
+  defb %00100011
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00100011
+  defb %00000000
+  defb %00011000
+  defb %00001111
+  defb %00000111
+  defb %00000011
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %01110000
+  defb %01111000
+  defb %00111100
+  defb %00000000
+  defb %10110000
+  defb %00110000
+  ; Bottom-Right
+  defb %00110101
+  defb %10110100
+  defb %10000000
+  defb %00000100
+  defb %01111000
+  defb %01110000
+  defb %00000000
+  defb %00000000
+_space_enemy1_gray_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000011
+  defb %00000111
+  defb %00001111
+  defb %11111111
+  defb %00011000
+  defb %00111110
+  ; Bottom-Left
+  defb %00111110
+  defb %00011000
+  defb %11111111
+  defb %00000111
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01000000
+  defb %10110000
+  defb %00000100
+  defb %00000101
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00111100
+  defb %01111000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy2_light_blue_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000111
+  defb %00001000
+  defb %00000000
+  defb %11111111
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %11000000
+  defb %00001100
+  defb %00001111
+  defb %00000111
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01110000
+  defb %01111000
+  defb %00000000
+  defb %10000000
+  defb %11110000
+  ; Bottom-Right
+  defb %11111101
+  defb %11000000
+  defb %10001100
+  defb %01111000
+  defb %01110000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy2_gray_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000111
+  defb %00001111
+  defb %00000000
+  defb %00111110
+  ; Bottom-Left
+  defb %00110011
+  defb %00111111
+  defb %00000011
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %10100000
+  defb %00110100
+  defb %00000101
+  ; Bottom-Right
+  defb %00000000
+  defb %00111100
+  defb %01110000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy3_light_blue_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00010000
+  ; Bottom-Left
+  defb %00010111
+  defb %00001111
+  defb %00000011
+  defb %00000001
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Right
+  defb %01111101
+  defb %01111100
+  defb %01110000
+  defb %01000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy3_gray_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000001
+  defb %00001111
+  defb %00001111
+  defb %11100111
+  ; Bottom-Left
+  defb %11100000
+  defb %00000000
+  defb %00001100
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01000000
+  defb %01110000
+  defb %01111000
+  defb %01111101
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000

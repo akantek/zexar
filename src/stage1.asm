@@ -110,8 +110,8 @@ stage1:
   call check_all_enemies_dead     ; Did all active wave enemies finish exploding?
   jr nz, .stage1_player_controls  ; Any enemy alive or exploding -> keep playing
   ld a, (stage1_wave)             ; Wave 0 (5 enemies) or Wave 1 (space_enemy)?
-  or a
-  jr nz, .stage1_check_win_timer  ; Wave 1 (space_enemy) dead -> count down to Won
+  cp WAVE_SPACE_ENEMY
+  jr z, .stage1_check_win_timer   ; Wave 1 (space_enemy) dead -> count down to Won
   call spawn_space_enemy          ; All 5 enemies dead -> spawn space_enemy in SAT slots 6..7
   jr .stage1_player_controls      ; Keep playing Stage 1
 

@@ -30,6 +30,7 @@ include "assets.asm"
 include "vdp.asm"
 include "text.asm"
 include "scoreboard.asm"
+include "sin.asm"
 include "fx.asm"
 include "vblank.asm"
 

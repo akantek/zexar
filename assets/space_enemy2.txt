@@ -1,0 +1,27 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-color space enemy sprite (frame 2, 2 MSX1 sprite layers):
+;   0 = black (transparent)
+;   1 = light blue
+;   2 = gray (converted from white & orange)
+
+-- space_enemy2 1=light_blue 2=gray
+
+00000000 00000000
+00000000 00000000
+00000000 00000000
+00000111 01110000
+00001222 01111000
+00002222 20200000
+11111111 10220200
+00222220 11110202
+
+00220022 11111101
+11222222 11222200
+00001122 12221100
+00001111 01111000
+00000111 01110000
+00000000 00000000
+00000000 00000000
+00000000 00000000

@@ -8,10 +8,14 @@ ENEMY_SAT_STRIDE:      equ SAT_ENTRY_SIZE * 2 ; 8 bytes per 2-layer enemy
 ENEMY_STATE_DEAD:      equ 0                  ; Hidden off-screen, inactive
 ENEMY_STATE_ALIVE:     equ 1                  ; Active, moving left, and animating
 ENEMY_STATE_EXPLODING: equ 2                  ; Showing explosion sprite before vanishing
+WAVE_SPIN_ENEMIES:     equ 0                  ; Stage 1 Wave 0: 5 spinning enemies
+WAVE_SPACE_ENEMY:      equ 1                  ; Stage 1 Wave 1: sine-wave space_enemy
 ENEMY_ANIM_LEN:        equ 12                 ; 3 enemy animation frames x 4 VBlanks each
 ENEMY_EXPLODE_FRAMES:  equ 16                 ; Explosion display duration (~0.27 s at 60 Hz)
 SPACE_ENEMY_START_X:   equ 240                ; Initial X when space_enemy spawns on right
-SPACE_ENEMY_START_Y:   equ 80                 ; Initial screen Y for space_enemy
+SPACE_ENEMY_CENTER_Y:  equ 74                 ; Vertical midpoint of sine wave (Y = 42..106)
+SPACE_ENEMY_ANIM_STEP: equ 20                 ; Frames per space_enemy animation step
+SPACE_ENEMY_ANIM_LEN:  equ SPACE_ENEMY_ANIM_STEP * 6 ; 120-frame ping-pong cycle (0->1->2->3->2->1)
 
 
 ; ==============================================================================
@@ -41,36 +45,58 @@ reset_enemy_state:
 
 
 ; ==============================================================================
+; Routine:      calc_space_enemy_sat_y
+; Description:  Computes space_enemy's sine-wave SAT Y from its current X:
+;               SAT_Y = (SPACE_ENEMY_CENTER_Y - 1) + (sin_table[(X >> 1) & 63] / 2)
+;               (Classic Shmup preset: amplitude +/-32 px, 128-px wavelength,
+;               Y spans 42..106 across 2 waves per 256-px screen).
+; Inputs:       A = Current X coordinate (0..255)
+; Outputs:      A = SAT Y coordinate (41..105)
+; Destroys:     A, HL (BC, DE, IX preserved)
+; ==============================================================================
+calc_space_enemy_sat_y:
+  srl a                           ; Phase = X >> 1 (128-px period = 2 waves/screen)
+  call get_sin                    ; A = signed sin (-64..+64), BC/DE/IX preserved
+  sra a                           ; Scale amplitude to +/-32 px (-32..+32)
+  add a, SPACE_ENEMY_CENTER_Y - SPRITE_Y_BIAS ; Offset around vertical center
+  ret                             ; Return SAT Y in A
+
+
+; ==============================================================================
 ; Routine:      spawn_space_enemy
 ; Description:  Starts Wave 1 (stage1_wave = 1) by reusing enemy 0's two SAT
 ;               slots (sprite6 & sprite7) for the 2-layer space_enemy sprite
-;               (LIGHT_BLUE + GRAY), starting at (SPACE_ENEMY_START_X, Y) and
-;               moving left (X--) continuously via enemy_speeds[0] = 1.
+;               (LIGHT_BLUE + GRAY), starting at SPACE_ENEMY_START_X and moving
+;               left (X--) along a sine wave via sin_table.
 ; Outputs:      stage1_wave = 1, enemy_state[0] = ENEMY_STATE_ALIVE,
 ;               enemy_explode_timer[0] = 0, updates sprite6 & sprite7 in SAT
 ; Destroys:     A, HL
 ; ==============================================================================
 spawn_space_enemy:
-  ld a, 1
-  ld (stage1_wave), a             ; Enter Wave 1 (space_enemy)
-  ld (enemy_state), a             ; Mark slot 0 alive (ENEMY_STATE_ALIVE = 1)
+  ld a, WAVE_SPACE_ENEMY          ; Enter Wave 1 (space_enemy)
+  ld (stage1_wave), a
+  ld a, ENEMY_STATE_ALIVE         ; Mark slot 0 alive
+  ld (enemy_state), a
   xor a
+  ld (enemy_anim_timer), a        ; Start space_enemy0 on animation frame 0
   ld (enemy_explode_timer), a     ; Clear explosion countdown timer
 
+  ld a, SPACE_ENEMY_START_X       ; Compute initial sine-wave SAT Y at spawn X
+  call calc_space_enemy_sat_y     ; A = initial SAT Y
   ld hl, ENEMY_SAT_BASE           ; Reuse enemy 0 SAT pair (sprite6 & sprite7)
-  ld (hl), SPACE_ENEMY_START_Y - SPRITE_Y_BIAS ; Layer 0 SAT Y
+  ld (hl), a                      ; Layer 0 SAT Y
   inc hl
   ld (hl), SPACE_ENEMY_START_X    ; Layer 0 X
   inc hl
-  ld (hl), SPRITE_SPACE_ENEMY_LIGHT_BLUE ; Layer 0 pattern
+  ld (hl), SPRITE_SPACE_ENEMY0_LIGHT_BLUE ; Layer 0 pattern
   inc hl
   ld (hl), LIGHT_BLUE             ; Layer 0 color
   inc hl
-  ld (hl), SPACE_ENEMY_START_Y - SPRITE_Y_BIAS ; Layer 1 SAT Y
+  ld (hl), a                      ; Layer 1 SAT Y
   inc hl
   ld (hl), SPACE_ENEMY_START_X    ; Layer 1 X
   inc hl
-  ld (hl), SPRITE_SPACE_ENEMY_GRAY ; Layer 1 pattern
+  ld (hl), SPRITE_SPACE_ENEMY0_GRAY ; Layer 1 pattern
   inc hl
   ld (hl), GRAY                   ; Layer 1 color
   ret                             ; Return to caller
@@ -129,8 +155,12 @@ explode_enemy:
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 update_enemies:
-  ; --- 1. Advance Shared Spin Animation Counter & Look Up Pattern Pair ---
-  ld a, (enemy_anim_timer)        ; Load enemy animation frame counter (0..11)
+  ; --- 1. Advance Wave Animation Counter & Look Up (Layer 0, Layer 1) Patterns ---
+  ld a, (stage1_wave)             ; Wave 0 = 3-frame spin (12f), Wave 1 = space_enemy (20f)
+  cp WAVE_SPACE_ENEMY
+  jr z, .update_enemies_wave1_anim
+
+  ld a, (enemy_anim_timer)        ; Load Wave 0 animation frame counter (0..11)
   inc a                           ; Advance by 1 frame
   cp ENEMY_ANIM_LEN               ; Reached end of 3-frame cycle (12)?
   jr c, .update_enemies_anim_ok   ; No -> keep counter
@@ -147,8 +177,34 @@ update_enemies:
   ld d, (hl)                      ; D = gray layer pattern
   inc hl                          ; Advance to white layer pattern
   ld e, (hl)                      ; E = white layer pattern
+  jr .update_enemies_slots        ; Proceed to update active enemy slots
+
+.update_enemies_wave1_anim:
+  ld a, (enemy_anim_timer)        ; Load Wave 1 counter (0..119: 20f each for 0,1,2,3,2,1)
+  inc a                           ; Advance by 1 frame
+  cp SPACE_ENEMY_ANIM_LEN         ; Reached 120?
+  jr c, .update_space_anim_ok     ; No -> keep counter
+  xor a                           ; Yes -> wrap back to 0
+.update_space_anim_ok:
+  ld (enemy_anim_timer), a        ; Store updated counter
+  ld e, 0                         ; E = table byte offset (0, 2, 4, 6, 8, or 10)
+.update_space_div20:
+  cp SPACE_ENEMY_ANIM_STEP        ; Remaining < 20?
+  jr c, .update_space_lookup      ; Yes -> E holds step * 2
+  sub SPACE_ENEMY_ANIM_STEP       ; Next 20-frame step
+  inc e                           ; +2 bytes per pattern pair
+  inc e
+  jr .update_space_div20
+.update_space_lookup:
+  ld d, 0
+  ld hl, space_enemy_anim_frames  ; Table of (light_blue, gray) pairs: 0, 1, 2, 3, 2, 1
+  add hl, de
+  ld d, (hl)                      ; D = light_blue layer pattern
+  inc hl
+  ld e, (hl)                      ; E = gray layer pattern
 
   ; --- 2. Update Each Enemy Slot (Alive -> Move/Animate, Exploding -> Tick) ---
+.update_enemies_slots:
   ld ix, ENEMY_SAT_BASE           ; IX = &sprite6_y (+8 bytes per enemy)
   ld hl, enemy_state              ; HL = &enemy_state[0]
   ld c, 0                         ; C = enemy index (0..ENEMY_COUNT-1)
@@ -193,11 +249,19 @@ update_enemies:
   pop hl                          ; Restore &enemy_state[i]
   ld (ix + SAT_OFF_X), a          ; Update layer 0 X in shadow_sat
   ld (ix + SAT_ENTRY_SIZE + SAT_OFF_X), a ; Update layer 1 X in shadow_sat
-  ld a, (stage1_wave)             ; Wave 0 = animated spin enemies, Wave 1 = static space_enemy
-  or a
-  jr nz, .update_enemies_next     ; Wave 1 -> keep space_enemy patterns untouched
-  ld (ix + SAT_OFF_PAT), d        ; Update layer 0 (gray) spin pattern
-  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_PAT), e ; Update layer 1 (white) spin pattern
+  ld (ix + SAT_OFF_PAT), d        ; Update layer 0 pattern
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_PAT), e ; Update layer 1 pattern
+
+  ld a, (stage1_wave)             ; Wave 1 (space_enemy) follows a +/-32 px sine wave
+  cp WAVE_SPACE_ENEMY
+  jr nz, .update_enemies_next     ; Wave 0 -> horizontal movement only
+
+  push hl                         ; Preserve &enemy_state[i] across sine lookup
+  ld a, (ix + SAT_OFF_X)          ; Read updated X coordinate
+  call calc_space_enemy_sat_y     ; A = sine-wave SAT Y (BC, DE, IX preserved)
+  pop hl                          ; Restore &enemy_state[i]
+  ld (ix + SAT_OFF_Y), a          ; Update layer 0 SAT Y
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_Y), a ; Update layer 1 SAT Y
 
 .update_enemies_next:
   push de                         ; Preserve (D=gray_pat, E=white_pat)
@@ -233,6 +297,15 @@ enemy_anim_frames:
   defb SPRITE_ENEMY_GRAY,   SPRITE_ENEMY_WHITE
   defb SPRITE_ENEMY_1_GRAY, SPRITE_ENEMY_1_WHITE
   defb SPRITE_ENEMY_2_GRAY, SPRITE_ENEMY_2_WHITE
+
+; Wave 1 ping-pong pattern pairs (20 frames each: 0 -> 1 -> 2 -> 3 -> 2 -> 1 -> repeat)
+space_enemy_anim_frames:
+  defb SPRITE_SPACE_ENEMY0_LIGHT_BLUE, SPRITE_SPACE_ENEMY0_GRAY
+  defb SPRITE_SPACE_ENEMY1_LIGHT_BLUE, SPRITE_SPACE_ENEMY1_GRAY
+  defb SPRITE_SPACE_ENEMY2_LIGHT_BLUE, SPRITE_SPACE_ENEMY2_GRAY
+  defb SPRITE_SPACE_ENEMY3_LIGHT_BLUE, SPRITE_SPACE_ENEMY3_GRAY
+  defb SPRITE_SPACE_ENEMY2_LIGHT_BLUE, SPRITE_SPACE_ENEMY2_GRAY
+  defb SPRITE_SPACE_ENEMY1_LIGHT_BLUE, SPRITE_SPACE_ENEMY1_GRAY
 
 ; Per-enemy leftward speed in pixels per frame (indexed by enemy 0..ENEMY_COUNT-1)
 enemy_speeds:
