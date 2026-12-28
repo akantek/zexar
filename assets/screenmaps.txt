@@ -183,6 +183,16 @@ lddddddddddddddddddddddddddddddr
   WHITE, BLACK		; Row 6
   WHITE, BLACK		; Row 7
 
+[palette cannon_explosion_tile_color]
+  YELLOW,    BLACK ; Row 0
+  LIGHT_RED, BLACK ; Row 1
+  RED,       BLACK ; Row 2
+  LIGHT_RED, BLACK ; Row 3
+  YELLOW,    BLACK ; Row 4
+  RED,       BLACK ; Row 5
+  DARK_RED,  BLACK ; Row 6
+  RED,       BLACK ; Row 7
+
 [bank 0]
 @font: @font_color
 '.' = empty: BLACK, BLACK
@@ -225,6 +235,10 @@ $18 'v' = cannon5_up_left: @cannon_tile_color
 $19 'w' = cannon5_up_right: @cannon_tile_color
 $1A 'x' = cannon5_down_left: @cannon_tile_color
 $1B 'y' = cannon5_down_right: @cannon_tile_color
+$1C '1' = cannon_explosion_left_up: @cannon_explosion_tile_color
+$1D '2' = cannon_explosion_right_up: @cannon_explosion_tile_color
+$1E '3' = cannon_explosion_left_down: @cannon_explosion_tile_color
+$1F '4' = cannon_explosion_right_down: @cannon_explosion_tile_color
 
 [matrix 0]
 ................................

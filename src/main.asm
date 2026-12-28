@@ -96,6 +96,7 @@ boot:
   ld (hiscore + 1), a             ; Clear high score (thousands/hundreds)
   ld (hiscore + 2), a             ; Clear high score (ten-thousands)
   ld (score_dirty), a             ; No scoreboard redraw pending
+  call init_psg                   ; Silence & pre-arm PSG registers for FX (under DI)
   call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
   ret                             ; Return to main (display blanked, interrupts disabled)

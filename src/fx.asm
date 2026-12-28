@@ -23,6 +23,43 @@ FX_END:              equ $FF    ; End of FX stream (clear fx_ptr to idle)
 
 
 ; ==============================================================================
+; Routine:      init_psg
+; Description:  Silences all three PSG channels (clearing any active hardware
+;               envelope) and pre-configures default tone coarse bytes, bright
+;               noise period (1), and mixer (%10011100: Tone A+B + Noise C) so
+;               the PSG is idle and ready for FX triggers at any time.
+;
+; [!] WARNING:  Call only with interrupts disabled (DI).
+;
+; Destroys:     A, B, HL
+; ==============================================================================
+init_psg:
+  ld hl, .init_psg_table
+  ld b, (.init_psg_table_end - .init_psg_table) / 2
+.init_psg_loop:
+  ld a, (hl)                      ; PSG register number
+  inc hl
+  out (PSG_REG_PORT), a
+  ld a, (hl)                      ; Register initial value
+  inc hl
+  out (PSG_DATA_PORT), a
+  djnz .init_psg_loop             ; Write all default PSG registers
+  ret
+
+.init_psg_table:
+  defb PSG_VOLUME_A,      0       ; Mute Ch A first (clears hardware envelope)
+  defb PSG_VOLUME_B,      0       ; Mute Ch B
+  defb PSG_VOLUME_C,      0       ; Mute Ch C
+  defb PSG_TONE_A_FINE,   0
+  defb PSG_TONE_A_COARSE, 0
+  defb PSG_TONE_B_FINE,   0
+  defb PSG_TONE_B_COARSE, 0
+  defb PSG_NOISE_PERIOD,  1
+  defb PSG_MIXER,         %10011100 ; Pre-arm Tone A+B ON, Noise ON Ch C
+.init_psg_table_end:
+
+
+; ==============================================================================
 ; Routine:      player_explosion_fx
 ; Description:  Starts the non-blocking "Crumbling Fireball" player explosion
 ;               sound (translated from experimental/fx/explosion3.bas.txt).
@@ -44,6 +81,32 @@ player_explosion_fx:
 ; ==============================================================================
 play_start_fx:
   ld hl, fx_start_data            ; "Blade Shing" frame-scripted PSG stream
+  jr play_fx                      ; Queue stream & execute Frame 0 immediately
+
+
+; ==============================================================================
+; Routine:      cannon_shoot_fx
+; Description:  Starts the non-blocking "Razor Shing" cannon shot sound
+;               (translated from experimental/fx/laser11.bas.txt). Plays
+;               over 3 active frames (~50 ms at 60 Hz) via update_fx and
+;               silences all three channels cleanly on Frame 3.
+; Destroys:     A, HL
+; ==============================================================================
+cannon_shoot_fx:
+  ld hl, fx_cannon_shoot_data     ; "Razor Shing" frame-scripted PSG stream
+  jr play_fx                      ; Queue stream & execute Frame 0 immediately
+
+
+; ==============================================================================
+; Routine:      cannon_explosion_fx
+; Description:  Starts the non-blocking "Dry Thump" cannon explosion sound
+;               (translated from experimental/fx/cannon_explosion15.bas.txt).
+;               Plays over 8 active frames (~135 ms at 60 Hz) via update_fx
+;               and silences all channels cleanly on Frame 8.
+; Destroys:     A, HL (BC, DE preserved)
+; ==============================================================================
+cannon_explosion_fx:
+  ld hl, fx_cannon_explosion_data ; "Dry Thump" frame-scripted PSG stream
   ; Fall through into play_fx
 
 ; ==============================================================================
@@ -140,6 +203,57 @@ fx_start_data:
   defb PSG_ENV_FINE,      0                   ; Envelope period (~0.3 s decay)
   defb PSG_ENV_COARSE,    8
   defb PSG_ENV_SHAPE,     0                   ; Single decay (\), trigger
+  defb FX_END
+
+; --- Cannon Shoot FX: "Razor Shing" (from experimental/fx/laser11.bas.txt) ---
+; 3-frame sharp metallic clang (P=18 -> 34 -> 62, Q=P+3) with a 1-frame
+; bright noise snap (reg 6 = 1), silencing all channels at end (~50 ms at 60 Hz).
+fx_cannon_shoot_data:
+  ; Frame 0 (I=0): P=18, Q=21, Vol A=15, Vol B=14, Noise=1 Vol C=14 (latch pitches before mixer)
+  defb PSG_TONE_A_FINE,   18, PSG_TONE_A_COARSE, 0
+  defb PSG_TONE_B_FINE,   21, PSG_TONE_B_COARSE, 0
+  defb PSG_NOISE_PERIOD,  1
+  defb PSG_VOLUME_A,      15, PSG_VOLUME_B, 14, PSG_VOLUME_C, 14
+  defb PSG_MIXER,         %10011100 ; Tone A+B ON, Noise ON Ch C
+  defb FX_WAIT
+
+  ; Frame 1 (I=1): P=34, Q=37, Vol A=11, Vol B=10, Vol C=0
+  defb PSG_TONE_A_FINE,   34, PSG_TONE_B_FINE, 37
+  defb PSG_VOLUME_A,      11, PSG_VOLUME_B, 10, PSG_VOLUME_C, 0
+  defb FX_WAIT
+
+  ; Frame 2 (I=2): P=62, Q=65, Vol A=7, Vol B=6
+  defb PSG_TONE_A_FINE,   62, PSG_TONE_B_FINE, 65
+  defb PSG_VOLUME_A,      7,  PSG_VOLUME_B, 6
+  defb FX_WAIT
+
+  ; Frame 3: Instant cutoff
+  defb PSG_VOLUME_A,      0,  PSG_VOLUME_B, 0, PSG_VOLUME_C, 0
+  defb FX_END
+
+; --- Cannon Explosion FX: "Dry Thump" (experimental/fx/cannon_explosion15.bas.txt) ---
+; 8-frame snare+kick punch (N=7..28, P=110..880, V=15..1) with instant Frame 8
+; cutoff (~135 ms at 60 Hz).
+fx_cannon_explosion_data:
+  ; Frame 0 (I=0): N=7, P=110 (0,110), V=15; mute Ch B & latch pitches before mixer
+  defb PSG_VOLUME_B,      0
+  defb PSG_NOISE_PERIOD,  7
+  defb PSG_TONE_A_FINE,   110, PSG_TONE_A_COARSE, 0
+  defb PSG_VOLUME_A,      15,  PSG_VOLUME_C, 15
+  defb PSG_MIXER,         %10011110 ; Tone A ON, Noise ON Ch C
+  defb FX_WAIT
+
+  ; Frames 1-7 (I=1..7): N=7+I*3, P=110+I*110, V=15-I*2
+  defb PSG_NOISE_PERIOD, 10, PSG_TONE_A_FINE, 220,                       PSG_VOLUME_A, 13, PSG_VOLUME_C, 13, FX_WAIT ; I=1 (P=220)
+  defb PSG_NOISE_PERIOD, 13, PSG_TONE_A_FINE,  74, PSG_TONE_A_COARSE, 1, PSG_VOLUME_A, 11, PSG_VOLUME_C, 11, FX_WAIT ; I=2 (P=330)
+  defb PSG_NOISE_PERIOD, 16, PSG_TONE_A_FINE, 184,                       PSG_VOLUME_A,  9, PSG_VOLUME_C,  9, FX_WAIT ; I=3 (P=440)
+  defb PSG_NOISE_PERIOD, 19, PSG_TONE_A_FINE,  38, PSG_TONE_A_COARSE, 2, PSG_VOLUME_A,  7, PSG_VOLUME_C,  7, FX_WAIT ; I=4 (P=550)
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE, 148,                       PSG_VOLUME_A,  5, PSG_VOLUME_C,  5, FX_WAIT ; I=5 (P=660)
+  defb PSG_NOISE_PERIOD, 25, PSG_TONE_A_FINE,   2, PSG_TONE_A_COARSE, 3, PSG_VOLUME_A,  3, PSG_VOLUME_C,  3, FX_WAIT ; I=6 (P=770)
+  defb PSG_NOISE_PERIOD, 28, PSG_TONE_A_FINE, 112,                       PSG_VOLUME_A,  1, PSG_VOLUME_C,  1, FX_WAIT ; I=7 (P=880)
+
+  ; Frame 8: Instant cutoff
+  defb PSG_VOLUME_A,      0,   PSG_VOLUME_C, 0
   defb FX_END
 
 ; --- Player Explosion FX: "Crumbling Fireball" (experimental/fx/explosion3.bas.txt) ---

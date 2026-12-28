@@ -111,6 +111,8 @@ intro:
   jr .intro_loop                  ; Loop on intro screen
 
 .intro_exit:
+  call reset_score                ; Reset run score to 00000 (preserves hiscore)
+  call reset_lives                ; Start new game with 3 lives (REST 02)
   ld a, STATE_STAGE1              ; Next state after intro: start stage 1
   ld (game_state), a              ; Store next state for main_loop dispatcher
   ret                             ; Return cleanly to main_loop

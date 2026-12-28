@@ -48,6 +48,8 @@ SPRITE_ENEMY_EXPLOSION_DARK_BLUE: equ 160
 SPRITE_PLAYER_EXPLOSION_2_RED: equ 164
 SPRITE_PLAYER_EXPLOSION_2_YELLOW: equ 168
 SPRITE_CANNON_SHOOT: equ 172
+SPRITE_SPACE_ENEMY_LIGHT_BLUE: equ 176
+SPRITE_SPACE_ENEMY_GRAY: equ 180
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
@@ -1675,6 +1677,80 @@ _cannon_shoot_pattern:
   defb %00000000
   defb %00000000
   defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_space_enemy_light_blue_pattern:
+  ; Top-Left
+  defb %00000010
+  defb %00000100
+  defb %00001000
+  defb %00010000
+  defb %00000000
+  defb %11110000
+  defb %00000011
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000011
+  defb %11110000
+  defb %00001111
+  defb %00010000
+  defb %00001111
+  defb %00000111
+  defb %00000011
+  ; Top-Right
+  defb %00000000
+  defb %01110000
+  defb %01111000
+  defb %01111100
+  defb %00000000
+  defb %00000000
+  defb %00110000
+  defb %10110000
+  ; Bottom-Right
+  defb %00110001
+  defb %10110100
+  defb %10100000
+  defb %01110000
+  defb %00000000
+  defb %01111000
+  defb %01110000
+  defb %00000000
+_space_enemy_gray_pattern:
+  ; Top-Left
+  defb %00000001
+  defb %00000011
+  defb %00000111
+  defb %00001111
+  defb %11111111
+  defb %00001111
+  defb %00110000
+  defb %01111110
+  ; Bottom-Left
+  defb %01111110
+  defb %00110000
+  defb %00001111
+  defb %11110000
+  defb %00001111
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01110000
+  defb %00100000
+  defb %10000100
+  defb %00000101
+  ; Bottom-Right
+  defb %00000100
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01111100
   defb %00000000
   defb %00000000
   defb %00000000

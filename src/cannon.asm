@@ -9,12 +9,16 @@ CANNON_Y:              equ CANNON_ROW * 8 ; Top screen Y of 2x2 cannon (136)
 CANNON_H:              equ 16       ; Height of 2x2 cannon (136..151)
 CANNON_VRAM1:          equ VRAM_PNT + CANNON_ROW * SCREEN_COLS + CANNON_COL
 CANNON_VRAM2:          equ CANNON_VRAM1 + SCREEN_COLS
+CANNON_CMAP1:          equ collision_map + CANNON_ROW * SCREEN_COLS + CANNON_COL
+CANNON_CMAP2:          equ CANNON_CMAP1 + SCREEN_COLS
 CANNON_DIR_RIGHT:      equ 0        ; cannon0_* (X >= CANNON_X, Y >= CANNON_Y)
 CANNON_DIR_LEFT:       equ 1        ; cannon1_* (X <  CANNON_X, Y >= CANNON_Y)
 CANNON_DIR_UP_RIGHT:   equ 2        ; cannon2_* (X >  CANNON_X+10, Y < CANNON_Y)
 CANNON_DIR_UP_LEFT:    equ 3        ; cannon3_* (X <  CANNON_X-10, Y < CANNON_Y)
 CANNON_DIR_VERT_RIGHT: equ 4        ; cannon4_* (CANNON_X <= X <= CANNON_X+10, Y < CANNON_Y)
 CANNON_DIR_VERT_LEFT:  equ 5        ; cannon5_* (CANNON_X-10 <= X < CANNON_X, Y < CANNON_Y)
+CANNON_DIR_EXPLODING:  equ 6        ; cannon_explosion_* ($1C..$1F)
+CANNON_DIR_DEAD:       equ 7        ; empty tiles ($00) after explosion finishes
 CANNON_DIR_LEFT_BIT:   equ 0        ; Bit 0: 0 = right, 1 = left
 CANNON_DIR_UP_BIT:     equ 1        ; Bit 1: 0 = not 45 deg, 1 = 45 deg up
 CANNON_DIR_VERT_BIT:   equ 2        ; Bit 2: 0 = not 90 deg, 1 = 90 deg up
@@ -37,13 +41,16 @@ CANNON_FIRST_TILE:        equ $04          ; First cannon tile ID in Bank 2 ($04
 CANNON_NUM_TILES:         equ 24           ; 6 orientations x 4 tiles each
 CANNON_CT_VRAM:           equ VRAM_CT_BANK2 + CANNON_FIRST_TILE * 8 ; Bank 2 CT base ($3020)
 CANNON_FLASH_FRAMES:      equ 10           ; Flash / stun duration (~0.17s at 60 Hz)
+CANNON_START_HP:          equ 3            ; Laser hits required to destroy cannon
+CANNON_EXPLODE_FRAMES:    equ 20           ; Frames to display cannon_explosion tiles
 
 
 ; ==============================================================================
 ; Routine:      reset_cannon_state
-; Description:  Initializes cannon tracking and flash state for stage start
-;               (facing left, live/able to shoot, no VBlank redraw pending).
+; Description:  Initializes cannon tracking, HP, explosion, and flash state
+;               for stage start (facing left, live/able to shoot, HP = 3).
 ; Outputs:      cannon_dir = CANNON_DIR_LEFT, cannon_live = 1,
+;               cannon_hp = 3, cannon_explode_timer = 0,
 ;               cannon_dirty = 0, cannon_flash_timer = 0, cannon_flash_dirty = 0
 ; Destroys:     A
 ; ==============================================================================
@@ -52,48 +59,93 @@ reset_cannon_state:
   ld (cannon_dirty), a            ; Screenmap already starts with cannon1 (left)
   ld (cannon_flash_timer), a      ; No flash active
   ld (cannon_flash_dirty), a      ; Normal palette already loaded by draw_screen_map
+  ld (cannon_explode_timer), a    ; Not exploding
   ld a, CANNON_DIR_LEFT           ; Player starts at X=20 < 120 -> facing left
   ld (cannon_dir), a              ; Store initial cannon direction
   ld a, 1                         ; A = 1 (live)
   ld (cannon_live), a             ; Cannon starts live and able to shoot
+  ld a, CANNON_START_HP           ; 3 hits to destroy cannon
+  ld (cannon_hp), a
   ret                             ; Return to caller
 
 
 ; ==============================================================================
 ; Routine:      hit_cannon
 ; Description:  Triggered when a player laser hits a TILE_LETHAL cannon tile.
-;               If the cannon is currently live, switches cannon_live = 0 for
-;               CANNON_FLASH_FRAMES (10 frames) so it cannot shoot and queues
-;               cannon_flash_tile_color on the next VBlank. No-op while already
-;               flashed.
-; Outputs:      cannon_live = 0, cannon_flash_timer = 10, cannon_flash_dirty = 1
-; Destroys:     A (BC, DE, HL preserved)
+;               Ignores hits while cannon_live == 0 (flashed, exploding, or
+;               dead). On hits 1-2, stuns and flashes for CANNON_FLASH_FRAMES
+;               (10 frames). On hit 3 (cannon_hp == 0), clears the 2x2 cannon
+;               cells in collision_map to TILE_PASSABLE so it is no longer
+;               lethal or solid, switches to cannon_explosion for 20 frames,
+;               and awards +10 points to the player.
+; Outputs:      Updates cannon_hp, cannon_live, cannon_flash_timer /
+;               cannon_explode_timer, cannon_dir, collision_map, score/hiscore
+; Destroys:     A, HL (BC, DE preserved)
 ; ==============================================================================
 hit_cannon:
-  ld a, (cannon_live)             ; Already flashed / stunned?
+  ld a, (cannon_live)             ; Already flashed, exploding, or dead?
   or a
-  ret z                           ; Yes -> keep current 10-frame countdown
+  ret z                           ; Yes -> ignore hit
+
+  ld hl, cannon_hp                ; Decrement remaining hits (3 -> 2 -> 1 -> 0)
+  dec (hl)
+  jr z, .hit_cannon_explode       ; 3rd hit -> explode cannon & award +10 pts
+
   xor a                           ; A = 0 (flashed / cannot shoot)
   ld (cannon_live), a
   ld a, CANNON_FLASH_FRAMES       ; 10 frames flash duration
   ld (cannon_flash_timer), a
   ld a, 1
   ld (cannon_flash_dirty), a      ; Queue flash palette upload on next VBlank
-  ret                             ; Return (BC, DE, HL preserved)
+  ret                             ; Return (BC, DE preserved)
+
+.hit_cannon_explode:
+  xor a                           ; A = 0 (TILE_PASSABLE / inactive)
+  ld (cannon_live), a             ; Cannon is dead (cannot shoot or take more hits)
+  ld (cannon_flash_timer), a      ; Cancel any flash countdown
+  ld (cannon_flash_dirty), a      ; No flash palette needed for explosion tiles
+  ld (CANNON_CMAP1), a            ; Clear top-left collision_map cell
+  ld (CANNON_CMAP1 + 1), a        ; Clear top-right collision_map cell
+  ld (CANNON_CMAP2), a            ; Clear bottom-left collision_map cell
+  ld (CANNON_CMAP2 + 1), a        ; Clear bottom-right collision_map cell
+  ld a, CANNON_EXPLODE_FRAMES     ; Display cannon_explosion for 20 frames
+  ld (cannon_explode_timer), a
+  ld a, CANNON_DIR_EXPLODING      ; Select 2x2 cannon_explosion tiles ($1C..$1F)
+  ld (cannon_dir), a
+  ld a, 1
+  ld (cannon_dirty), a            ; Queue draw_cannon on next VBlank
+  call cannon_explosion_fx        ; Play non-blocking "Dry Thump" FX (preserves BC, DE)
+  ld a, SCORE_ENEMY_POINTS        ; Award +10 points (packed BCD)
+  jp add_score                    ; Update score/hiscore & return (BC, DE preserved)
 
 
 ; ==============================================================================
 ; Routine:      update_cannon
-; Description:  Updates the ground cannon's facing/elevation via
-;               update_cannon_facing, then fires a RED cannon_shoot (slot 0)
-;               when the player is alive, no shot is visible, and the current
-;               orientation's aim check passes:
-;                 - cannon0/1 (horizontal): is_cannon_horiz_aligned
-;                 - cannon2/3 (45 deg up):  is_cannon_diag_aligned
-;                 - cannon4/5 (90 deg up):  already inside vertical band above
+; Description:  Advances cannon state each frame:
+;                 - When cannon_hp == 0: counts down cannon_explode_timer (20
+;                   frames) then switches cannon tiles to empty ($00).
+;                 - When alive: updates facing via update_cannon_facing, then
+;                   either ticks flash stun or fires a RED cannon_shoot (slot 0).
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 update_cannon:
+  ld a, (cannon_hp)               ; Has the cannon already been destroyed?
+  or a
+  jr nz, .update_cannon_alive     ; Still alive -> track player & fire
+
+  ld hl, cannon_explode_timer     ; Showing cannon_explosion?
+  ld a, (hl)
+  or a
+  ret z                           ; Timer already 0 -> cannon has vanished
+  dec (hl)                        ; Tick explosion frame (20 -> 0)
+  ret nz                          ; Keep showing explosion tiles
+  ld a, CANNON_DIR_DEAD           ; Switch 2x2 cannon area to empty tiles ($00)
+  ld (cannon_dir), a
+  ld a, 1
+  ld (cannon_dirty), a            ; Queue draw_cannon on next VBlank
+  ret
+
+.update_cannon_alive:
   call update_cannon_facing       ; Update cannon_dir (0..5) and dirty flag
 
   ld a, (cannon_live)             ; Is cannon live (normal colors)?
@@ -148,7 +200,8 @@ update_cannon:
   ld e, (hl)                      ; E = muzzle SAT Y
   ld c, CANNON_SHOT_COLOR         ; RED
   ld a, CANNON_SHOT_SLOT          ; Dedicated cannon shot slot (0)
-  jp spawn_enemy_shot             ; Spawn projectile via enemy_shot.asm & return
+  call spawn_enemy_shot           ; Spawn projectile via enemy_shot.asm
+  jp cannon_shoot_fx              ; Trigger non-blocking cannon shoot FX & return
 
 
 ; ==============================================================================
@@ -286,31 +339,32 @@ is_cannon_diag_aligned:
 
 ; ==============================================================================
 ; Routine:      draw_cannon
-; Description:  Swaps the 2x2 cannon tiles in VRAM_PNT (rows 17-18, cols 15-16)
-;               using print_text from text.asm. Call during VBlank only.
-; Destroys:     A, DE, HL
+; Description:  Swaps the 2x2 cannon tiles in VRAM_PNT (rows 17-18, cols 15-16).
+;               Call during VBlank only.
+; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 draw_cannon:
   xor a                           ; A = 0
   ld (cannon_dirty), a            ; Clear dirty flag
 
-  ld a, (cannon_dir)              ; Active orientation index (0..5 = cannon0..5)
-  add a, a                        ; A = index * 2 (word table offset)
+  ld a, (cannon_dir)              ; Index 0..5 = cannon0..5, 6 = explosion, 7 = empty
+  add a, a                        ; A = index * 2
+  add a, a                        ; A = index * 4 (4 bytes per 2x2 entry)
   ld e, a
   ld d, 0
-  ld hl, cannon_tile_tables       ; Lookup table of 2x2 tile-ID pointers
+  ld hl, cannon_tile_tables       ; Contiguous 4-byte 2x2 tile tables
   add hl, de
-  ld e, (hl)                      ; Read low byte of tile table pointer
-  inc hl
-  ld d, (hl)                      ; Read high byte of tile table pointer
-  ex de, hl                       ; HL = selected cannonN_tiles
 
   di                              ; Protect VDP address latch during VBlank
   ld de, CANNON_VRAM1             ; Top row of 2x2 cannon (row 17, col 15)
-  call print_text                 ; Write 2 top tiles (HL now points at 0)
-  inc hl                          ; Advance HL to bottom-row 2-tile string
+  call set_vram_write_address     ; Latch VRAM write address (preserves HL)
+  ld c, VDP_DATA_PORT             ; Data port for OUTI
+  outi                            ; Write top-left tile
+  outi                            ; Write top-right tile
   ld de, CANNON_VRAM2             ; Bottom row of 2x2 cannon (row 18, col 15)
-  call print_text                 ; Write 2 bottom tiles
+  call set_vram_write_address     ; Latch VRAM write address (preserves HL, C)
+  outi                            ; Write bottom-left tile
+  outi                            ; Write bottom-right tile
   ei                              ; Re-enable interrupts
   ret                             ; Return to caller
 
@@ -363,36 +417,13 @@ cannon_shot_specs:
   defb ENEMY_SHOT_DIR_UP,       CANNON_VERT_SHOT_X_RIGHT, CANNON_VERT_SHOT_Y - SPRITE_Y_BIAS ; 4: cannon4
   defb ENEMY_SHOT_DIR_UP,       CANNON_VERT_SHOT_X_LEFT,  CANNON_VERT_SHOT_Y - SPRITE_Y_BIAS ; 5: cannon5
 
-; Tile-ID table pointers indexed by cannon_dir (0..5)
+; Bank 2 2x2 tile-ID tables indexed by cannon_dir (0..7: UL, UR, DL, DR)
 cannon_tile_tables:
-  defw cannon0_tiles              ; 0: right      (horizontal)
-  defw cannon1_tiles              ; 1: left       (horizontal)
-  defw cannon2_tiles              ; 2: up-right   (45 deg up)
-  defw cannon3_tiles              ; 3: up-left    (45 deg up)
-  defw cannon4_tiles              ; 4: vert-right (90 deg up)
-  defw cannon5_tiles              ; 5: vert-left  (90 deg up)
-
-; Zero-terminated Bank 2 tile-ID pairs for print_text (pinned in screenmaps.txt)
-cannon0_tiles:
-  defb $04, $05, 0                ; cannon0_up_left, cannon0_up_right
-  defb $06, $07, 0                ; cannon0_down_left, cannon0_down_right
-
-cannon1_tiles:
-  defb $08, $09, 0                ; cannon1_up_left, cannon1_up_right
-  defb $0A, $0B, 0                ; cannon1_down_left, cannon1_down_right
-
-cannon2_tiles:
-  defb $0C, $0D, 0                ; cannon2_up_left, cannon2_up_right
-  defb $0E, $0F, 0                ; cannon2_down_left, cannon2_down_right
-
-cannon3_tiles:
-  defb $10, $11, 0                ; cannon3_up_left, cannon3_up_right
-  defb $12, $13, 0                ; cannon3_down_left, cannon3_down_right
-
-cannon4_tiles:
-  defb $14, $15, 0                ; cannon4_up_left, cannon4_up_right
-  defb $16, $17, 0                ; cannon4_down_left, cannon4_down_right
-
-cannon5_tiles:
-  defb $18, $19, 0                ; cannon5_up_left, cannon5_up_right
-  defb $1A, $1B, 0                ; cannon5_down_left, cannon5_down_right
+  defb $04, $05, $06, $07         ; 0: cannon0 (right, horizontal)
+  defb $08, $09, $0A, $0B         ; 1: cannon1 (left, horizontal)
+  defb $0C, $0D, $0E, $0F         ; 2: cannon2 (up-right, 45 deg up)
+  defb $10, $11, $12, $13         ; 3: cannon3 (up-left, 45 deg up)
+  defb $14, $15, $16, $17         ; 4: cannon4 (vert-right, 90 deg up)
+  defb $18, $19, $1A, $1B         ; 5: cannon5 (vert-left, 90 deg up)
+  defb $1C, $1D, $1E, $1F         ; 6: cannon_explosion
+  defb $00, $00, $00, $00         ; 7: cannon_dead (empty background tiles)

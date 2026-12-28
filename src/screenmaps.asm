@@ -200,8 +200,8 @@ stage1_screen:
   defw _star_dim_a_pattern, _sm_color_10
   defb $02, $00 ; star_dim_b (passable)
   defw _star_dim_b_pattern, _sm_color_2
-  ; --- Bank 2 Descriptor (28 mapped tile(s)) ---
-  defb 28
+  ; --- Bank 2 Descriptor (32 mapped tile(s)) ---
+  defb 32
   defb $00, $00 ; empty (passable)
   defw _empty_pattern, _sm_color_0
   defb $01, $00 ; star_dim_a (passable)
@@ -258,6 +258,14 @@ stage1_screen:
   defw _cannon5_down_left_pattern, _sm_color_12
   defb $1B, $02 ; cannon5_down_right (lethal)
   defw _cannon5_down_right_pattern, _sm_color_12
+  defb $1C, $00 ; cannon_explosion_left_up (passable)
+  defw _cannon_explosion_left_up_pattern, _sm_color_13
+  defb $1D, $00 ; cannon_explosion_right_up (passable)
+  defw _cannon_explosion_right_up_pattern, _sm_color_13
+  defb $1E, $00 ; cannon_explosion_left_down (passable)
+  defw _cannon_explosion_left_down_pattern, _sm_color_13
+  defb $1F, $00 ; cannon_explosion_right_down (passable)
+  defw _cannon_explosion_right_down_pattern, _sm_color_13
   ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---
   defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
   defb $00, $00, $03, $04, $05, $06, $07, $00, $00, $08, $09, $03, $04, $05, $06, $07, $00, $00, $03, $08, $09, $07, $0A, $0B, $00, $00, $06, $07, $03, $0C, $00, $00 ; Bank 0 Row 1
@@ -312,17 +320,19 @@ _sm_color_11:
 _sm_color_12:
   defb $E1, $E1, $21, $21, $E1, $E1, $21, $21
 _sm_color_13:
-  defb $FF, $9F, $6F, $FF, $FF, $9F, $6F, $FF
+  defb $A1, $91, $61, $91, $A1, $61, $81, $61
 _sm_color_14:
-  defb $7F, $4F, $7F, $4F, $7F, $4F, $7F, $4F
+  defb $FF, $9F, $6F, $FF, $FF, $9F, $6F, $FF
 _sm_color_15:
+  defb $7F, $4F, $7F, $4F, $7F, $4F, $7F, $4F
+_sm_color_16:
   defb $75, $F5, $75, $F5, $75, $F5, $75, $F5
 
 ; --- intro_screen Named Palettes ---
 intro_screen_font_color: equ _sm_color_9
-intro_screen_brick_red: equ _sm_color_13
-intro_screen_robot_tile_color: equ _sm_color_14
-intro_screen_title_diag_color: equ _sm_color_15
+intro_screen_brick_red: equ _sm_color_14
+intro_screen_robot_tile_color: equ _sm_color_15
+intro_screen_title_diag_color: equ _sm_color_16
 intro_screen_title_letter_base: equ _sm_color_4
 intro_screen_title_tech_top: equ _sm_color_6
 intro_screen_title_tech_bot: equ _sm_color_7
@@ -332,3 +342,4 @@ intro_screen_subtitle_color: equ _sm_color_8
 stage1_screen_font_color: equ _sm_color_9
 stage1_screen_cannon_tile_color: equ _sm_color_12
 stage1_screen_cannon_flash_tile_color: equ _sm_color_10
+stage1_screen_cannon_explosion_tile_color: equ _sm_color_13

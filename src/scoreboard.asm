@@ -3,11 +3,14 @@
 
 ; --- Scoreboard Configuration (Bank 0, Row 2) ---
 SCORE_ENEMY_POINTS: equ $10       ; +10 points per killed enemy (packed BCD)
+PLAYER_START_LIVES: equ $02       ; 3 total lives = 1 active + 2 reserve (REST 02)
 SCORE_ROW:          equ 2         ; HUD values row (Bank 0: rows 0-7)
 SCORE_COL:          equ 2         ; First digit column of 5-digit SCORE (cols 2..6)
 HISCORE_COL:        equ 11        ; First digit column of 5-digit HISCORE (cols 11..15)
+REST_COL:           equ 28        ; First digit column of 2-digit REST (cols 28..29)
 SCORE_VRAM:         equ VRAM_PNT + SCORE_ROW * SCREEN_COLS + SCORE_COL
 HISCORE_VRAM:       equ VRAM_PNT + SCORE_ROW * SCREEN_COLS + HISCORE_COL
+REST_VRAM:          equ VRAM_PNT + SCORE_ROW * SCREEN_COLS + REST_COL
 
 
 ; ==============================================================================
@@ -23,6 +26,19 @@ reset_score:
   ld (score + 1), a               ; Clear thousands/hundreds
   ld (score + 2), a               ; Clear ten-thousands
   ld (score_dirty), a             ; No pending redraw
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      reset_lives
+; Description:  Resets reserve lives to PLAYER_START_LIVES ($02 -> REST 02,
+;               giving 3 total lives on a new game).
+; Outputs:      player_lives = PLAYER_START_LIVES
+; Destroys:     A
+; ==============================================================================
+reset_lives:
+  ld a, PLAYER_START_LIVES        ; 2 reserve lives (REST 02 = 3 lives total)
+  ld (player_lives), a            ; Store in RAM
   ret                             ; Return to caller
 
 
@@ -104,9 +120,9 @@ draw_scoreboard:
 
 ; ==============================================================================
 ; Routine:      draw_scoreboard_raw
-; Description:  Writes both 5-digit packed BCD values (score at row 2 col 2,
-;               hiscore at row 2 col 11) straight to VRAM_PNT as ASCII digit
-;               tiles ('0'..'9') and clears score_dirty.
+; Description:  Writes 5-digit SCORE (row 2 col 2), 5-digit HISCORE (row 2
+;               col 11), and 2-digit REST (row 2 col 28) straight to VRAM_PNT
+;               as ASCII digit tiles ('0'..'9') and clears score_dirty.
 ;
 ; [!] WARNING:  Call only with interrupts disabled (DI) while the display is
 ;               blanked or inside VBlank.
@@ -123,7 +139,12 @@ draw_scoreboard_raw:
 
   ld hl, hiscore                  ; Source: 3-byte packed BCD hiscore
   ld de, HISCORE_VRAM             ; Destination: row 2, column 11
-  ; Fall through into .write_bcd_5 and return
+  call .write_bcd_5               ; Write 5 HISCORE digits
+
+  ld de, REST_VRAM                ; Destination: row 2, column 28
+  call set_vram_write_address     ; Latch VRAM write address DE
+  ld a, (player_lives)            ; Load packed BCD reserve lives (00..99)
+  jp .write_bcd_2                 ; Write 2 REST digits and return
 
 ; Internal helper: writes 3-byte packed BCD at (HL) as 5 ASCII digits to VRAM DE.
 .write_bcd_5:

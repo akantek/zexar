@@ -53,6 +53,10 @@ TILE_CANNON5_UP_LEFT: equ 45
 TILE_CANNON5_UP_RIGHT: equ 46
 TILE_CANNON5_DOWN_LEFT: equ 47
 TILE_CANNON5_DOWN_RIGHT: equ 48
+TILE_CANNON_EXPLOSION_LEFT_UP: equ 49
+TILE_CANNON_EXPLOSION_LEFT_DOWN: equ 50
+TILE_CANNON_EXPLOSION_RIGHT_UP: equ 51
+TILE_CANNON_EXPLOSION_RIGHT_DOWN: equ 52
 
 tile_patterns_start:
 _empty_pattern:
@@ -496,4 +500,40 @@ _cannon5_down_right_pattern:
   defb %11111110    ; Row 5
   defb %11111111    ; Row 6
   defb %11001101    ; Row 7
+_cannon_explosion_left_up_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00010000    ; Row 3
+  defb %00010010    ; Row 4
+  defb %00000001    ; Row 5
+  defb %01100011    ; Row 6
+  defb %01100111    ; Row 7
+_cannon_explosion_left_down_pattern:
+  defb %00000111    ; Row 0
+  defb %00000111    ; Row 1
+  defb %00111011    ; Row 2
+  defb %01111110    ; Row 3
+  defb %10111110    ; Row 4
+  defb %01111101    ; Row 5
+  defb %10111100    ; Row 6
+  defb %00000101    ; Row 7
+_cannon_explosion_right_up_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %01100000    ; Row 5
+  defb %11110000    ; Row 6
+  defb %11010000    ; Row 7
+_cannon_explosion_right_down_pattern:
+  defb %11000000    ; Row 0
+  defb %11000000    ; Row 1
+  defb %11001100    ; Row 2
+  defb %01001100    ; Row 3
+  defb %11100000    ; Row 4
+  defb %11100000    ; Row 5
+  defb %01000000    ; Row 6
+  defb %00000000    ; Row 7
 tile_patterns_end:

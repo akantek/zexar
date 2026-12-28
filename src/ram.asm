@@ -44,6 +44,10 @@ score:                  equ cannon_flash_dirty + 1      ; 3 Bytes: packed BCD sc
 hiscore:                equ score + 3                   ; 3 Bytes: packed BCD high score (persists across runs)
 score_dirty:            equ hiscore + 3                 ; 1 Byte (1 = redraw SCORE/HISCORE on next VBlank)
 enemy_shot_active:      equ score_dirty + 1             ; 1 Byte (ENEMY_SHOT_MAX: 0=idle, 1=right, 2=left)
+player_lives:           equ enemy_shot_active + 1       ; 1 Byte: packed BCD reserve lives (REST 02..00)
+cannon_hp:              equ player_lives + 1            ; 1 Byte: remaining laser hits to destroy cannon (3..0)
+cannon_explode_timer:   equ cannon_hp + 1               ; 1 Byte: cannon explosion frames left (20..0)
+stage1_wave:            equ cannon_explode_timer + 1    ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy
 
 shadow_sat:      equ $C120
 

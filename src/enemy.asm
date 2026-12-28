@@ -10,19 +10,22 @@ ENEMY_STATE_ALIVE:     equ 1                  ; Active, moving left, and animati
 ENEMY_STATE_EXPLODING: equ 2                  ; Showing explosion sprite before vanishing
 ENEMY_ANIM_LEN:        equ 12                 ; 3 enemy animation frames x 4 VBlanks each
 ENEMY_EXPLODE_FRAMES:  equ 16                 ; Explosion display duration (~0.27 s at 60 Hz)
+SPACE_ENEMY_START_X:   equ 240                ; Initial X when space_enemy spawns on right
+SPACE_ENEMY_START_Y:   equ 80                 ; Initial screen Y for space_enemy
 
 
 ; ==============================================================================
 ; Routine:      reset_enemy_state
-; Description:  Resets the shared enemy animation timer and initializes all
-;               ENEMY_COUNT enemies to ENEMY_STATE_ALIVE with zeroed explosion
-;               countdown timers.
-; Outputs:      Resets enemy_anim_timer, enemy_state[0..N-1],
+; Description:  Resets stage1_wave (0), the shared enemy animation timer, and
+;               initializes all ENEMY_COUNT enemies to ENEMY_STATE_ALIVE with
+;               zeroed explosion countdown timers.
+; Outputs:      Resets stage1_wave, enemy_anim_timer, enemy_state[0..N-1],
 ;               enemy_explode_timer[0..N-1]
 ; Destroys:     A, B, DE, HL
 ; ==============================================================================
 reset_enemy_state:
   xor a                           ; A = 0
+  ld (stage1_wave), a             ; Start on Wave 0 (5 spinning enemies)
   ld (enemy_anim_timer), a        ; Start enemy animation on frame 0
 
   ld hl, enemy_state              ; Base of enemy_state array
@@ -34,6 +37,42 @@ reset_enemy_state:
   inc hl                          ; Next enemy_state entry
   inc de                          ; Next enemy_explode_timer entry
   djnz .reset_enemy_loop          ; Repeat for all ENEMY_COUNT enemies
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      spawn_space_enemy
+; Description:  Starts Wave 1 (stage1_wave = 1) by reusing enemy 0's two SAT
+;               slots (sprite6 & sprite7) for the 2-layer space_enemy sprite
+;               (LIGHT_BLUE + GRAY), starting at (SPACE_ENEMY_START_X, Y) and
+;               moving left (X--) continuously via enemy_speeds[0] = 1.
+; Outputs:      stage1_wave = 1, enemy_state[0] = ENEMY_STATE_ALIVE,
+;               enemy_explode_timer[0] = 0, updates sprite6 & sprite7 in SAT
+; Destroys:     A, HL
+; ==============================================================================
+spawn_space_enemy:
+  ld a, 1
+  ld (stage1_wave), a             ; Enter Wave 1 (space_enemy)
+  ld (enemy_state), a             ; Mark slot 0 alive (ENEMY_STATE_ALIVE = 1)
+  xor a
+  ld (enemy_explode_timer), a     ; Clear explosion countdown timer
+
+  ld hl, ENEMY_SAT_BASE           ; Reuse enemy 0 SAT pair (sprite6 & sprite7)
+  ld (hl), SPACE_ENEMY_START_Y - SPRITE_Y_BIAS ; Layer 0 SAT Y
+  inc hl
+  ld (hl), SPACE_ENEMY_START_X    ; Layer 0 X
+  inc hl
+  ld (hl), SPRITE_SPACE_ENEMY_LIGHT_BLUE ; Layer 0 pattern
+  inc hl
+  ld (hl), LIGHT_BLUE             ; Layer 0 color
+  inc hl
+  ld (hl), SPACE_ENEMY_START_Y - SPRITE_Y_BIAS ; Layer 1 SAT Y
+  inc hl
+  ld (hl), SPACE_ENEMY_START_X    ; Layer 1 X
+  inc hl
+  ld (hl), SPRITE_SPACE_ENEMY_GRAY ; Layer 1 pattern
+  inc hl
+  ld (hl), GRAY                   ; Layer 1 color
   ret                             ; Return to caller
 
 
@@ -152,8 +191,11 @@ update_enemies:
   ld a, (ix + SAT_OFF_X)          ; Load current enemy X coordinate
   sub (hl)                        ; Move enemy_speeds[i] px left (wraps continuously)
   pop hl                          ; Restore &enemy_state[i]
-  ld (ix + SAT_OFF_X), a          ; Update layer 0 (gray) X in shadow_sat
-  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_X), a ; Update layer 1 (white) X in shadow_sat
+  ld (ix + SAT_OFF_X), a          ; Update layer 0 X in shadow_sat
+  ld (ix + SAT_ENTRY_SIZE + SAT_OFF_X), a ; Update layer 1 X in shadow_sat
+  ld a, (stage1_wave)             ; Wave 0 = animated spin enemies, Wave 1 = static space_enemy
+  or a
+  jr nz, .update_enemies_next     ; Wave 1 -> keep space_enemy patterns untouched
   ld (ix + SAT_OFF_PAT), d        ; Update layer 0 (gray) spin pattern
   ld (ix + SAT_ENTRY_SIZE + SAT_OFF_PAT), e ; Update layer 1 (white) spin pattern
 

@@ -32,8 +32,9 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ;               back on, and runs the Stage 1 VBlank-synced gameplay loop.
 ;
 ; Control Flow: Called from main_loop via dispatch_state. Exits via RET after
-;               setting game_state to STATE_GAME_OVER (120 frames after player
-;               death) or STATE_WON (30 frames after all enemies finish exploding).
+;               setting game_state to STATE_STAGE1 (if REST > 0 on player death),
+;               STATE_GAME_OVER (if REST == 0 on player death), or STATE_WON
+;               (30 frames after all enemies finish exploding).
 ; ==============================================================================
 stage1:
   ; --- 0. Show "STAGE 1" Title Card for 2 Seconds (120 Frames) ---
@@ -41,14 +42,14 @@ stage1:
 
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
+  call init_psg                   ; Ensure PSG is silent & pre-armed for Stage 1 FX
 
   ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard Digits ---
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
   ld de, VRAM_PGT_BANK0           ; HUD row 2 lives in Bank 0 (rows 0-7)
-  call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE
-  call reset_score                ; Reset run score to 00000 (preserves hiscore)
-  call draw_scoreboard_raw        ; Draw initial SCORE (00000) & saved HISCORE (under DI)
+  call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE/REST
+  call draw_scoreboard_raw        ; Draw SCORE, HISCORE & REST (under DI)
 
   ; --- 3. Initialize Hardware Sprites for Stage 1 ---
   ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)
@@ -106,9 +107,16 @@ stage1:
   or a                            ; 0 = dead, 1 = alive
   jr z, .stage1_player_dead       ; Dead -> skip keypad/player updates & count down
 
-  call check_all_enemies_dead     ; Did all enemies finish exploding?
+  call check_all_enemies_dead     ; Did all active wave enemies finish exploding?
   jr nz, .stage1_player_controls  ; Any enemy alive or exploding -> keep playing
-  ld hl, stage1_win_timer         ; All enemies dead -> count down 30 frames (0.5s)
+  ld a, (stage1_wave)             ; Wave 0 (5 enemies) or Wave 1 (space_enemy)?
+  or a
+  jr nz, .stage1_check_win_timer  ; Wave 1 (space_enemy) dead -> count down to Won
+  call spawn_space_enemy          ; All 5 enemies dead -> spawn space_enemy in SAT slots 6..7
+  jr .stage1_player_controls      ; Keep playing Stage 1
+
+.stage1_check_win_timer:
+  ld hl, stage1_win_timer         ; space_enemy dead -> count down 30 frames (0.5s)
   dec (hl)                        ; Decrement remaining victory delay frames
   jr z, .stage1_won               ; 30 frames elapsed -> transition to Won screen
 
@@ -140,6 +148,18 @@ stage1:
   call update_player_death        ; Tick death countdown & swap explosion frame
   jr nz, .stage1_loop             ; Keep waiting until all 120 frames elapse
 
+  ld hl, player_lives             ; Remaining spare lives (REST 02 -> 01 -> 00)
+  ld a, (hl)                      ; Load current reserve lives count
+  or a                            ; Any spare lives left?
+  jr z, .stage1_game_over         ; 00 left -> Game Over screen -> Intro
+  sub 1                           ; Consume 1 reserve life (BCD-safe: 02 -> 01 -> 00)
+  daa                             ; Keep valid packed BCD
+  ld (hl), a                      ; Store updated REST count
+  ld a, STATE_STAGE1              ; Restart Stage 1 (shows "STAGE 1" card again)
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return to main_loop -> dispatches stage1
+
+.stage1_game_over:
   ld a, STATE_GAME_OVER           ; Transition to Game Over screen
   ld (game_state), a              ; Store next state for main_loop
   ret                             ; Return to main_loop -> dispatches game_over
