@@ -119,11 +119,11 @@ check_sprite_collision:
   push hl                         ; Save offset table pointer
   call is_pixel_solid             ; Read collision_map flag into A (preserves BC)
   pop hl                          ; Restore offset table pointer (flags untouched)
-  cp TILE_SOLID                   ; Only solid tiles ($01) block movement
-  jr nz, .check_sprite_collision_loop ; Passable ($00) or lethal ($02) -> keep checking
+  bit 0, a                        ; Block on TILE_SOLID ($01) and TILE_WEAK ($03)
+  jr z, .check_sprite_collision_loop ; Passable ($00) or lethal ($02) -> keep checking
 
-  pop bc                          ; Solid tile hit (A == TILE_SOLID == 1); restore BC
-  or a                            ; Set NZ flag (blocked)
+  pop bc                          ; Solid/weak tile hit; restore BC
+  or 1                            ; Set NZ flag (blocked)
   ret                             ; Return NZ (blocked)
 
 .check_sprite_collision_clear:

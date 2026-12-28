@@ -47,7 +47,20 @@ enemy_shot_active:      equ score_dirty + 1             ; 1 Byte (ENEMY_SHOT_MAX
 player_lives:           equ enemy_shot_active + 1       ; 1 Byte: packed BCD reserve lives (REST 02..00)
 cannon_hp:              equ player_lives + 1            ; 1 Byte: remaining laser hits to destroy cannon (3..0)
 cannon_explode_timer:   equ cannon_hp + 1               ; 1 Byte: cannon explosion frames left (20..0)
-stage1_wave:            equ cannon_explode_timer + 1    ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy
+stage1_wave:            equ cannon_explode_timer + 1    ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy, 2 = boss
+boss_hp:                equ stage1_wave + 1             ; 1 Byte: boss hits left (10..0)
+boss_dirty:             equ boss_hp + 1                 ; 1 Byte: 1 = redraw/clear boss tiles in VBlank
+boss_frame:             equ boss_dirty + 1              ; 1 Byte: 0/1 = boss frame, $FF = clear boss
+boss_anim_timer:        equ boss_frame + 1              ; 1 Byte: boss animation frame counter (0..29)
+boss_flash_timer:       equ boss_anim_timer + 1         ; 1 Byte: boss hit-flash frames left (10..0)
+boss_flash_dirty:       equ boss_flash_timer + 1        ; 1 Byte: 1 = update boss CT colors in VBlank
+boss_state:             equ boss_flash_dirty + 1        ; 1 Byte: 0=inactive, 1=entering, 2=active
+boss_x:                 equ boss_state + 1              ; 1 Byte: boss left tile column (31..24)
+boss_y:                 equ boss_x + 1                  ; 1 Byte: boss top tile row (3..15)
+boss_vy:                equ boss_y + 1                  ; 1 Byte: patrol dir (+1=down, $FF=up)
+boss_prev_x:            equ boss_vy + 1                 ; 1 Byte: last drawn tile column (for erase)
+boss_prev_y:            equ boss_prev_x + 1             ; 1 Byte: last drawn tile row (for erase)
+boss_prev_frame:        equ boss_prev_y + 1             ; 1 Byte: last drawn frame ($FF = none yet)
 
 shadow_sat:      equ $C120
 

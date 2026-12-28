@@ -9,13 +9,13 @@ BOSS_EMPTY_TILE: equ $FF
 TILE_WEAK:       equ $03
 
 stage1_boss:
-stage1_boss_ANCHOR_X:     equ 22
+stage1_boss_ANCHOR_X:     equ 24
 stage1_boss_ANCHOR_Y:     equ 5
 stage1_boss_WIDTH:        equ 8
 stage1_boss_HEIGHT:       equ 8
 stage1_boss_TILE_BASE:    equ $80
 stage1_boss_TILE_COUNT:   equ 10
-stage1_boss_BANK_MASK:    equ $03
+stage1_boss_BANK_MASK:    equ $07
 stage1_boss_FLASH_FRAMES: equ 10
 stage1_boss_FRAME_COUNT:  equ 2
 
@@ -49,23 +49,23 @@ stage1_boss_frames:
 
 stage1_boss_grid: equ stage1_boss_frame_0
 stage1_boss_frame_0:
-  defb $FF, $FF, $80, $81, $81, $81, $81, $82 ; Row 0 (screen row 5)
-  defb $FF, $83, $85, $85, $85, $85, $85, $84 ; Row 1 (screen row 6)
-  defb $FF, $83, $85, $FF, $FF, $85, $85, $84 ; Row 2 (screen row 7)
-  defb $83, $85, $85, $86, $86, $85, $85, $84 ; Row 3 (screen row 8)
-  defb $83, $85, $85, $86, $86, $85, $85, $84 ; Row 4 (screen row 9)
-  defb $FF, $83, $85, $FF, $FF, $85, $85, $84 ; Row 5 (screen row 10)
-  defb $FF, $83, $85, $85, $85, $85, $85, $84 ; Row 6 (screen row 11)
-  defb $FF, $FF, $87, $88, $88, $88, $88, $89 ; Row 7 (screen row 12)
+  defb $FF, $80, $81, $81, $81, $81, $81, $82 ; Row 0 (screen row 5)
+  defb $83, $85, $85, $85, $85, $85, $85, $84 ; Row 1 (screen row 6)
+  defb $83, $85, $FF, $FF, $FF, $85, $85, $84 ; Row 2 (screen row 7)
+  defb $FF, $FF, $86, $86, $86, $85, $85, $84 ; Row 3 (screen row 8)
+  defb $FF, $FF, $86, $86, $86, $85, $85, $84 ; Row 4 (screen row 9)
+  defb $83, $85, $FF, $FF, $FF, $85, $85, $84 ; Row 5 (screen row 10)
+  defb $83, $85, $85, $85, $85, $85, $85, $84 ; Row 6 (screen row 11)
+  defb $FF, $87, $88, $88, $88, $88, $88, $89 ; Row 7 (screen row 12)
 stage1_boss_frame_1:
-  defb $FF, $FF, $80, $81, $81, $81, $81, $82 ; Row 0 (screen row 5)
-  defb $FF, $83, $85, $85, $85, $85, $85, $84 ; Row 1 (screen row 6)
-  defb $FF, $83, $85, $FF, $86, $85, $85, $84 ; Row 2 (screen row 7)
-  defb $83, $85, $85, $FF, $FF, $85, $85, $84 ; Row 3 (screen row 8)
-  defb $83, $85, $85, $FF, $FF, $85, $85, $84 ; Row 4 (screen row 9)
-  defb $FF, $83, $85, $FF, $86, $85, $85, $84 ; Row 5 (screen row 10)
-  defb $FF, $83, $85, $85, $85, $85, $85, $84 ; Row 6 (screen row 11)
-  defb $FF, $FF, $87, $88, $88, $88, $88, $89 ; Row 7 (screen row 12)
+  defb $FF, $80, $81, $81, $81, $81, $81, $82 ; Row 0 (screen row 5)
+  defb $83, $85, $85, $85, $85, $85, $85, $84 ; Row 1 (screen row 6)
+  defb $83, $85, $FF, $FF, $86, $85, $85, $84 ; Row 2 (screen row 7)
+  defb $FF, $FF, $86, $86, $FF, $85, $85, $84 ; Row 3 (screen row 8)
+  defb $FF, $FF, $86, $86, $FF, $85, $85, $84 ; Row 4 (screen row 9)
+  defb $83, $85, $FF, $FF, $86, $85, $85, $84 ; Row 5 (screen row 10)
+  defb $83, $85, $85, $85, $85, $85, $85, $84 ; Row 6 (screen row 11)
+  defb $FF, $87, $88, $88, $88, $88, $88, $89 ; Row 7 (screen row 12)
 
 ; --- Shared Deduplicated 8-Byte Color Pool ---
 _boss_color_0:

@@ -10,6 +10,7 @@ ENEMY_STATE_ALIVE:     equ 1                  ; Active, moving left, and animati
 ENEMY_STATE_EXPLODING: equ 2                  ; Showing explosion sprite before vanishing
 WAVE_SPIN_ENEMIES:     equ 0                  ; Stage 1 Wave 0: 5 spinning enemies
 WAVE_SPACE_ENEMY:      equ 1                  ; Stage 1 Wave 1: sine-wave space_enemy
+WAVE_BOSS:             equ 2                  ; Stage 1 Wave 2: tile-based stage1_boss
 ENEMY_ANIM_LEN:        equ 12                 ; 3 enemy animation frames x 4 VBlanks each
 ENEMY_EXPLODE_FRAMES:  equ 16                 ; Explosion display duration (~0.27 s at 60 Hz)
 SPACE_ENEMY_START_X:   equ 240                ; Initial X when space_enemy spawns on right

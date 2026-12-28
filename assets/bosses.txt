@@ -7,10 +7,10 @@
 
 -- stage1_boss
 [anchor]
-x = 22
+x = 24
 y = 5
 tile_base = $80
-banks = 0, 1
+banks = 0, 1, 2
 flash_frames = 10
 flash_palette = flash_color
 
@@ -58,21 +58,21 @@ E = title_border_down_tech (solid) @armor_color
 F = title_border_right_down (solid) @armor_color
 
 [frame 0]
-..ABBBBC
-.LHHHHHR
-.LH..HHR
-LHHXXHHR
-LHHXXHHR
-.LH..HHR
-.LHHHHHR
-..DEEEEF
+.ABBBBBC
+LHHHHHHR
+LH...HHR
+..XXXHHR
+..XXXHHR
+LH...HHR
+LHHHHHHR
+.DEEEEEF
 
 [frame 1]
-..ABBBBC
-.LHHHHHR
-.LH.XHHR
-LHH..HHR
-LHH..HHR
-.LH.XHHR
-.LHHHHHR
-..DEEEEF
+.ABBBBBC
+LHHHHHHR
+LH..XHHR
+..XX.HHR
+..XX.HHR
+LH..XHHR
+LHHHHHHR
+.DEEEEEF
