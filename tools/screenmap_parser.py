@@ -188,9 +188,10 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
                     f"Line {sline}: Screen '{sname}' has no tiles mapped in [bank {b}]"
                 )
             rows = current_screen["matrices"][b]
+            sec_kind = "scroll" if current_screen["scroll_widths"][b] is not None else "matrix"
             if len(rows) != 8:
                 raise ValueError(
-                    f"Line {sline}: Screen '{sname}' [matrix {b}] has "
+                    f"Line {sline}: Screen '{sname}' [{sec_kind} {b}] has "
                     f"{len(rows)} row(s) (expected 8)"
                 )
         screens.append(current_screen)
@@ -244,6 +245,39 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
             )
         return tile_id
 
+    def encode_row_glyphs(row_text, bank_idx, sec_label, line_num):
+        glyph_map = current_screen["glyph_to_id"][bank_idx]
+        font_color = current_screen["font_colors"][bank_idx]
+        row_ids = []
+        for col_idx, ch in enumerate(row_text):
+            if ch in glyph_map:
+                row_ids.append(glyph_map[ch])
+            elif font_color is not None and ch in font_char_map:
+                font_name = font_char_map[ch]
+                flag_byte, pat_label = font_catalog[font_name]
+                if len(current_screen["banks"][bank_idx]) >= 255:
+                    raise ValueError(
+                        f"Line {line_num}: [bank {bank_idx}] exceeds 255 descriptor entries"
+                    )
+                tile_id = alloc_next_tile_id(bank_idx, line_num)
+                current_screen["used_ids"][bank_idx].add(tile_id)
+                glyph_map[ch] = tile_id
+                current_screen["banks"][bank_idx].append(
+                    (tile_id, f"font:{font_name}", flag_byte, pat_label, font_color)
+                )
+                row_ids.append(tile_id)
+            else:
+                hint = (
+                    f"declare it in [bank {bank_idx}]"
+                    if font_color is not None or not font_catalog
+                    else f"declare it in [bank {bank_idx}] or add '@font: FG, BG'"
+                )
+                raise ValueError(
+                    f"Line {line_num}: Undeclared character '{ch}' at "
+                    f"col {col_idx} in [{sec_label} {bank_idx}] ({hint})"
+                )
+        return row_ids
+
     idx = 0
     total = len(raw_lines)
 
@@ -251,62 +285,51 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
         line_num, raw_line = raw_lines[idx]
         idx += 1
 
-        # In matrix sections, preserve exact 32-character rows (skip blank/comment lines)
-        if section is not None and section[0] == "matrix":
+        # In [matrix N] or [scroll N] sections, parse map rows (skip blank/comment lines)
+        if section is not None and section[0] in ("matrix", "scroll"):
             stripped_check = raw_line.strip()
             if not stripped_check or stripped_check.startswith(";"):
                 continue
             if not (stripped_check.startswith("--") or stripped_check.startswith("[")):
+                sec_kind, bank_idx = section
                 row_raw = raw_line.rstrip("\r\n")
-                if len(row_raw) >= 32 and (
-                    len(row_raw) == 32
-                    or not row_raw[32:].strip()
-                    or row_raw[32:].lstrip().startswith(";")
-                ):
-                    row_text = row_raw[:32]
+                if sec_kind == "matrix":
+                    if len(row_raw) >= 32 and (
+                        len(row_raw) == 32
+                        or not row_raw[32:].strip()
+                        or row_raw[32:].lstrip().startswith(";")
+                    ):
+                        row_text = row_raw[:32]
+                    else:
+                        row_text = row_raw.split(";", 1)[0].strip()
+                    if len(row_text) != 32:
+                        raise ValueError(
+                            f"Line {line_num}: [matrix {bank_idx}] row must be "
+                            f"32 characters wide (got {len(row_text)}: '{row_text}')"
+                        )
                 else:
-                    row_text = row_raw.split(";", 1)[0].strip()
+                    # [scroll N]: allow spaces (or '|') as visual chunk separators
+                    no_comment = row_raw.split(";", 1)[0]
+                    row_text = "".join(no_comment.replace("|", " ").split())
+                    if len(row_text) < 32:
+                        raise ValueError(
+                            f"Line {line_num}: [scroll {bank_idx}] row must be at least "
+                            f"32 characters wide (got {len(row_text)})"
+                        )
+                    expected_w = current_screen["scroll_widths"][bank_idx]
+                    if expected_w is None:
+                        current_screen["scroll_widths"][bank_idx] = len(row_text)
+                    elif len(row_text) != expected_w:
+                        raise ValueError(
+                            f"Line {line_num}: [scroll {bank_idx}] row width mismatch "
+                            f"(got {len(row_text)}, expected {expected_w})"
+                        )
 
-                bank_idx = section[1]
-                if len(row_text) != 32:
-                    raise ValueError(
-                        f"Line {line_num}: [matrix {bank_idx}] row must be "
-                        f"32 characters wide (got {len(row_text)}: '{row_text}')"
-                    )
                 if len(current_screen["matrices"][bank_idx]) >= 8:
                     raise ValueError(
-                        f"Line {line_num}: [matrix {bank_idx}] has more than 8 rows"
+                        f"Line {line_num}: [{sec_kind} {bank_idx}] has more than 8 rows"
                     )
-                glyph_map = current_screen["glyph_to_id"][bank_idx]
-                font_color = current_screen["font_colors"][bank_idx]
-                row_ids = []
-                for col_idx, ch in enumerate(row_text):
-                    if ch in glyph_map:
-                        row_ids.append(glyph_map[ch])
-                    elif font_color is not None and ch in font_char_map:
-                        font_name = font_char_map[ch]
-                        flag_byte, pat_label = font_catalog[font_name]
-                        if len(current_screen["banks"][bank_idx]) >= 255:
-                            raise ValueError(
-                                f"Line {line_num}: [bank {bank_idx}] exceeds 255 descriptor entries"
-                            )
-                        tile_id = alloc_next_tile_id(bank_idx, line_num)
-                        current_screen["used_ids"][bank_idx].add(tile_id)
-                        glyph_map[ch] = tile_id
-                        current_screen["banks"][bank_idx].append(
-                            (tile_id, f"font:{font_name}", flag_byte, pat_label, font_color)
-                        )
-                        row_ids.append(tile_id)
-                    else:
-                        hint = (
-                            f"declare it in [bank {bank_idx}]"
-                            if font_color is not None or not font_catalog
-                            else f"declare it in [bank {bank_idx}] or add '@font: FG, BG'"
-                        )
-                        raise ValueError(
-                            f"Line {line_num}: Undeclared character '{ch}' at "
-                            f"col {col_idx} in [matrix {bank_idx}] ({hint})"
-                        )
+                row_ids = encode_row_glyphs(row_text, bank_idx, sec_kind, line_num)
                 current_screen["matrices"][bank_idx].append(row_ids)
                 continue
 
@@ -334,10 +357,11 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
                 "used_ids": [set(), set(), set()],
                 "font_colors": [None, None, None],
                 "matrices": [[], [], []],
+                "scroll_widths": [None, None, None],
             }
             continue
 
-        # Section header: [palette <name>] | [bank 0..2] | [matrix 0..2]
+        # Section header: [palette <name>] | [bank 0..2] | [matrix 0..2] | [scroll 0..2]
         if line.startswith("[") and line.endswith("]"):
             finalize_palette()
             inner = line[1:-1].strip()
@@ -347,16 +371,23 @@ def parse_screenmaps(screenmaps_path, tile_catalog, font_catalog):
                 palette_rows = []
                 palette_start_line = line_num
                 continue
-            if len(parts) == 2 and parts[0].lower() in ("bank", "matrix"):
+            if len(parts) == 2 and parts[0].lower() in ("bank", "matrix", "scroll"):
                 if current_screen is None:
                     raise ValueError(
                         f"Line {line_num}: '[{inner}]' must appear after '-- <screen_name>'"
                     )
                 if parts[1] not in ("0", "1", "2"):
                     raise ValueError(
-                        f"Line {line_num}: Bank/matrix index must be 0, 1, or 2 (got '{parts[1]}')"
+                        f"Line {line_num}: Bank/matrix/scroll index must be 0, 1, or 2 (got '{parts[1]}')"
                     )
-                section = (parts[0].lower(), int(parts[1]))
+                sec_kind = parts[0].lower()
+                b_idx = int(parts[1])
+                if sec_kind in ("matrix", "scroll") and current_screen["matrices"][b_idx]:
+                    raise ValueError(
+                        f"Line {line_num}: Bank {b_idx} already defined for screen "
+                        f"'{current_screen['name']}' (cannot redefine with '[{inner}]')"
+                    )
+                section = (sec_kind, b_idx)
                 continue
             raise ValueError(f"Line {line_num}: Unknown section header '[{inner}]'")
 
@@ -512,14 +543,59 @@ def convert_screenmaps(screenmaps_path, tiles_path, output_path, fonts_path=None
                         f_out.write(f"  defw {pat_label}, {col_label}\n")
 
                 f_out.write(
-                    "  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes) ---\n"
+                    "  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes, cols 0..31) ---\n"
                 )
                 for bank_idx in range(3):
+                    if screen["scroll_widths"][bank_idx] is not None:
+                        f_out.write(f"{sname}_scroll{bank_idx}_init:\n")
                     for row_idx, row_ids in enumerate(screen["matrices"][bank_idx]):
-                        hex_bytes = ", ".join(f"${tid:02X}" for tid in row_ids)
+                        hex_bytes = ", ".join(f"${tid:02X}" for tid in row_ids[:32])
                         f_out.write(
                             f"  defb {hex_bytes} ; Bank {bank_idx} Row {row_idx}\n"
                         )
+
+                for bank_idx in range(3):
+                    width = screen["scroll_widths"][bank_idx]
+                    if width is not None:
+                        max_col = width - 32
+                        rows = screen["matrices"][bank_idx]
+                        f_out.write(
+                            f"\n  ; --- Bank {bank_idx} Scroll Data "
+                            f"({width} cols total; {max_col} incoming col(s) x 8 rows, column-major) ---\n"
+                        )
+                        f_out.write(f"{sname}_scroll{bank_idx}_width:   equ {width}\n")
+                        f_out.write(f"{sname}_scroll{bank_idx}_max_col: equ {max_col}\n")
+                        f_out.write(f"{sname}_scroll{bank_idx}_cols:\n")
+                        for col_idx in range(32, width):
+                            col_bytes = ", ".join(
+                                f"${rows[r][col_idx]:02X}" for r in range(8)
+                            )
+                            f_out.write(f"  defb {col_bytes} ; Col {col_idx}\n")
+
+                # Auto-detect 2x2 Bank 2 cannons (cannon0_up_left / cannon1_up_left)
+                cannon_ul_ids = {
+                    tid
+                    for tid, dname, _, _, _ in screen["banks"][2]
+                    if dname in ("cannon0_up_left", "cannon1_up_left")
+                }
+                if cannon_ul_ids:
+                    rows2 = screen["matrices"][2]
+                    w2 = len(rows2[0])
+                    cannons = []
+                    for c in range(w2):
+                        for r in range(7):
+                            if rows2[r][c] in cannon_ul_ids:
+                                cannons.append((c, 16 + r))
+                    if cannons:
+                        f_out.write(
+                            f"\n  ; --- Auto-Detected Bank 2 Cannons ({len(cannons)} entry(ies): world_col, screen_row) ---\n"
+                        )
+                        f_out.write(f"{sname}_cannon_count: equ {len(cannons)}\n")
+                        f_out.write(f"{sname}_cannons:\n")
+                        for idx_c, (wc, sr) in enumerate(cannons):
+                            f_out.write(
+                                f"  defb {wc}, {sr} ; Cannon {idx_c} (world_col={wc}, row={sr})\n"
+                            )
                 f_out.write("\n")
 
             f_out.write("; --- Shared Deduplicated 8-Byte Color Pool ---\n")
