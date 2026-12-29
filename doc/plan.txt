@@ -1,0 +1,17 @@
+* Game starts reseting sp to $f380.
+  - Why ?
+    - Zexar never goes back to MSX Basic and this is not a disk based game
+      (Zexar is a cartridge based game).
+    - We want the stack to range between $c000 and $f37f (the free user RAM
+      area).
+* Then game calls boot routine. This routine does:
+    1. Disable annoying keyboard clicks by:
+       * Write zero to CLIKSW ($F3DB) memory address. 
+       * How ?
+         - Every VBlank, after HTIMI returns, the MSX BIOS interrupt
+           routine ($0038) automatically scans the keyboard. Whenever a new
+           key is pressed, it checks CLIKSW ($F3DB):
+           - if non-zero, it toggles PPI Port C bit 7 to click the speaker;
+           - if 0, it stays silent.       
+
+
