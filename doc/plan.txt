@@ -29,4 +29,15 @@
        - Routine load_sprite_patterns loads all sprite patterns into
          VRAM_SPT — the Sprite Pattern Generator Table at VRAM $3800–$3FFF.
        - TODO: loading sprite patterns should happen mostly per stages
+    7. Initialize RAM variables, which are:
+       - frame_count: 1 byte: counts frames, used to sync animation, sounds, etc.
+       - vsync_flag: 1 byte: wall used to block code from updating the VRAM during vsync
+       - fx_ptr: 2 bytes: tracks where the current sound effect is in its playback (or 0 when no sound is playing). Used for non-blocking sound effect stream ($0000 means no sound effect is active)
+       - score: 3 bytes (BCD): player's score (BCD lets Z80 add scores with DAA and print digits directly, avoiding slow binary-to-decimal division):
+         - score + 0: tens & ones (00–99)
+         - score + 1: thousands & hundreds (00–99)
+         - score + 2: ten-thousands (00–09)
+       - hiscore: 3 bytes (BCD): highest score:
+         - same logic as for score
+       - score_dirty: score_dirty is a flag (1) telling the next VBlank to redraw SCORE and HISCORE only when they actually change.
 
