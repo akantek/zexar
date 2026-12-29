@@ -213,22 +213,13 @@ stage1:
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 print_stage1:
-  call disable_display            ; Blank screen via DISSCR and leave DI set
-  call clear_screen2              ; Blank tile 0 in all banks & clear Name Table
-  xor a                           ; A = 0 active sprites (fill SAT with $D0)
-  call init_sprite_attributes     ; Hide all sprites left over from intro
-  ld de, VRAM_PGT_BANK1           ; Title row 11 lives in Bank 1 (rows 8-15)
-  call load_text_font             ; Load 0-9, A-Z, and space at ASCII tile IDs
+  call prepare_text_screen        ; Blank display, clear screen/sprites, load Bank 1 font
   ld hl, stage1_title_text        ; Source: "STAGE 1" string
   ld de, STAGE1_TITLE_VRAM        ; Destination: row 11, column 12
   call print_text                 ; Write string to the Name Table
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
-
-  ld b, STAGE1_TITLE_FRAMES       ; B = 120 VBlank frames (~2 seconds at 60 Hz)
-.print_stage1_loop:
-  call wait_vsync                 ; Wait for next VBlank (preserves B)
-  djnz .print_stage1_loop         ; Loop until all 120 frames have elapsed
-  ret                             ; Return to stage1
+  ld b, STAGE1_TITLE_FRAMES       ; Wait 2 seconds (120 frames at 60 Hz)
+  jp wait_frames                  ; Wait and return to stage1
 
 
 ; "STAGE 1" title card text (ASCII = tile ID, zero-terminated)

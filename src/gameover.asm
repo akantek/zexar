@@ -18,28 +18,14 @@ GAME_OVER_VRAM:   equ VRAM_PNT + GAME_OVER_ROW * SCREEN_COLS + GAME_OVER_COL
 ; Control Flow: Called from main_loop via dispatch_state; returns via RET.
 ; ==============================================================================
 game_over:
-  ; --- 1. Blank Display & Clear Screen / Sprites ---
-  call disable_display            ; Blank screen via DISSCR and leave DI set
-  call clear_screen2              ; Blank tile 0 in all banks & clear Name Table
-  xor a                           ; A = 0 active sprites (fill SAT with $D0)
-  call init_sprite_attributes     ; Clear shadow_sat and upload to VRAM_SAT
-
-  ; --- 2. Load Bank 1 Text Font & Print "GAME OVER" ---
-  ld de, VRAM_PGT_BANK1           ; Row 11 lives in Bank 1 (rows 8-15)
-  call load_text_font             ; Load 0-9, A-Z, and space at ASCII tile IDs
+  call prepare_text_screen        ; Blank display, clear screen/sprites, load Bank 1 font
   ld hl, game_over_text           ; Source: "GAME OVER" string
   ld de, GAME_OVER_VRAM           ; Destination: row 11, column 11
   call print_text                 ; Write string to the Name Table
-
-  ; --- 3. Re-enable Display & Wait 3 Seconds (180 Frames) ---
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
+  ld b, GAME_OVER_FRAMES          ; Wait 3 seconds (180 frames at 60 Hz)
+  call wait_frames
 
-  ld b, GAME_OVER_FRAMES          ; B = 180 VBlank frames (~3 seconds at 60 Hz)
-.game_over_loop:
-  call wait_vsync                 ; Wait for next VBlank (preserves B)
-  djnz .game_over_loop            ; Loop until all 180 frames have elapsed
-
-  ; --- 4. Return to Intro State ---
   ld a, STATE_INTRO               ; Select intro screen as next state
   ld (game_state), a              ; Store next state for main_loop dispatcher
   ret                             ; Return cleanly to main_loop

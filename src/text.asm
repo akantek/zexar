@@ -175,6 +175,37 @@ load_digits_font:
 
 
 ; ==============================================================================
+; Routine:      prepare_text_screen
+; Description:  Prepares a clean centered text screen: blanks display (DI),
+;               clears SCREEN 2 Name Table and tile 0, hides all hardware
+;               sprites, and loads the ASCII font (0-9, A-Z, space) into
+;               Bank 1 (rows 8-15). Leaves display blanked with DI set so
+;               the caller can print one or more lines with print_text.
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+prepare_text_screen:
+  call disable_display            ; Blank screen via DISSCR and leave DI set
+  call clear_screen2              ; Blank tile 0 in all banks & clear Name Table
+  xor a                           ; A = 0 active sprites (fill SAT with $D0)
+  call init_sprite_attributes     ; Clear shadow_sat and upload to VRAM_SAT
+  ld de, VRAM_PGT_BANK1           ; Bank 1 owns centered screen rows 8-15
+  jp load_text_font               ; Load 0-9, A-Z, space at ASCII IDs & return
+
+
+; ==============================================================================
+; Routine:      wait_frames
+; Description:  Waits for B VBlank frames (1..255, or 256 if B = 0) using
+;               wait_vsync. Call with display on and interrupts enabled (EI).
+; Inputs:       B = Number of VBlank frames to wait (e.g. 120 = 2s, 180 = 3s)
+; Destroys:     A, B
+; ==============================================================================
+wait_frames:
+  call wait_vsync                 ; Wait for next VBlank (preserves B)
+  djnz wait_frames                ; Loop until B frames have elapsed
+  ret                             ; Return to caller
+
+
+; ==============================================================================
 ; Routine:      print_text
 ; Description:  Writes a zero-terminated ASCII string to the Name Table starting
 ;               at VRAM address DE. Each character byte is used directly as the
