@@ -68,6 +68,10 @@ boss_beam_top_row:      equ boss_beam_dirty + 1         ; 1 Byte: screen row of 
 boss_beam_top_col:      equ boss_beam_top_row + 1       ; 1 Byte: leftmost col of top arm beam (0..24)
 boss_beam_bot_row:      equ boss_beam_top_col + 1       ; 1 Byte: screen row of bottom arm beam
 boss_beam_bot_col:      equ boss_beam_bot_row + 1       ; 1 Byte: leftmost col of bottom arm beam (0..24)
+scroll_col:             equ boss_beam_bot_col + 1       ; 1 Byte: current Bank 2 scroll offset (0..max_col)
+scroll_timer:           equ scroll_col + 1              ; 1 Byte: frames left until next 1-tile scroll step
+scroll_dirty:           equ scroll_timer + 1            ; 1 Byte: 1 = upload scroll_bank2_pnt in VBlank
+scroll_src_ptr:         equ scroll_dirty + 1            ; 2 Bytes: pointer to next 8-byte incoming column
 
 shadow_sat:      equ $C120
 
@@ -264,5 +268,6 @@ sprite31_pat:    equ $C19E   ; Byte 2: Pattern Number
 sprite31_color:  equ $C19F   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
 ; --- Screen Collision Map (Page-Aligned) ---
-collision_map:   equ $C200   ; 768 Bytes ($C200-$C4FF): 32x24 grid (0=passable, 1=solid)
-bank_flag_lut:   equ $C500   ; 768 Bytes ($C500-$C7FF): 3x256 scratch LUT used at screen load
+collision_map:    equ $C200  ; 768 Bytes ($C200-$C4FF): 32x24 grid (0=passable, 1=solid)
+bank_flag_lut:    equ $C500  ; 768 Bytes ($C500-$C7FF): 3x256 LUT (Bank 0/1/2 tile flags)
+scroll_bank2_pnt: equ $C800  ; 256 Bytes ($C800-$C8FF): shadow Bank 2 Name Table for scrolling

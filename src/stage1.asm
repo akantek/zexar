@@ -61,6 +61,7 @@ stage1:
   call reset_boss_state           ; Reset Stage 1 boss state (spawns in Wave 2)
   call reset_cannon_state         ; Reset cannon facing (left) & clear dirty flag
   call reset_enemy_shots          ; Clear all enemy projectile slots
+  call reset_scroll_state         ; Initialize Bank 2 shadow buffer & scroll timer
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
@@ -79,6 +80,13 @@ stage1:
   ld a, STAGE1_NUM_SPRITES        ; Number of active sprites to upload (17)
   call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
 
+  ld a, (scroll_dirty)            ; Did Bank 2 scroll 1 tile left?
+  or a                            ; Test dirty flag
+  jr z, .stage1_check_cannon      ; Not dirty -> run cannon/boss VBlank updates
+  call draw_scroll_bank2          ; Upload 256-byte Bank 2 shadow PNT (~1.64 ms)
+  jr .stage1_check_score          ; Stagger cannon/boss VBlank writes to next frame
+
+.stage1_check_cannon:
   ld a, (cannon_dirty)            ; Did the cannon change facing?
   or a                            ; Test dirty flag
   call nz, draw_cannon            ; Yes -> swap 2x2 cannon tiles via print_text
@@ -128,6 +136,7 @@ stage1:
   jp .stage1_won                  ; FX finished (fx_ptr == 0) -> transition to Won
 
 .stage1_update_entities:
+  call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
   call update_enemies             ; Move/animate live enemies or tick explosions
   call update_boss                ; Tick boss hit-flash and 2-frame animation
   call update_cannon              ; Track player, fire, & tick flash timer before laser hits
