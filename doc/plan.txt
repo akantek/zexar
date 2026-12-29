@@ -22,4 +22,11 @@
        - Then it enable 16x16 sprites by setting Bit 1 ($02, the SI
          sprite-size bit) in RG1SAV ($F3E0) using or $02 (preserving all other
          bits), and write that same byte to VDP Register 1.
+    5. Disable screen using DISSCR BIOS, don't show anything so we can update
+       the VRAM in peace. Disable interrupt again, since DISSCR re-enable
+       interrupts.
+    6. Load the sprite patterns from RAM to VRAM
+       - Routine load_sprite_patterns loads all sprite patterns into
+         VRAM_SPT — the Sprite Pattern Generator Table at VRAM $3800–$3FFF.
+       - TODO: loading sprite patterns should happen mostly per stages
 

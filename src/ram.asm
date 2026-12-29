@@ -7,7 +7,8 @@
 old_htimi:              equ $C000                       ; 5 Bytes ($C000-$C004; $C005-$C009 reserved)
 vsync_flag:             equ $C00A                       ; 1 Byte
 frame_count:            equ vsync_flag + 1              ; 1 Byte
-player_anim_frame:      equ frame_count + 1             ; 1 Byte (walk counter 0..47; /8 selects ZEXAR1,2,3,4,3,2)
+game_state:             equ frame_count + 1             ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
+player_anim_frame:      equ game_state + 1              ; 1 Byte (walk counter 0..47; /8 selects ZEXAR1,2,3,4,3,2)
 player_state:           equ player_anim_frame + 1       ; 1 Byte (0=robot, 1=to_ship, 2=spaceship, 3=to_robot)
 player_transform_timer: equ player_state + 1            ; 1 Byte (frame counter during transformation)
 prev_keys:              equ player_transform_timer + 1  ; 1 Byte (previous frame keypad state for edge detect)
@@ -16,8 +17,7 @@ push_fire_visible:      equ push_fire_timer + 1         ; 1 Byte (0 = hidden, 1 
 push_fire_dirty:        equ push_fire_visible + 1       ; 1 Byte (1 = redraw text during next VBlank)
 push_fire_blink_rate:   equ push_fire_dirty + 1         ; 1 Byte (blink period: 90 idle, 10 after Space)
 intro_exit_timer:       equ push_fire_blink_rate + 1    ; 1 Byte (countdown frames after Space before stage1)
-game_state:             equ intro_exit_timer + 1        ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
-title_shimmer_pos:      equ game_state + 1              ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
+title_shimmer_pos:      equ intro_exit_timer + 1        ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
 title_shimmer_timer:    equ title_shimmer_pos + 1       ; 1 Byte (frame divider for title shimmer speed)
 title_shimmer_dirty:    equ title_shimmer_timer + 1     ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
 player_min_y:           equ title_shimmer_dirty + 1     ; 1 Byte (top screen Y clamp for move_player)
