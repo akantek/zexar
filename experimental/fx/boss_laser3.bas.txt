@@ -1,0 +1,19 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. SOLAR FLARE BEAM (SURGING PLASMA FIRE, ~45 FRAMES) ---
+20 REM Cyclical billowing flame waves + dual detuned rumble (~0.75s)
+30 SOUND 7,&B10000100              ' Tone A+B ON, Noise ON Ch A+B+C
+40 FOR I=0 TO 44
+50   W=I MOD 8:IF W>4 THEN T=8-W ELSE T=W ' Triangle surge (0..4..0)
+60   N=8+T*3                       ' Rolling fire sweep (8..20)
+70   IF I>=36 THEN N=N+(I-35)      ' Cool down on tail (<=29)
+80   P=240+T*24:Q=251+T*25         ' Thick detuned furnace growl
+90   IF I<36 THEN V=15-(T AND 1) ELSE V=15-(I-35)*2
+100  IF V<0 THEN V=0
+110  SOUND 6,N
+120  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+130  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+140  SOUND 8,V:SOUND 9,V:SOUND 10,V
+150  FOR D=1 TO 6:NEXT D
+160 NEXT I
+170 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

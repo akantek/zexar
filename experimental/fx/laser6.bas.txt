@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 6. NEEDLE TICK (ULTRA-SHORT HIGH-TECH CHIRP, ~4 FRAMES) ---
+20 REM Rapid-fire safe micro-pew: clears in ~65 ms before next laser shot
+30 SOUND 7,&B10111110              ' Tone A ON, Noise OFF
+40 P=22                            ' Very bright start (~5.1 kHz)
+50 FOR I=0 TO 3
+60   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+70   SOUND 8,15-I*3                ' Sharp fade (15 -> 12 -> 9 -> 6)
+80   P=INT(P*1.65)+8               ' Fast drop (22 -> 44 -> 80 -> 140)
+90 NEXT I
+100 SOUND 8,0                      ' Clean cutoff (silence Ch A)

@@ -1,0 +1,28 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. REACTOR MELTDOWN (CORE OVERLOAD -> COLOSSAL BLAST) ---
+20 REM Rising unstable core whine that erupts into a pounding mega-explosion
+30 SOUND 7,&B10000100              ' Tone A+B ON, Noise ON Ch A+B+C
+40 FOR I=0 TO 55
+50   IF I>=12 THEN GOTO 110
+60   REM Phase 1 (0..11): Critical core whine & electrical sparks
+70   P=420-I*26:Q=P+14+(I AND 3)*4
+80   N=4+(I AND 3)*3
+90   V=10+INT(I/3):VB=V:VC=8+(I AND 1)*5:GOTO 170
+110  REM Phase 2 (12..55): Colossal core detonation + pounding shockwaves
+120  J=I-12
+130  N=12+INT(J/3)+(J AND 1)*5:IF N>31 THEN N=31
+140  P=160+J*80:Q=190+J*85
+150  IF J<14 THEN V=15 ELSE V=15-INT((J-13)/2)
+160  IF (J MOD 4)=0 THEN VB=V ELSE VB=V-3
+165  VC=V
+170  IF V<0 THEN V=0
+180  IF VB<0 THEN VB=0
+190  IF VC<0 THEN VC=0
+200  SOUND 6,N
+210  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+220  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+230  SOUND 8,V:SOUND 9,VB:SOUND 10,VC
+240  FOR D=1 TO 10:NEXT D
+250 NEXT I
+260 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

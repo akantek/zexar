@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 7. SNAP BOLT (1-STEP SPARK + FAST ZIP, ~5 FRAMES) ---
+20 REM Crisp single-frame noise click paired with tight energy zip (~80 ms)
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Channel C
+40 P=28                            ' High muzzle ping (~4.0 kHz)
+50 FOR I=0 TO 4
+60   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+70   SOUND 8,15-I*2                ' Snappy decay (15 -> 7)
+80   IF I=0 THEN SOUND 6,2:SOUND 10,13 ELSE SOUND 10,0
+90   P=P+24+I*10                   ' Rapid downward zip (28 -> 178)
+100 NEXT I
+110 SOUND 8,0:SOUND 10,0           ' Silence Ch A+C

@@ -1,0 +1,22 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. CLASSIC ARCADE BOOM (NOISE + DEEP SUB-RUMBLE) ---
+20 REM Sharp initial crack that drops into a heavy bass thump and wide
+30 REM rumbling noise tail using the PSG hardware decay envelope.
+40 SOUND 7,&B10011110              ' Tone A ON, Noise C ON
+50 P=180                           ' Low-mid impact punch
+60 FOR I=0 TO 15
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   SOUND 6,6+INT(I*1.6)          ' Noise deepens (6 -> 30)
+90   SOUND 8,15-INT(I/2)           ' Tone punch fades (15 -> 8)
+100  SOUND 10,15                   ' Full blast noise during attack
+110  P=P+95                        ' Bass pitch drops into sub-rumble
+120  FOR D=1 TO 14:NEXT D
+130 NEXT I
+140 REM -- Long rumbling tail on hardware decay envelope --
+150 SOUND 7,&B10011111             ' Noise C ON only
+160 SOUND 6,31                     ' Deepest noise rumble
+170 SOUND 10,16                    ' Ch C driven by envelope
+180 SOUND 11,0:SOUND 12,42:SOUND 13,0 ' Slow single decay (\) ~1.2 s
+190 FOR D=1 TO 900:NEXT D
+200 SOUND 8,0:SOUND 9,0:SOUND 10,0

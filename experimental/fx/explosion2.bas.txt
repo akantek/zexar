@@ -1,0 +1,35 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. DOUBLE-STAGE HULL DETONATION (BREACH -> SECONDARY BLAST) ---
+20 REM Initial metallic hull crack followed by a deeper, louder reactor
+30 REM detonation with detuned bass tones and thick low-end rumble.
+40 REM -- Stage 1: sharp initial breach --
+50 SOUND 7,&B10011110              ' Tone A ON, Noise C ON
+60 SOUND 0,90:SOUND 1,0            ' Metallic impact ping
+70 SOUND 6,5                       ' Tight crisp noise
+80 SOUND 8,15:SOUND 10,14
+90 FOR I=0 TO 5
+100  SOUND 0,90+I*30:SOUND 6,5+I*2
+110  SOUND 8,15-I*2:SOUND 10,14-I*2
+120  FOR D=1 TO 10:NEXT D
+130 NEXT I
+140 SOUND 8,0:SOUND 10,0
+150 FOR D=1 TO 45:NEXT D           ' Brief breath before main blast
+160 REM -- Stage 2: massive secondary explosion --
+170 SOUND 7,&B10011100             ' Tone A+B ON, Noise C ON
+180 P=420
+190 FOR I=0 TO 18
+200  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+210  Q=P+37                        ' Detuned second bass channel
+220  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+230  SOUND 6,16+INT(I*0.8)         ' Heavy noise (16 -> 30)
+240  V=15-INT(I*0.7)
+250  SOUND 8,V:SOUND 9,V:SOUND 10,15-INT(I*0.4)
+260  P=P+110
+270  FOR D=1 TO 16:NEXT D
+280 NEXT I
+290 SOUND 7,&B10011111             ' Noise C fade-out
+300 SOUND 6,31:SOUND 10,16
+310 SOUND 11,0:SOUND 12,38:SOUND 13,0
+320 FOR D=1 TO 850:NEXT D
+330 SOUND 8,0:SOUND 9,0:SOUND 10,0

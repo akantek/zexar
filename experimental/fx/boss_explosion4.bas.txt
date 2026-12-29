@@ -1,0 +1,22 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. TITAN CRUMBLE (HEAVY STUTTERED FIREBALL + THUNDER) ---
+20 REM Giant boss-scale evolution of Crumbling Fireball across all 3 channels
+30 SOUND 7,&B10000110              ' Tone A ON, Noise ON Ch A+B+C (huge fire)
+40 FOR I=0 TO 51
+50   REM Alternate tearing metal crackle and deepest seismic roar
+60   IF (I AND 1)=0 THEN N=10+INT(I/5) ELSE N=25+INT(I/8)
+70   IF N>31 THEN N=31
+80   P=220+I*62                    ' Deep plunging thunder bass (220 -> 3382)
+90   IF I<12 THEN B=15 ELSE B=15-INT((I-11)*15/40)
+100  IF (I MOD 5)<2 THEN VB=B ELSE VB=B-4
+110  VC=B-(I AND 1)*2
+120  IF B<0 THEN B=0
+130  IF VB<0 THEN VB=0
+140  IF VC<0 THEN VC=0
+150  SOUND 6,N
+160  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+170  SOUND 8,B:SOUND 9,VB:SOUND 10,VC
+180  FOR D=1 TO 11:NEXT D
+190 NEXT I
+200 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

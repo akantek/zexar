@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 10. MICRO BOMB (5-FRAME FLASH + 8-FRAME RUMBLE, 13 STEPS / <=15F) ---
+20 REM Two-stage pocket blast: bright white-noise flash into short low rumble
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 FOR I=0 TO 12
+50   IF I<5 THEN N=3:P=90+I*22:V=15-I ELSE N=18+I:P=360+I*45:V=15-I
+60   SOUND 6,N
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   SOUND 8,V-1:SOUND 10,V
+90 NEXT I
+100 SOUND 8,0:SOUND 10,0           ' Instant cutoff

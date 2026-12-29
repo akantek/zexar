@@ -16,4 +16,10 @@
     2. Set color 15,1,1 by writing on the specific memory region to be load
        later by CHMOD BIOS.
     3. call `SCREEN 2` via CHMOD BIOS.
+    4. Disable interrupt again (di is called before calling boot):
+       - Why ?
+         CHMOD re-enables interrupt.
+       - Then it enable 16x16 sprites by setting Bit 1 ($02, the SI
+         sprite-size bit) in RG1SAV ($F3E0) using or $02 (preserving all other
+         bits), and write that same byte to VDP Register 1.
 

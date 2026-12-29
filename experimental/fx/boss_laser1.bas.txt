@@ -1,0 +1,20 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. INFERNO JET (ROARING 3-CH FLAMETHROWER, ~42 FRAMES) ---
+20 REM Loud triple-channel fire stream + low furnace rumble (~0.70s)
+30 SOUND 7,&B10000110              ' Tone A ON, Noise ON Ch A+B+C
+40 FOR I=0 TO 41
+50   N=9+(I AND 3)*2               ' Billowing flame noise (9..15)
+60   IF (I AND 4)<>0 THEN N=N+4    ' Rolling heat surges (13..19)
+70   IF I>=34 THEN N=N+(I-33)      ' Deepen roar on tail (<=27)
+80   P=320+(I AND 7)*22            ' Low furnace rumble (320..474)
+90   IF I<34 THEN V=15 ELSE V=15-(I-33)*2
+100  IF V<0 THEN V=0
+110  VB=V-(I AND 1):IF VB<0 THEN VB=0
+120  VC=V-((I+1) AND 1)*2:IF VC<0 THEN VC=0
+130  SOUND 6,N
+140  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+150  SOUND 8,V:SOUND 9,VB:SOUND 10,VC
+160  FOR D=1 TO 6:NEXT D
+170 NEXT I
+180 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

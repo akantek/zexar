@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 13. FLAK BURST (THUMP-CRACK BLOWOUT, 12 STEPS / <=15F) ---
+20 REM Heavy breech thump snapping bright on frame 2, then decaying (~210 ms)
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 FOR I=0 TO 11
+50   IF I<2 THEN N=26-I*4:P=480-I*120:V=14
+60   IF I=2 THEN N=4:P=110:V=15
+70   IF I>2 THEN N=9+I*2:P=220+(I-3)*85:V=15-(I-2)
+80   SOUND 6,N
+90   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+100  SOUND 8,V:SOUND 10,V
+110 NEXT I
+120 SOUND 8,0:SOUND 10,0           ' Instant cutoff

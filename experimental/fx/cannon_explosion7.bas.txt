@@ -1,0 +1,16 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 7. TWIN THUD (DETUNED DUAL-BASS CRUNCH, 12 STEPS / <=15F) ---
+20 REM Heavy mechanical turret boom using two detuned low tones + noise grit
+30 SOUND 7,&B10011100              ' Tone A+B ON, Noise ON Ch C
+40 P=280
+50 FOR I=0 TO 11
+60   Q=INT(P*1.13)                 ' Detuned low beat (~13% offset)
+70   SOUND 6,12+I                  ' Mid-low noise crunch (12 -> 23)
+80   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+90   SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+100  V=15-I
+110  SOUND 8,V:SOUND 9,V-1:SOUND 10,V
+120  P=P+50
+130 NEXT I
+140 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Instant cutoff

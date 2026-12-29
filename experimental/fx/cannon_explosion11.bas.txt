@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 11. GRADIUS POP (TIGHT SHMUP TURRET BLAST, 10 STEPS / <=15F) ---
+20 REM 2-frame full crack bursting into a crisp, steep low drop (~180 ms)
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 FOR I=0 TO 9
+50   IF I<2 THEN N=5:V=15 ELSE N=13+I*2:V=15-INT(I*1.4)
+60   P=200+I*85                    ' Rapid bass drop (200 -> 965)
+70   SOUND 6,N
+80   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+90   SOUND 8,V:SOUND 10,V
+100 NEXT I
+110 SOUND 8,0:SOUND 10,0           ' Instant cutoff

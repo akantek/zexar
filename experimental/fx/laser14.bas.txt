@@ -1,0 +1,10 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 14. CHROME RIP (TRITONE CLANG PULSE, ~3 FRAMES) ---
+20 REM Sharp high dissonant steel jump (minor-2nd/tritone clash, ~50 ms)
+30 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+40 READ P,Q,V:IF P=0 THEN SOUND 8,0:SOUND 9,0:END
+50 SOUND 0,P:SOUND 1,0:SOUND 2,Q:SOUND 3,0
+60 SOUND 8,V:SOUND 9,V-1
+70 GOTO 40
+80 DATA 15,22,15, 38,53,11, 21,29,6, 0,0,0

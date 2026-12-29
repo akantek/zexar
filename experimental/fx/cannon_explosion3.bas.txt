@@ -1,0 +1,16 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. STACCATO BLAST (MINI DOUBLE-POP, 14 STEPS / <=15 FRAMES) ---
+20 REM Pocket-sized "pop-CRACK-thud" with alternating noise grit
+30 SOUND 7,&B10001110              ' Tone A ON, Noise ON Ch B+C
+40 P=220
+50 FOR I=0 TO 13
+60   IF (I AND 1)=0 THEN N=8+I ELSE N=20+INT(I/2)
+70   SOUND 6,N
+80   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+90   V=15-I:IF I=4 THEN V=15       ' Secondary mini-crack burst on frame 4
+100  IF V<2 THEN V=2
+110  SOUND 8,V-1:SOUND 9,V:SOUND 10,V
+120  P=P+55
+130 NEXT I
+140 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Silence Ch A+B+C

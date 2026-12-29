@@ -1,0 +1,13 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 15. DRY THUMP (ULTRA-SHORT 8-FRAME KICK BLAST, 8 STEPS / <=15F) ---
+20 REM Drum-like snare+kick punch (~135 ms): cleanest, punchiest option
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 FOR I=0 TO 7
+50   SOUND 6,7+I*3                 ' Fast snare-to-thump noise (7 -> 28)
+60   P=110+I*110                   ' Steep kick sweep (110 -> 880)
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   V=15-I*2                      ' Rapid fade (15 -> 1)
+90   SOUND 8,V:SOUND 10,V
+100 NEXT I
+110 SOUND 8,0:SOUND 10,0           ' Instant cutoff

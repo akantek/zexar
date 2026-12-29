@@ -1,0 +1,23 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 3. CRUMBLING FIREBALL (STUTTERED CRACKLE RUMBLE) ---
+20 REM Classic 8-bit textured explosion with pulsing noise grit and
+30 REM stuttering debris bursts (krr-KRR-krr-boom) fading to embers.
+40 SOUND 7,&B10001110              ' Tone A ON, Noise B+C ON
+50 P=300
+60 FOR I=0 TO 27
+70   REM Alternate noise pitch for crackling debris texture
+80   IF (I AND 1)=0 THEN SOUND 6,14+INT(I/2) ELSE SOUND 6,24+INT(I/4)
+90   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+100  REM Stuttering volume bursts that decay overall
+110  B=15-INT(I/2)
+120  IF (I MOD 4)=0 THEN V=B ELSE V=B-3
+130  IF V<0 THEN V=0
+135  W=V-2:IF W<0 THEN W=0
+140  SOUND 8,W                     ' Bass rumble pulse
+150  SOUND 9,V                     ' Crackling noise layer
+160  SOUND 10,B                    ' Steady fireball body
+170  P=P+85
+180  FOR D=1 TO 18:NEXT D
+190 NEXT I
+200 SOUND 8,0:SOUND 9,0:SOUND 10,0

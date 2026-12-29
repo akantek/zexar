@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 9. PHASE STING (MICRO RING-MOD BUZZ, ~5 FRAMES) ---
+20 REM Ultra-short mecha pulse using fast PSG hardware sawtooth modulation
+30 SOUND 7,&B10111110              ' Tone A ON, Noise OFF
+40 SOUND 8,16                      ' Hardware envelope controls Ch A
+50 SOUND 13,8                      ' Sawtooth (\\\\) buzz texture
+60 FOR I=0 TO 4
+70   P=30+I*34                     ' Fast descending carrier (30 -> 166)
+80   E=12+I*5                      ' Crisp metallic ring-mod buzz
+90   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+100  SOUND 11,E:SOUND 12,0
+110 NEXT I
+120 SOUND 11,70:SOUND 12,0:SOUND 13,0 ' Tiny single-decay tail (\) to silence

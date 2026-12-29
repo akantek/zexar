@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. IGNITE & BLAZE (WHOOSH IGNITION + FIRE BEAM, ~22 FRAMES) ---
+20 REM Swelling flame ignition into loud sustained blazing jet (~0.37s)
+30 SOUND 7,&B10000110              ' Tone A ON, Noise ON Ch A+B+C
+40 FOR I=0 TO 21
+50   IF I<4 THEN N=26-I*4:P=520-I*60:V=11+I
+60   IF I>=4 AND I<18 THEN N=9+(I MOD 5)*2:P=300+(I AND 3)*35:V=15
+70   IF I>=18 THEN N=15+(I-18)*4:P=340+(I-18)*90:V=12-(I-18)*3
+80   IF V<0 THEN V=0
+90   VB=V-(I AND 1):IF VB<0 THEN VB=0
+100  SOUND 6,N
+110  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+120  SOUND 8,V:SOUND 9,VB:SOUND 10,V
+130  FOR D=1 TO 6:NEXT D
+140 NEXT I
+150 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

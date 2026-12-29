@@ -111,6 +111,19 @@ boss_laser_fx:
 
 
 ; ==============================================================================
+; Routine:      boss_explosion_fx
+; Description:  Starts the non-blocking "Tremor Apocalypse" boss explosion
+;               sound (translated from experimental/fx/boss_explosion5.bas.txt).
+;               Runs over 153 active frames (~2.55 s at 60 Hz, 3 VBlanks/step)
+;               via update_fx and silences all three channels cleanly at FX_END.
+; Destroys:     A, HL (BC, DE preserved)
+; ==============================================================================
+boss_explosion_fx:
+  ld hl, fx_boss_explosion_data   ; "Tremor Apocalypse" frame-scripted PSG stream
+  jr play_fx                      ; Queue stream & execute Frame 0 immediately
+
+
+; ==============================================================================
 ; Routine:      cannon_explosion_fx
 ; Description:  Starts the non-blocking "Dry Thump" cannon explosion sound
 ;               (translated from experimental/fx/cannon_explosion15.bas.txt).
@@ -303,6 +316,70 @@ fx_boss_laser_data:
   defb PSG_NOISE_PERIOD, 27, PSG_TONE_A_FINE,  98, PSG_VOLUME_A,  3, PSG_VOLUME_B,  2, PSG_VOLUME_C,  3, FX_WAIT     ; Frame 21 (N=27, P=610, V= 3/ 2)
 
   ; Frame 22: Clean cutoff
+  defb PSG_VOLUME_A, 0, PSG_VOLUME_B, 0, PSG_VOLUME_C, 0, FX_END
+
+; --- Boss Explosion FX: "Tremor Apocalypse" (experimental/fx/boss_explosion5.bas.txt) ---
+; 51 active steps x 3 VBlanks/step = 153 frames (~2.55 s at 60 Hz): continuous
+; sawtooth hardware-envelope shockwave hammer on Ch A+B slowing from ~17 Hz to
+; ~4.5 Hz, layered with descending Tone A roar and full-volume Ch C fire wall,
+; followed by a 15-step rumble fadeout and clean 3-channel silence at FX_END.
+fx_boss_explosion_data:
+  ; Steps 0-35: Sawtooth shockwave shudder (EP=26..96) + Ch C fire roar (V=15..10)
+  defb PSG_NOISE_PERIOD, 12, PSG_TONE_A_FINE, 200, PSG_TONE_A_COARSE,  0, PSG_ENV_FINE, 26, PSG_ENV_COARSE, 0, PSG_ENV_SHAPE, 8, PSG_VOLUME_A, PSG_VOLUME_ENVELOPE, PSG_VOLUME_B, PSG_VOLUME_ENVELOPE, PSG_VOLUME_C, 15, PSG_MIXER, %10000110, FX_WAIT, FX_WAIT, FX_WAIT ; Step  0
+  defb PSG_NOISE_PERIOD, 15, PSG_TONE_A_FINE,   9, PSG_TONE_A_COARSE,  1, PSG_ENV_FINE, 28, FX_WAIT, FX_WAIT, FX_WAIT ; Step  1
+  defb PSG_NOISE_PERIOD, 12, PSG_TONE_A_FINE,  74, PSG_ENV_FINE, 30, FX_WAIT, FX_WAIT, FX_WAIT ; Step  2
+  defb PSG_NOISE_PERIOD, 16, PSG_TONE_A_FINE, 139, PSG_ENV_FINE, 32, FX_WAIT, FX_WAIT, FX_WAIT ; Step  3
+  defb PSG_NOISE_PERIOD, 13, PSG_TONE_A_FINE, 204, PSG_ENV_FINE, 34, FX_WAIT, FX_WAIT, FX_WAIT ; Step  4
+  defb PSG_NOISE_PERIOD, 16, PSG_TONE_A_FINE,  13, PSG_TONE_A_COARSE,  2, PSG_ENV_FINE, 36, FX_WAIT, FX_WAIT, FX_WAIT ; Step  5
+  defb PSG_NOISE_PERIOD, 14, PSG_TONE_A_FINE,  78, PSG_ENV_FINE, 38, PSG_VOLUME_C, 14, FX_WAIT, FX_WAIT, FX_WAIT ; Step  6
+  defb PSG_NOISE_PERIOD, 17, PSG_TONE_A_FINE, 143, PSG_ENV_FINE, 40, FX_WAIT, FX_WAIT, FX_WAIT ; Step  7
+  defb PSG_NOISE_PERIOD, 14, PSG_TONE_A_FINE, 208, PSG_ENV_FINE, 42, FX_WAIT, FX_WAIT, FX_WAIT ; Step  8
+  defb PSG_NOISE_PERIOD, 18, PSG_TONE_A_FINE,  17, PSG_TONE_A_COARSE,  3, PSG_ENV_FINE, 44, FX_WAIT, FX_WAIT, FX_WAIT ; Step  9
+  defb PSG_NOISE_PERIOD, 15, PSG_TONE_A_FINE,  82, PSG_ENV_FINE, 46, FX_WAIT, FX_WAIT, FX_WAIT ; Step 10
+  defb PSG_NOISE_PERIOD, 18, PSG_TONE_A_FINE, 147, PSG_ENV_FINE, 48, FX_WAIT, FX_WAIT, FX_WAIT ; Step 11
+  defb PSG_NOISE_PERIOD, 16, PSG_TONE_A_FINE, 212, PSG_ENV_FINE, 50, PSG_VOLUME_C, 13, FX_WAIT, FX_WAIT, FX_WAIT ; Step 12
+  defb PSG_NOISE_PERIOD, 19, PSG_TONE_A_FINE,  21, PSG_TONE_A_COARSE,  4, PSG_ENV_FINE, 52, FX_WAIT, FX_WAIT, FX_WAIT ; Step 13
+  defb PSG_NOISE_PERIOD, 16, PSG_TONE_A_FINE,  86, PSG_ENV_FINE, 54, FX_WAIT, FX_WAIT, FX_WAIT ; Step 14
+  defb PSG_NOISE_PERIOD, 20, PSG_TONE_A_FINE, 151, PSG_ENV_FINE, 56, FX_WAIT, FX_WAIT, FX_WAIT ; Step 15
+  defb PSG_NOISE_PERIOD, 17, PSG_TONE_A_FINE, 216, PSG_ENV_FINE, 58, FX_WAIT, FX_WAIT, FX_WAIT ; Step 16
+  defb PSG_NOISE_PERIOD, 20, PSG_TONE_A_FINE,  25, PSG_TONE_A_COARSE,  5, PSG_ENV_FINE, 60, FX_WAIT, FX_WAIT, FX_WAIT ; Step 17
+  defb PSG_NOISE_PERIOD, 18, PSG_TONE_A_FINE,  90, PSG_ENV_FINE, 62, PSG_VOLUME_C, 12, FX_WAIT, FX_WAIT, FX_WAIT ; Step 18
+  defb PSG_NOISE_PERIOD, 21, PSG_TONE_A_FINE, 155, PSG_ENV_FINE, 64, FX_WAIT, FX_WAIT, FX_WAIT ; Step 19
+  defb PSG_NOISE_PERIOD, 18, PSG_TONE_A_FINE, 220, PSG_ENV_FINE, 66, FX_WAIT, FX_WAIT, FX_WAIT ; Step 20
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE,  29, PSG_TONE_A_COARSE,  6, PSG_ENV_FINE, 68, FX_WAIT, FX_WAIT, FX_WAIT ; Step 21
+  defb PSG_NOISE_PERIOD, 19, PSG_TONE_A_FINE,  94, PSG_ENV_FINE, 70, FX_WAIT, FX_WAIT, FX_WAIT ; Step 22
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE, 159, PSG_ENV_FINE, 72, FX_WAIT, FX_WAIT, FX_WAIT ; Step 23
+  defb PSG_NOISE_PERIOD, 20, PSG_TONE_A_FINE, 224, PSG_ENV_FINE, 74, PSG_VOLUME_C, 11, FX_WAIT, FX_WAIT, FX_WAIT ; Step 24
+  defb PSG_NOISE_PERIOD, 23, PSG_TONE_A_FINE,  33, PSG_TONE_A_COARSE,  7, PSG_ENV_FINE, 76, FX_WAIT, FX_WAIT, FX_WAIT ; Step 25
+  defb PSG_NOISE_PERIOD, 20, PSG_TONE_A_FINE,  98, PSG_ENV_FINE, 78, FX_WAIT, FX_WAIT, FX_WAIT ; Step 26
+  defb PSG_NOISE_PERIOD, 24, PSG_TONE_A_FINE, 163, PSG_ENV_FINE, 80, FX_WAIT, FX_WAIT, FX_WAIT ; Step 27
+  defb PSG_NOISE_PERIOD, 21, PSG_TONE_A_FINE, 228, PSG_ENV_FINE, 82, FX_WAIT, FX_WAIT, FX_WAIT ; Step 28
+  defb PSG_NOISE_PERIOD, 24, PSG_TONE_A_FINE,  37, PSG_TONE_A_COARSE,  8, PSG_ENV_FINE, 84, FX_WAIT, FX_WAIT, FX_WAIT ; Step 29
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE, 102, PSG_ENV_FINE, 86, PSG_VOLUME_C, 10, FX_WAIT, FX_WAIT, FX_WAIT ; Step 30
+  defb PSG_NOISE_PERIOD, 25, PSG_TONE_A_FINE, 167, PSG_ENV_FINE, 88, FX_WAIT, FX_WAIT, FX_WAIT ; Step 31
+  defb PSG_NOISE_PERIOD, 22, PSG_TONE_A_FINE, 232, PSG_ENV_FINE, 90, FX_WAIT, FX_WAIT, FX_WAIT ; Step 32
+  defb PSG_NOISE_PERIOD, 26, PSG_TONE_A_FINE,  41, PSG_TONE_A_COARSE,  9, PSG_ENV_FINE, 92, FX_WAIT, FX_WAIT, FX_WAIT ; Step 33
+  defb PSG_NOISE_PERIOD, 23, PSG_TONE_A_FINE, 106, PSG_ENV_FINE, 94, FX_WAIT, FX_WAIT, FX_WAIT ; Step 34
+  defb PSG_NOISE_PERIOD, 26, PSG_TONE_A_FINE, 171, PSG_ENV_FINE, 96, FX_WAIT, FX_WAIT, FX_WAIT ; Step 35
+
+  ; Steps 36-50: Dying seismic rumble fadeout (V=15 -> 1 across all 3 channels)
+  defb PSG_NOISE_PERIOD, 24, PSG_TONE_A_FINE, 236, PSG_VOLUME_A, 15, PSG_VOLUME_B, 15, PSG_VOLUME_C, 15, FX_WAIT, FX_WAIT, FX_WAIT ; Step 36
+  defb PSG_NOISE_PERIOD, 27, PSG_TONE_A_FINE,  45, PSG_TONE_A_COARSE, 10, PSG_VOLUME_A, 14, PSG_VOLUME_B, 14, PSG_VOLUME_C, 14, FX_WAIT, FX_WAIT, FX_WAIT ; Step 37
+  defb PSG_NOISE_PERIOD, 24, PSG_TONE_A_FINE, 110, PSG_VOLUME_A, 13, PSG_VOLUME_B, 13, PSG_VOLUME_C, 13, FX_WAIT, FX_WAIT, FX_WAIT ; Step 38
+  defb PSG_NOISE_PERIOD, 28, PSG_TONE_A_FINE, 175, PSG_VOLUME_A, 12, PSG_VOLUME_B, 12, PSG_VOLUME_C, 12, FX_WAIT, FX_WAIT, FX_WAIT ; Step 39
+  defb PSG_NOISE_PERIOD, 25, PSG_TONE_A_FINE, 240, PSG_VOLUME_A, 11, PSG_VOLUME_B, 11, PSG_VOLUME_C, 11, FX_WAIT, FX_WAIT, FX_WAIT ; Step 40
+  defb PSG_NOISE_PERIOD, 28, PSG_TONE_A_FINE,  49, PSG_TONE_A_COARSE, 11, PSG_VOLUME_A, 10, PSG_VOLUME_B, 10, PSG_VOLUME_C, 10, FX_WAIT, FX_WAIT, FX_WAIT ; Step 41
+  defb PSG_NOISE_PERIOD, 26, PSG_TONE_A_FINE, 114, PSG_VOLUME_A,  9, PSG_VOLUME_B,  9, PSG_VOLUME_C,  9, FX_WAIT, FX_WAIT, FX_WAIT ; Step 42
+  defb PSG_NOISE_PERIOD, 29, PSG_TONE_A_FINE, 179, PSG_VOLUME_A,  8, PSG_VOLUME_B,  8, PSG_VOLUME_C,  8, FX_WAIT, FX_WAIT, FX_WAIT ; Step 43
+  defb PSG_NOISE_PERIOD, 26, PSG_TONE_A_FINE, 244, PSG_VOLUME_A,  7, PSG_VOLUME_B,  7, PSG_VOLUME_C,  7, FX_WAIT, FX_WAIT, FX_WAIT ; Step 44
+  defb PSG_NOISE_PERIOD, 30, PSG_TONE_A_FINE,  53, PSG_TONE_A_COARSE, 12, PSG_VOLUME_A,  6, PSG_VOLUME_B,  6, PSG_VOLUME_C,  6, FX_WAIT, FX_WAIT, FX_WAIT ; Step 45
+  defb PSG_NOISE_PERIOD, 27, PSG_TONE_A_FINE, 118, PSG_VOLUME_A,  5, PSG_VOLUME_B,  5, PSG_VOLUME_C,  5, FX_WAIT, FX_WAIT, FX_WAIT ; Step 46
+  defb PSG_NOISE_PERIOD, 30, PSG_TONE_A_FINE, 183, PSG_VOLUME_A,  4, PSG_VOLUME_B,  4, PSG_VOLUME_C,  4, FX_WAIT, FX_WAIT, FX_WAIT ; Step 47
+  defb PSG_NOISE_PERIOD, 28, PSG_TONE_A_FINE, 248, PSG_VOLUME_A,  3, PSG_VOLUME_B,  3, PSG_VOLUME_C,  3, FX_WAIT, FX_WAIT, FX_WAIT ; Step 48
+  defb PSG_NOISE_PERIOD, 31, PSG_TONE_A_FINE,  57, PSG_TONE_A_COARSE, 13, PSG_VOLUME_A,  2, PSG_VOLUME_B,  2, PSG_VOLUME_C,  2, FX_WAIT, FX_WAIT, FX_WAIT ; Step 49
+  defb PSG_NOISE_PERIOD, 28, PSG_TONE_A_FINE, 122, PSG_VOLUME_A,  1, PSG_VOLUME_B,  1, PSG_VOLUME_C,  1, FX_WAIT, FX_WAIT, FX_WAIT ; Step 50
+
+  ; Step 51: Clean cutoff & end stream (clears fx_ptr -> Stage 1 transitions to Won)
   defb PSG_VOLUME_A, 0, PSG_VOLUME_B, 0, PSG_VOLUME_C, 0, FX_END
 
 ; --- Player Explosion FX: "Crumbling Fireball" (experimental/fx/explosion3.bas.txt) ---

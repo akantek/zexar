@@ -17,7 +17,6 @@ STAGE1_ENEMY4_START_X: equ 230    ; Enemy 4 start X coordinate
 STAGE1_ENEMY4_START_Y: equ 120    ; Enemy 4 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
-STAGE1_WIN_FRAMES:     equ 30     ; Post-victory delay before Won screen (0.5 seconds at 60 Hz)
 STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
 STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TITLE_COL
@@ -64,8 +63,6 @@ stage1:
   call reset_enemy_shots          ; Clear all enemy projectile slots
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
-  ld a, STAGE1_WIN_FRAMES         ; 30 frames (0.5s) delay after all enemies die
-  ld (stage1_win_timer), a        ; Preload post-victory countdown
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
   ld a, $FF                       ; $FF = all keys released (active-low keypad)
@@ -115,6 +112,22 @@ stage1:
   ; Phase: Input & Update
   ; ==========================================================================
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
+
+  ; --- Boss Defeated: Hold Stage 1 Until boss_explosion_fx Fully Finishes ---
+  ld a, (stage1_wave)             ; In Wave 2 (Stage 1 Boss)?
+  cp WAVE_BOSS
+  jr nz, .stage1_update_entities  ; Not in boss wave -> normal gameplay update
+  ld a, (boss_hp)                 ; Has boss been defeated (0 HP)?
+  or a
+  jr nz, .stage1_update_entities  ; Boss still alive -> normal gameplay update
+
+  ld hl, (fx_ptr)                 ; Only leave Stage 1 once boss_explosion_fx ends
+  ld a, h
+  or l
+  jp nz, .stage1_loop             ; FX still playing -> keep advancing VBlank & FX
+  jp .stage1_won                  ; FX finished (fx_ptr == 0) -> transition to Won
+
+.stage1_update_entities:
   call update_enemies             ; Move/animate live enemies or tick explosions
   call update_boss                ; Tick boss hit-flash and 2-frame animation
   call update_cannon              ; Track player, fire, & tick flash timer before laser hits
@@ -127,8 +140,13 @@ stage1:
 
   ld a, (stage1_wave)             ; Wave 0 = 5 enemies, Wave 1 = space_enemy, Wave 2 = boss
   cp WAVE_BOSS                    ; Currently fighting Stage 1 boss?
-  jr z, .stage1_check_boss_dead   ; Yes -> check if boss_hp reached 0
+  jr nz, .stage1_check_wave_clear ; Wave 0/1 -> check if all enemies finished exploding
+  ld a, (boss_hp)                 ; Did a laser just defeat the boss on this frame?
+  or a
+  jp z, .stage1_loop              ; Yes -> skip collisions/fire & wait for explosion FX
+  jr .stage1_player_controls      ; Boss still alive -> continue fighting
 
+.stage1_check_wave_clear:
   call check_all_enemies_dead     ; Did all active wave enemies finish exploding?
   jr nz, .stage1_player_controls  ; Any enemy alive or exploding -> keep playing
   ld a, (stage1_wave)             ; Wave 0 or Wave 1 just cleared?
@@ -139,15 +157,6 @@ stage1:
 
 .stage1_spawn_boss:
   call spawn_stage1_boss          ; Wave 1 cleared -> spawn stage1_boss (10 HP)
-  jr .stage1_player_controls      ; Keep playing Stage 1
-
-.stage1_check_boss_dead:
-  ld a, (boss_hp)                 ; Has the boss been defeated (0 HP)?
-  or a
-  jr nz, .stage1_player_controls  ; Still alive -> keep fighting
-  ld hl, stage1_win_timer         ; Boss defeated -> count down 30 frames (0.5s)
-  dec (hl)                        ; Decrement remaining victory delay frames
-  jr z, .stage1_won               ; 30 frames elapsed -> transition to Won screen
 
 .stage1_player_controls:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys

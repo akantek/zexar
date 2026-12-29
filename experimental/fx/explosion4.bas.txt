@@ -1,0 +1,33 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. PLASMA REACTOR IMPLOSION (SCI-FI OVERLOAD -> DEEP BLAST) ---
+20 REM Rapid detuned sci-fi power-down sweep snapping straight into a
+30 REM heavy low-end explosion: fits a futuristic fighter/mecha.
+40 REM -- Phase 1: brief plasma overload whine dropping fast --
+50 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+60 P=55
+70 FOR I=0 TO 9
+80   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+90   Q=P+11                        ' Harsh sci-fi detune
+100  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+110  SOUND 8,14:SOUND 9,13
+120  P=INT(P*1.32)+12              ' Steep drop (55 -> ~1000)
+130  FOR D=1 TO 9:NEXT D
+140 NEXT I
+150 REM -- Phase 2: detonation roar --
+160 SOUND 7,&B10011110             ' Tone A ON, Noise C ON
+170 SOUND 9,0
+180 P=900
+190 FOR I=0 TO 14
+200  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+210  SOUND 6,16+I                  ' Deep roar (16 -> 30)
+220  SOUND 8,14-I
+230  SOUND 10,15-INT(I/3)
+240  P=P+140
+250  FOR D=1 TO 14:NEXT D
+260 NEXT I
+270 SOUND 7,&B10011111             ' Noise C hardware tail
+280 SOUND 6,31:SOUND 10,16
+290 SOUND 11,0:SOUND 12,44:SOUND 13,0
+300 FOR D=1 TO 950:NEXT D
+310 SOUND 8,0:SOUND 9,0:SOUND 10,0

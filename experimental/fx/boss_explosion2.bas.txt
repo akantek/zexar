@@ -1,0 +1,21 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 2. THERMONUCLEAR SHOCKWAVE (MASSIVE SINGLE CATACLYSM) ---
+20 REM Blinding blast flash into sustained pressure wall & seismic tail
+30 SOUND 7,&B10000100              ' Tone A+B ON, Noise ON Ch A+B+C (max boom)
+40 FOR I=0 TO 55
+50   IF I<6 THEN N=2+I*2:P=90+I*45:Q=97+I*48:V=15:VB=15:GOTO 100
+60   IF I<24 THEN N=14+INT((I-6)/2)+(I AND 1)*4:P=360+(I-6)*65:Q=385+(I-6)*72:V=15:VB=15-(I AND 1)*2:GOTO 100
+70   N=22+INT((I-24)/4)+(I AND 1)*2
+80   P=1500+(I-24)*75:Q=1650+(I-24)*75
+90   V=15-INT((I-24)/2):VB=V-(I AND 1)*2
+100  IF N>31 THEN N=31
+110  IF V<0 THEN V=0
+120  IF VB<0 THEN VB=0
+130  SOUND 6,N
+140  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+150  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+160  SOUND 8,V:SOUND 9,VB:SOUND 10,V
+170  FOR D=1 TO 11:NEXT D
+180 NEXT I
+190 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

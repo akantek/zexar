@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 6. CAPACITOR POP (EXPONENTIAL HIGH-TO-SUB BLAST, 11 STEPS / <=15F) ---
+20 REM High-voltage snap collapsing exponentially into a short bass thump
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 P=36                            ' Bright initial snap
+50 FOR I=0 TO 10
+60   SOUND 6,1+I*2                 ' Noise sweeps 1 -> 21
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   V=15-I
+90   SOUND 8,V:SOUND 10,V
+100  P=INT(P*1.38)+12              ' Exponential drop (36 -> ~1300)
+110 NEXT I
+120 SOUND 8,0:SOUND 10,0           ' Instant cutoff

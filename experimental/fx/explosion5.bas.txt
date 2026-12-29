@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 5. PUNCHY SHORT ARCADE BLAST (TIGHT KONAMI-STYLE) ---
+20 REM Fast, crisp ~0.6s retro explosion with immediate sub-bass thump
+30 REM and clean exponential noise fade — compact and easy to port to Z80.
+40 SOUND 7,&B10011110              ' Tone A ON, Noise C ON
+50 P=260
+60 FOR I=0 TO 15
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   SOUND 6,15+I                  ' Low gritty noise (15 -> 30)
+90   V=15-I
+100  SOUND 8,V                     ' Bass punch fades cleanly (15 -> 0)
+110  SOUND 10,15-INT(I*0.85)       ' Noise decays slightly slower
+120  P=P+135                       ' Fast drop to deep thump
+130  FOR D=1 TO 16:NEXT D
+140 NEXT I
+150 SOUND 8,0:SOUND 10,0

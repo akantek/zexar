@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 13. ARC NEEDLE (2-FRAME RAZOR DISCHARGE, ~35 MS) ---
+20 REM Shortest possible metallic zap: 1 bright spark frame + 1 bite tail
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 SOUND 8,16:SOUND 13,10          ' Triangle ring-mod on Ch A
+50 SOUND 6,1:SOUND 10,15           ' Frame 0: sharp metallic noise tick
+60 SOUND 0,14:SOUND 1,0            ' Frame 0: razor carrier (~8 kHz)
+70 SOUND 11,5:SOUND 12,0           ' Ultra-fast metallic FM bite
+80 SOUND 10,0                      ' Frame 1: drop noise immediately
+90 SOUND 0,58:SOUND 1,0            ' Frame 1: rapid downward snap
+100 SOUND 11,32:SOUND 12,0:SOUND 13,0 ' Micro single-decay (\) to silence

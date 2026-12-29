@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 8. SHRAPNEL FIZZ (3-CH NOISE BLAST, 13 STEPS / <=15F) ---
+20 REM Pure noise-only explosion with alternating bright/dark grit
+30 SOUND 7,&B10000111              ' All Tones OFF, Noise ON Ch A+B+C
+40 FOR I=0 TO 12
+50   IF (I AND 1)=0 THEN N=1+I ELSE N=16+I
+60   SOUND 6,N
+70   V=15-I
+80   SOUND 8,V:SOUND 9,V-1:SOUND 10,V
+90 NEXT I
+100 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Instant cutoff

@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 5. ARCADE PUNCH (CLASSIC 8-BIT TURRET POP, 11 STEPS / <=15 FRAMES) ---
+20 REM Crisp retro Konami-style short explosion (~180 ms), zero filler
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 P=140
+50 FOR I=0 TO 10
+60   SOUND 6,3+I*2                 ' Noise sweeps 3 -> 23
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   V=15-I
+90   IF I<3 THEN SOUND 8,15:SOUND 10,15 ELSE SOUND 8,V:SOUND 10,V
+100  P=P+55
+110 NEXT I
+120 SOUND 8,0:SOUND 10,0           ' Instant cutoff

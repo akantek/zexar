@@ -1,0 +1,18 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 5. DRAGON FIRE STREAM (FLUTTERING FURNACE ROAR, ~46 FRAMES) ---
+20 REM Hardware envelope flame-flutter on Ch A + full-blast fire B+C (~0.77s)
+30 SOUND 7,&B10000110              ' Tone A ON, Noise ON Ch A+B+C
+40 SOUND 11,16:SOUND 12,0:SOUND 13,10 ' Continuous triangle flame flutter
+50 FOR I=0 TO 45
+60   N=11+(I MOD 6)*2              ' Rolling fire body (11..21)
+70   IF I>=38 THEN N=16+(I-38)*2   ' Deepen tail (16..30)
+80   P=360+(I AND 7)*22            ' Deep dragon-roar rumble (360..514)
+90   SOUND 6,N
+100  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+110  IF I<38 THEN SOUND 11,14+(I AND 7):SOUND 8,16:SOUND 9,15:SOUND 10,14+(I AND 1):GOTO 140
+120  V=15-(I-37)*2:IF V<0 THEN V=0
+130  SOUND 8,V:SOUND 9,V:SOUND 10,V
+140  FOR D=1 TO 6:NEXT D
+150 NEXT I
+160 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

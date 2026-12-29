@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 12. TUNGSTEN PING (INHARMONIC STEEL ZAP, ~3 FRAMES) ---
+20 REM SQRT(2) inharmonic interval + high-speed ring mod buzz (~50 ms)
+30 SOUND 7,&B10111100              ' Tone A+B ON, Noise OFF
+40 SOUND 8,16:SOUND 9,16           ' Hardware envelope modulates both
+50 SOUND 13,8                      ' Fast sawtooth bite
+60 P=16
+70 FOR I=0 TO 2
+80   Q=INT(P*1.41)                 ' Inharmonic metallic interval
+90   SOUND 0,P:SOUND 1,0:SOUND 2,Q:SOUND 3,0
+100  SOUND 11,7+I*3:SOUND 12,0     ' Razor ring-mod shimmer
+110  P=P*2                         ' Fast octave drop (16 -> 32 -> 64)
+120 NEXT I
+130 SOUND 8,0:SOUND 9,0            ' Instant hard cutoff

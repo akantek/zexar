@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. PLASMA BLOWTORCH (CRACKLING 3-CH FIRE TORCH, ~42 FRAMES) ---
+20 REM Pure 3-channel roaring noise with rapid flame crackle (~0.70s)
+30 SOUND 7,&B10000111              ' Pure Noise ON Ch A+B+C (max fire)
+40 FOR I=0 TO 41
+50   IF (I AND 1)=0 THEN N=6+(I AND 6)/2 ELSE N=16+(I AND 6)
+60   IF I>=34 THEN N=16+(I-34)*2   ' Dying embers roar (16..30)
+70   IF I<34 THEN V=15 ELSE V=15-(I-33)*2
+80   IF V<0 THEN V=0
+90   VB=V-(I AND 2)/2:IF VB<0 THEN VB=0
+100  VC=V-(I AND 1)*2:IF VC<0 THEN VC=0
+110  SOUND 6,N
+120  SOUND 8,V:SOUND 9,VB:SOUND 10,VC
+130  FOR D=1 TO 6:NEXT D
+140 NEXT I
+150 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

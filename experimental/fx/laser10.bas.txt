@@ -1,0 +1,12 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 10. GLITCH DART (CHIPPY ALTERNATING PULSE, ~5 FRAMES) ---
+20 REM Classic Konami/Compile style micro pitch-hop dart (~80 ms)
+30 SOUND 7,&B10111110              ' Tone A ON, Noise OFF
+40 FOR I=0 TO 4
+50   P=32+I*42
+60   IF (I AND 1)=1 THEN P=INT(P*0.6) ' Alternating high-low chippy warble
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   SOUND 8,15-I*2                ' Punchy fade (15 -> 7)
+90 NEXT I
+100 SOUND 8,0                      ' Silence Ch A

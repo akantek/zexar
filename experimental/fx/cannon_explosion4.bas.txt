@@ -1,0 +1,15 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 4. ENVELOPE BLAST (SUB BOOM + FAST DECAY TAIL, <=15 FRAMES) ---
+20 REM Punchy 9-step grit blast ending with a snappy hardware single-decay tail
+30 SOUND 7,&B10001110              ' Tone A ON, Noise ON Ch B+C
+40 P=210
+50 FOR I=0 TO 8
+60   SOUND 6,6+I*2
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   V=15-I
+90   SOUND 8,V:SOUND 9,V-1:SOUND 10,V
+100  P=P+70
+110 NEXT I
+120 SOUND 9,16:SOUND 10,16:SOUND 8,16
+130 SOUND 11,0:SOUND 12,3:SOUND 13,0 ' ~100 ms single decay (\) -> silence

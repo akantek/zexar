@@ -1,0 +1,28 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. CHAIN DETONATION (4 CHAIN BLASTS + FINAL MEGA-BOOM) ---
+20 REM Classic arcade boss self-destruct: rapid blasts into huge shockwave
+30 SOUND 7,&B10000100              ' Tone A+B ON, Noise ON Ch A+B+C (max boom)
+40 FOR I=0 TO 55
+50   IF I>=32 THEN GOTO 110
+60   REM Phase 1 (0..31): 4 escalating chain explosions (8 steps each)
+70   K=I MOD 8:B=INT(I/8)
+80   N=8+B*2+K*2:IF N>31 THEN N=31
+90   P=120+K*140:Q=145+K*155
+100  V=15-INT(K*1.2):VB=V-(K AND 1)*2:GOTO 160
+110  REM Phase 2 (32..55): Final colossal mega-detonation & rumble tail
+120  J=I-32
+130  IF J<2 THEN N=10 ELSE N=18+INT(J/2)+(J AND 1)*2
+140  IF N>31 THEN N=31
+150  P=180+J*95:Q=205+J*105
+155  IF J<8 THEN V=15 ELSE V=15-INT((J-7)*14/16)
+157  VB=V-(J AND 1)*3
+160  IF V<0 THEN V=0
+170  IF VB<0 THEN VB=0
+180  SOUND 6,N
+190  SOUND 0,P AND 255:SOUND 1,INT(P/256)
+200  SOUND 2,Q AND 255:SOUND 3,INT(Q/256)
+210  SOUND 8,V:SOUND 9,VB:SOUND 10,V
+220  FOR D=1 TO 10:NEXT D
+230 NEXT I
+240 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Clean cutoff

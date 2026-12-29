@@ -1,0 +1,14 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 1. COMPACT CRACK (TIGHT TURRET POP, 12 STEPS / <=15 FRAMES) ---
+20 REM Fast descending bass thump paired with crunchy noise sweep (~200 ms)
+30 SOUND 7,&B10011110              ' Tone A ON, Noise ON Ch C
+40 P=180
+50 FOR I=0 TO 11
+60   SOUND 6,4+I*2                 ' Noise shifts bright crack -> deep rumble
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   V=15-I                        ' Clean fade (15 -> 4)
+90   SOUND 8,V:SOUND 10,V
+100  P=P+65
+110 NEXT I
+120 SOUND 8,0:SOUND 10,0           ' Silence Ch A+C

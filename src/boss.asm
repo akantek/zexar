@@ -182,7 +182,7 @@ hit_boss:
   ld (boss_frame), a
   ld a, 1
   ld (boss_dirty), a              ; Queue draw_boss erase in VBlank
-  call cannon_explosion_fx        ; Play non-blocking explosion FX (preserves BC, DE)
+  call boss_explosion_fx          ; Play non-blocking boss explosion FX (preserves BC, DE)
   ld a, BOSS_SCORE_POINTS         ; Award +50 points (packed BCD)
   jp add_score                    ; Update score/hiscore & return (BC, DE preserved)
 

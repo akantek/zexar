@@ -1,0 +1,17 @@
+1 REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+2 REM Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+10 REM --- 12. CRUMBLE POP (MINI DEBRIS CRACKLE, 13 STEPS / <=15F) ---
+20 REM Pocket-sized cousin of explosion3 with stuttering bursts (~220 ms)
+30 SOUND 7,&B10001110              ' Tone A ON, Noise ON Ch B+C
+40 P=260
+50 FOR I=0 TO 12
+60   IF (I AND 1)=0 THEN SOUND 6,10+I ELSE SOUND 6,22+INT(I/2)
+70   SOUND 0,P AND 255:SOUND 1,INT(P/256)
+80   B=15-I
+90   IF (I MOD 3)=0 THEN V=B ELSE V=B-3
+100  IF V<1 THEN V=1
+110  W=V-1:IF W<0 THEN W=0
+120  SOUND 8,W:SOUND 9,V:SOUND 10,B
+130  P=P+65
+140 NEXT I
+150 SOUND 8,0:SOUND 9,0:SOUND 10,0 ' Instant cutoff
