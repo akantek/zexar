@@ -13,5 +13,7 @@
            key is pressed, it checks CLIKSW ($F3DB):
            - if non-zero, it toggles PPI Port C bit 7 to click the speaker;
            - if 0, it stays silent.       
-
+    2. Set color 15,1,1 by writing on the specific memory region to be load
+       later by CHMOD BIOS.
+    3. call `SCREEN 2` via CHMOD BIOS.
 
