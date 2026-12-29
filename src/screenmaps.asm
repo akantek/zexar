@@ -330,6 +330,12 @@ stage1_screen_scroll2_cols:
   defb $00, $00, $00, $00, $00, $00, $00, $03 ; Col 62
   defb $00, $00, $00, $00, $00, $00, $00, $03 ; Col 63
 
+  ; --- Auto-Detected Bank 2 Cannons (2 entry(ies): world_col, screen_row) ---
+stage1_screen_cannon_count: equ 2
+stage1_screen_cannons:
+  defb 15, 17 ; Cannon 0 (world_col=15, row=17)
+  defb 40, 19 ; Cannon 1 (world_col=40, row=19)
+
 ; --- Shared Deduplicated 8-Byte Color Pool ---
 _sm_color_0:
   defb $11, $11, $11, $11, $11, $11, $11, $11

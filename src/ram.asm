@@ -34,20 +34,17 @@ player_alive:           equ enemy_anim_timer + 1        ; 1 Byte (1 = alive, 0 =
 player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left after death before Game Over)
 enemy_state:            equ player_death_timer + 1      ; 5 Bytes: enemy 0..4 state (0=dead, 1=alive, 2=exploding)
 enemy_explode_timer:    equ enemy_state + 5             ; 5 Bytes: enemy 0..4 explosion countdown frames
-stage1_win_timer:       equ enemy_explode_timer + 5     ; 1 Byte (frames left after all enemies die before Won screen)
-cannon_dir:             equ stage1_win_timer + 1        ; 1 Byte (0=R, 1=L, 2=up-R, 3=up-L, 4=vert-R, 5=vert-L)
-cannon_dirty:           equ cannon_dir + 1              ; 1 Byte (1 = redraw cannon tiles on next VBlank)
-cannon_live:            equ cannon_dirty + 1            ; 1 Byte (1 = normal/can shoot, 0 = flashed/stunned)
-cannon_flash_timer:     equ cannon_live + 1             ; 1 Byte (frames left in flashed state: 10..0)
-cannon_flash_dirty:     equ cannon_flash_timer + 1      ; 1 Byte (1 = upload cannon CT palette on next VBlank)
-score:                  equ cannon_flash_dirty + 1      ; 3 Bytes: packed BCD score (lo=00..99, mid=00..99, hi=00..09)
+cannon_count:           equ enemy_explode_timer + 5     ; 1 Byte: active stage cannon count (0..CANNON_MAX)
+cannon_dirty:           equ cannon_count + 1            ; 1 Byte: 1 = redraw dirty cannon tiles in VBlank
+cannon_flash_active:    equ cannon_dirty + 1            ; 1 Byte: 1 = any cannon currently flashing white
+cannon_flash_dirty:     equ cannon_flash_active + 1     ; 1 Byte: 1 = upload cannon CT palette in VBlank
+cannon_table:           equ cannon_flash_dirty + 1      ; 24 Bytes: 4 cannons x 6B (wcol, row, dir, hp, timer, dirty)
+score:                  equ cannon_table + 24           ; 3 Bytes: packed BCD score (lo=00..99, mid=00..99, hi=00..09)
 hiscore:                equ score + 3                   ; 3 Bytes: packed BCD high score (persists across runs)
 score_dirty:            equ hiscore + 3                 ; 1 Byte (1 = redraw SCORE/HISCORE on next VBlank)
 enemy_shot_active:      equ score_dirty + 1             ; 1 Byte (ENEMY_SHOT_MAX: 0=idle, 1=right, 2=left)
 player_lives:           equ enemy_shot_active + 1       ; 1 Byte: packed BCD reserve lives (REST 02..00)
-cannon_hp:              equ player_lives + 1            ; 1 Byte: remaining laser hits to destroy cannon (3..0)
-cannon_explode_timer:   equ cannon_hp + 1               ; 1 Byte: cannon explosion frames left (20..0)
-stage1_wave:            equ cannon_explode_timer + 1    ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy, 2 = boss
+stage1_wave:            equ player_lives + 1            ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy, 2 = boss
 boss_hp:                equ stage1_wave + 1             ; 1 Byte: boss hits left (10..0)
 boss_dirty:             equ boss_hp + 1                 ; 1 Byte: 1 = redraw/clear boss tiles in VBlank
 boss_frame:             equ boss_dirty + 1              ; 1 Byte: 0/1 = boss frame, $FF = clear boss
