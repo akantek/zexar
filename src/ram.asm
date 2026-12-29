@@ -72,7 +72,8 @@ scroll_src_ptr:         equ scroll_dirty + 1            ; 2 Bytes: pointer to ne
 
 shadow_sat:      equ $C120
 
-; Sprite 0
+; --- Fixed Player Sprites (Slots 0..1: Armor + Trim) ---
+; Sprite 0 (Player Layer 0: Armor)
 sprite0_y:       equ $C120   ; Byte 0: Y Coordinate
 sprite0_x:       equ $C121   ; Byte 1: X Coordinate
 sprite0_pat:     equ $C122   ; Byte 2: Pattern Number
@@ -84,6 +85,7 @@ sprite1_x:       equ $C125   ; Byte 1: X Coordinate
 sprite1_pat:     equ $C126   ; Byte 2: Pattern Number
 sprite1_color:   equ $C127   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
+; --- Player Lasers (Slots 2..5 in Stage 1; Intro Stars in Intro) ---
 ; Sprite 2
 sprite2_y:       equ $C128   ; Byte 0: Y Coordinate
 sprite2_x:       equ $C129   ; Byte 1: X Coordinate
@@ -108,6 +110,7 @@ sprite5_x:       equ $C135   ; Byte 1: X Coordinate
 sprite5_pat:     equ $C136   ; Byte 2: Pattern Number
 sprite5_color:   equ $C137   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
+; --- Stage 1 Enemies (Slots 6..15: 5 Enemies x 2 Layers; Slot 6..7 Reused by space_enemy) ---
 ; Sprite 6
 sprite6_y:       equ $C138   ; Byte 0: Y Coordinate
 sprite6_x:       equ $C139   ; Byte 1: X Coordinate
@@ -168,12 +171,14 @@ sprite15_x:      equ $C15D   ; Byte 1: X Coordinate
 sprite15_pat:    equ $C15E   ; Byte 2: Pattern Number
 sprite15_color:  equ $C15F   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
+; --- Stage 1 Cannon Shot (Slot 16) ---
 ; Sprite 16
 sprite16_y:      equ $C160   ; Byte 0: Y Coordinate
 sprite16_x:      equ $C161   ; Byte 1: X Coordinate
 sprite16_pat:    equ $C162   ; Byte 2: Pattern Number
 sprite16_color:  equ $C163   ; Byte 3: Color (Bits 0-3) & Early Clock (Bit 7)
 
+; --- Spare SAT Slots (Slots 17..31: Unused / Reserved) ---
 ; Sprite 17
 sprite17_y:      equ $C164   ; Byte 0: Y Coordinate
 sprite17_x:      equ $C165   ; Byte 1: X Coordinate

@@ -26,14 +26,15 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ; Routine:      stage1
 ; Description:  Shows the "STAGE 1" title card for 2 seconds, then disables
 ;               display, draws stage1_screen, initializes Stage 1 sprites
-;               (player at (20, 168), 4 hidden lasers, enemies at (200, 80),
-;               (180, 50), and (190, 100)), resets player/enemy state, turns the display
-;               back on, and runs the Stage 1 VBlank-synced gameplay loop.
+;               (player at (20, 168), 4 hidden lasers, 5 Wave 0 enemies, and
+;               1 cannon shot slot), resets player/enemy/boss/cannon/scroll
+;               state, turns the display back on, and runs the VBlank-synced
+;               Stage 1 gameplay loop (Wave 0 -> space_enemy -> Stage 1 Boss).
 ;
 ; Control Flow: Called from main_loop via dispatch_state. Exits via RET after
 ;               setting game_state to STATE_STAGE1 (if REST > 0 on player death),
 ;               STATE_GAME_OVER (if REST == 0 on player death), or STATE_WON
-;               (30 frames after all enemies finish exploding).
+;               (once boss_explosion_fx finishes playing after boss defeat).
 ; ==============================================================================
 stage1:
   ; --- 0. Show "STAGE 1" Title Card for 2 Seconds (120 Frames) ---
@@ -45,7 +46,7 @@ stage1:
   ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard + Boss Tiles ---
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
-  call load_boss_tiles            ; Preload boss tiles ($80..$89) into Banks 0 & 1
+  call load_boss_tiles            ; Preload boss & beam tiles ($80..$8A) into Banks 0-2
   ld de, VRAM_PGT_BANK0           ; HUD row 2 lives in Bank 0 (rows 0-7)
   call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE/REST
   call draw_scoreboard_raw        ; Draw SCORE, HISCORE & REST (under DI)
@@ -87,9 +88,9 @@ stage1:
   jr .stage1_check_score_only     ; Stagger cannon/boss/beam writes to next frame
 
 .stage1_check_cannon:
-  ld a, (cannon_dirty)            ; Did the cannon change facing?
+  ld a, (cannon_dirty)            ; Did any cannon change facing or explode?
   or a                            ; Test dirty flag
-  call nz, draw_cannon            ; Yes -> swap 2x2 cannon tiles via print_text
+  call nz, draw_cannon            ; Yes -> update dirty 2x2 cannon tiles in VRAM_PNT
 
   ld a, (cannon_flash_dirty)      ; Did the cannon switch normal <-> flash color?
   or a                            ; Test dirty flag

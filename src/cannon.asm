@@ -13,6 +13,7 @@ CANNON_OFF_DIRTY:      equ 5        ; 1 = needs 2x2 VRAM_PNT redraw in VBlank
 
 CANNON_W:              equ 16       ; Width of 2x2 cannon in pixels
 CANNON_H:              equ 16       ; Height of 2x2 cannon in pixels
+BANK2_FIRST_ROW:       equ 16       ; First screen tile row owned by SCREEN 2 Bank 2
 CANNON_DIR_RIGHT:      equ 0        ; cannon0_* (X >= cx, Y >= cy)
 CANNON_DIR_LEFT:       equ 1        ; cannon1_* (X <  cx, Y >= cy)
 CANNON_DIR_UP_RIGHT:   equ 2        ; cannon2_* (X >  cx+10, Y < cy)
@@ -317,9 +318,9 @@ update_cannon:
   ld a, d
   bit 7, a                        ; Negative dx (-2)?
   jr nz, .cannon_fire_neg_dx
-  add a, h                        ; cx + dx (max 240 + 16 = 256 -> clamp 255)
+  add a, h                        ; cx + dx (max 240 + 16 = 256 -> clamp to right edge)
   jr nc, .cannon_fire_x_ok
-  ld a, 255
+  ld a, SCREEN_WIDTH - 1          ; Clamp to rightmost screen pixel (255)
   jr .cannon_fire_x_ok
 .cannon_fire_neg_dx:
   add a, h                        ; cx + (-2): C clear iff cx < 2 (underflow)
@@ -634,7 +635,7 @@ draw_cannon_color:
 .calc_cannon_bank2_off:
   ld b, a                         ; B = screen_col (0..30)
   ld a, (ix + CANNON_OFF_ROW)     ; A = screen row (16..22)
-  sub 16                          ; Bank 2 local row (0..6)
+  sub BANK2_FIRST_ROW             ; Bank 2 local row (0..6)
   rrca                            ; * 32 (bits 0..2 rotated into bits 5..7)
   rrca
   rrca
