@@ -84,7 +84,7 @@ stage1:
   or a                            ; Test dirty flag
   jr z, .stage1_check_cannon      ; Not dirty -> run cannon/boss VBlank updates
   call draw_scroll_bank2          ; Upload 256-byte Bank 2 shadow PNT (~1.64 ms)
-  jr .stage1_check_score          ; Stagger cannon/boss VBlank writes to next frame
+  jr .stage1_check_score_only     ; Stagger cannon/boss/beam writes to next frame
 
 .stage1_check_cannon:
   ld a, (cannon_dirty)            ; Did the cannon change facing?
@@ -111,6 +111,7 @@ stage1:
   or a                            ; Test dirty flag
   call nz, draw_boss_beam         ; Yes -> draw/erase boss_laser rows in VBlank
 
+.stage1_check_score_only:
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
   or a                            ; Test dirty flag
   call nz, draw_scoreboard        ; Yes -> redraw 5-digit SCORE & HISCORE in VBlank

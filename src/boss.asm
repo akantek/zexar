@@ -330,6 +330,75 @@ update_boss:
 
 
 ; ==============================================================================
+; Routine:      boss_before_bank2_scroll
+; Description:  Called by update_scroll right BEFORE shifting Bank 2's
+;               collision_map left by 1 tile. Temporarily removes active boss
+;               and twin-beam collision cells so shifting Bank 2 never smears
+;               boss or beam hitboxes leftward.
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+boss_before_bank2_scroll:
+  ld a, (boss_state)              ; Boss active or entering?
+  or a
+  ret z                           ; Inactive -> nothing to clear
+  ld a, (boss_beam_active)        ; Active twin beams?
+  or a
+  jr z, .boss_pre_scroll_hull
+  ld a, (boss_beam_top_row)
+  ld e, a
+  ld a, (boss_beam_top_col)
+  ld d, a
+  call .clear_beam_collision
+  ld a, (boss_beam_bot_row)
+  ld e, a
+  ld a, (boss_beam_bot_col)
+  ld d, a
+  call .clear_beam_collision
+.boss_pre_scroll_hull:
+  jp .clear_boss_collision        ; Remove boss hull cells & return
+
+
+; ==============================================================================
+; Routine:      boss_after_bank2_scroll
+; Description:  Called by update_scroll right AFTER shifting Bank 2's shadow
+;               PNT and collision_map left by 1 tile. If a scrolling hill now
+;               overlaps the boss, nudges boss_y upward until clear, re-stamps
+;               boss (and active twin-beam) collision, and queues VBlank redraw
+;               so the boss renders cleanly on top of scrolled Bank 2.
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+boss_after_bank2_scroll:
+  ld a, (boss_state)              ; Boss active or entering?
+  or a
+  ret z                           ; Inactive -> nothing to re-stamp
+
+  ; If a scrolling hill moved underneath the boss, nudge boss_y up until clear
+  ld a, (boss_y)
+  ld c, a
+.boss_post_scroll_fit:
+  call .check_boss_row_clear      ; Any solid/lethal tile overlapping row C?
+  jr z, .boss_post_scroll_ok      ; Clear -> keep row C
+  ld a, c
+  cp BOSS_MIN_ROW                 ; Already at scoreboard ceiling?
+  jr z, .boss_post_scroll_ok
+  jr c, .boss_post_scroll_ok
+  dec c                           ; Nudge 1 tile upward over scrolling terrain
+  jr .boss_post_scroll_fit
+
+.boss_post_scroll_ok:
+  ld a, c
+  ld (boss_y), a
+  call .stamp_boss_collision      ; Re-stamp boss cells into collision_map
+  ld a, 1
+  ld (boss_dirty), a              ; Redraw boss on top of scrolled Bank 2
+
+  ld a, (boss_beam_active)        ; Re-scan active twin beams against new terrain
+  or a
+  ret z
+  jp .start_boss_beam             ; Re-fill beam collision & set boss_beam_dirty
+
+
+; ==============================================================================
 ; Routine:      draw_boss
 ; Description:  Fast row-by-row VBlank update of VRAM_PNT for the boss (~0.8 ms):
 ;                 - On defeat (boss_frame == BOSS_FRAME_CLEAR): erases the

@@ -71,6 +71,8 @@ update_scroll:
   ld hl, scroll_col
   inc (hl)
 
+  call boss_before_bank2_scroll   ; Remove boss/beam collision so it won't smear left
+
   ld ix, (scroll_src_ptr)         ; IX = pointer to next 8-byte incoming column
   push ix                         ; Save pointer for collision_map pass
   call .scroll_shift_bank2_pnt    ; Shift scroll_bank2_pnt & fill col 31 (IX += 8)
@@ -81,13 +83,7 @@ update_scroll:
   ld a, 1
   ld (scroll_dirty), a            ; Queue VBlank upload of scroll_bank2_pnt
 
-  ; If boss is active on screen, re-stamp boss tiles after Bank 2 redraw
-  ld a, (boss_state)
-  or a
-  ret z
-  ld a, 1
-  ld (boss_dirty), a
-  ret
+  jp boss_after_bank2_scroll      ; Re-stamp boss/beam collision & queue redraw
 
 
 ; ==============================================================================
