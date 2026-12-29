@@ -581,7 +581,7 @@
 11111111
 11001101
 
--- cannon_explosion_left_up lethal
+-- cannon_explosion_left_up
 00000000
 00000000
 00000000
@@ -591,7 +591,7 @@
 01100011
 01100111
 
--- cannon_explosion_left_down lethal
+-- cannon_explosion_left_down
 00000111
 00000111
 00111011
@@ -601,7 +601,7 @@
 10111100
 00000101
 
--- cannon_explosion_right_up lethal
+-- cannon_explosion_right_up
 00000000
 00000000
 00000000
@@ -611,7 +611,7 @@
 11110000
 11010000
 
--- cannon_explosion_right_down lethal
+-- cannon_explosion_right_down
 11000000 
 11000000
 11001100 
