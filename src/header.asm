@@ -6,6 +6,7 @@
 ; ==============================================================================
 
 ; --- MSX BIOS Entry Points ---
+ENASLT:            equ $0024  ; Select slot A (FxxxSSPP) for page of address HL
 BEEP:              equ $00C0  ; Used for debugging only
 DISSCR:            equ $0041  ; Disable screen display
 ENASCR:            equ $0044  ; Enable screen display
@@ -13,6 +14,7 @@ CHGMOD:            equ $005F  ; Change VDP Screen Mode (Input: A)
 CHGCLR:            equ $0062  ; Apply Foreground/Background/Border colors
 LDIRVM:            equ $005C  ; MSX BIOS routine: Block transfer to VRAM
 WRTVRM:            equ $004D  ; MSX BIOS: Write single byte in A to VRAM address HL
+RSLREG:            equ $0138  ; Read Primary Slot Register (PPI Port A $A8) into A
 
 ; --- MSX System Variables ---
 CLIKSW:            equ $F3DB  ; Key Click Switch (0=Off, 1=On)
@@ -20,6 +22,8 @@ RG1SAV:            equ $F3E0  ; Mirror of VDP Register 1 (Display/IRQ/Sprite Siz
 FORCLR:            equ $F3E9  ; Foreground Color Storage
 BAKCLR:            equ $F3EA  ; Background Color Storage
 BDRCLR:            equ $F3EB  ; Border Color Storage
+EXPTBL:            equ $FCC1  ; Slot expansion flags for primary slots 0-3 (bit 7)
+SLTTBL:            equ $FCC5  ; Secondary slot mirrors for primary slots 0-3
 HTIMI:             equ $FD9F  ; VBLANK Interrupt Handler
 HKEYI:             equ $FD9A  ; HBLANK Interrupt Handler (line interrupt hook)
 

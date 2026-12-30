@@ -9,6 +9,7 @@ STATE_WON:       equ 3            ; Victory screen
 
 main:
   ld sp, $F380                    ; Move stack pointer to top of user RAM
+  call map_page2_rom              ; Map 32 KB cartridge ROM into Page 2 ($8000-$BFFF)
   di                              ; Disable interrupts during startup
   call boot                       ; Initialize hardware, SCREEN 2, and static VRAM assets
 
@@ -45,6 +46,42 @@ game_state_table:
   defw game_over                  ; STATE_GAME_OVER (1)
   defw stage1                     ; STATE_STAGE1    (2)
   defw won                        ; STATE_WON       (3)
+
+
+; ==============================================================================
+; Routine:      map_page2_rom
+; Description:  Maps Page 2 ($8000-$BFFF) to the same cartridge slot currently
+;               active in Page 1 ($4000-$7FFF), handling both unexpanded and
+;               expanded (secondary) slots via BIOS RSLREG ($0138) and ENASLT
+;               ($0024). Must execute while running inside Page 1 ($4000-$7FFF).
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+map_page2_rom:
+  call RSLREG                     ; A = PPI $A8 (bits 3-2 = Page 1 primary slot)
+  rrca                            ; Shift Page 1 primary slot into bits 1-0
+  rrca
+  and %00000011                   ; A = primary slot of Page 1 (0..3)
+  ld c, a                         ; Save primary slot in C
+  ld b, 0
+  ld hl, EXPTBL                   ; $FCC1: bit 7 = 1 if primary slot is expanded
+  add hl, bc
+  ld a, (hl)                      ; Read expansion flag for this primary slot
+  and $80                         ; Keep bit 7 (F = expanded flag)
+  or c                            ; Merge primary slot into bits 1-0 (F00000PP)
+  ld c, a
+  bit 7, c                        ; Is this primary slot expanded?
+  jr z, .map_page2_apply          ; Unexpanded -> C already holds valid slot ID
+
+  inc hl                          ; Advance +4 from EXPTBL ($FCC1) to SLTTBL ($FCC5)
+  inc hl
+  inc hl
+  inc hl
+  ld a, (hl)                      ; Read current secondary slot mirror
+  and %00001100                   ; Keep Page 1 secondary slot (bits 3-2 = SS)
+  or c                            ; A = full slot ID (F000SSPP)
+.map_page2_apply:
+  ld h, $80                       ; Page 2 base address ($8000-$BFFF)
+  jp ENASLT                       ; BIOS ($0024): map cartridge into Page 2 & return
 
 
 ; ==============================================================================

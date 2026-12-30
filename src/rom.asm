@@ -5,7 +5,7 @@
 include "header.asm"
 include "ram.asm"
 
-org $8000
+org $4000
 
 header:
   defb "AB"
