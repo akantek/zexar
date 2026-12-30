@@ -6,6 +6,7 @@ STATE_INTRO:     equ 0            ; Intro title & attract-mode screen
 STATE_GAME_OVER: equ 1            ; Game over screen
 STATE_STAGE1:    equ 2            ; Stage 1 gameplay screen
 STATE_WON:       equ 3            ; Victory screen
+STATE_STAGE2:    equ 4            ; Stage 2 gameplay screen
 
 main:
   ld sp, $F380                    ; Move stack pointer to top of user RAM
@@ -46,6 +47,7 @@ game_state_table:
   defw game_over                  ; STATE_GAME_OVER (1)
   defw stage1                     ; STATE_STAGE1    (2)
   defw won                        ; STATE_WON       (3)
+  defw stage2                     ; STATE_STAGE2    (4)
 
 
 ; ==============================================================================

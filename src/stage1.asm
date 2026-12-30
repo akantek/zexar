@@ -33,7 +33,7 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ;
 ; Control Flow: Called from main_loop via dispatch_state. Exits via RET after
 ;               setting game_state to STATE_STAGE1 (if REST > 0 on player death),
-;               STATE_GAME_OVER (if REST == 0 on player death), or STATE_WON
+;               STATE_GAME_OVER (if REST == 0 on player death), or STATE_STAGE2
 ;               (once boss_explosion_fx finishes playing after boss defeat).
 ; ==============================================================================
 stage1:
@@ -183,9 +183,9 @@ stage1:
   jp .stage1_loop                 ; Continue Stage 1
 
 .stage1_won:
-  ld a, STATE_WON                 ; Transition to Victory screen
+  ld a, STATE_STAGE2              ; Transition to Stage 2
   ld (game_state), a              ; Store next state for main_loop
-  ret                             ; Return to main_loop -> dispatches won
+  ret                             ; Return to main_loop -> dispatches stage2
 
 .stage1_player_hit_enemy:
   call explode_enemy              ; Explode collided enemy A & award +10 points
