@@ -9,6 +9,7 @@ KEY_LEFT_BIT:           equ 4   ; Left Arrow
 KEY_UP_BIT:             equ 5   ; Up Arrow
 KEY_DOWN_BIT:           equ 6   ; Down Arrow
 KEY_RIGHT_BIT:          equ 7   ; Right Arrow
+KEYS_ALL_RELEASED:      equ $FF ; Active-low idle keypad state (all keys released)
 
 ; --- Keyboard Matrix Rows Used by poll_keypad ---
 KEYBOARD_ROW_MODIFIERS: equ 6   ; Row 6: SHIFT (bit 0), CTRL (bit 1)

@@ -75,7 +75,7 @@ intro:
   ld (title_shimmer_pos), a       ; Start in pause phase (sweeps after ~1.8s)
   ld a, PUSH_FIRE_BLINK_SLOW      ; Start at slow idle blink speed (90 frames)
   ld (push_fire_blink_rate), a    ; Store active blink interval in RAM
-  ld a, $FF                       ; $FF = all keys released (active-low keypad)
+  ld a, KEYS_ALL_RELEASED         ; Active-low idle state ($FF = no keys pressed)
   ld (curr_keys), a               ; Initialize current key state for edge detection
   ld (prev_keys), a               ; Initialize previous key state for edge detection
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank

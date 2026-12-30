@@ -83,24 +83,20 @@ boot:
   ; --- 5. Load Static Sprite Patterns into VRAM ---
   call load_sprite_patterns       ; Copy 16x16 sprite patterns into VRAM_SPT ($3800)
 
-  ; --- 6. Reset System State & Install VBlank Hook ---
+  ; --- 6. Reset System State ---
   xor a                           ; A = 0
   ld (frame_count), a             ; Reset frame counter in RAM
   ld (vsync_flag), a              ; Clear VBlank flag before hook is used
   ld (fx_ptr), a                  ; Clear active FX stream pointer (low byte)
   ld (fx_ptr + 1), a              ; Clear active FX stream pointer (high byte)
-  ld (score), a                   ; Clear score (tens/ones)
-  ld (score + 1), a               ; Clear score (thousands/hundreds)
-  ld (score + 2), a               ; Clear score (ten-thousands)
-  ld (hiscore), a                 ; Clear high score once at boot (persists across runs)
-  ld (hiscore + 1), a             ; Clear high score (thousands/hundreds)
-  ld (hiscore + 2), a             ; Clear high score (ten-thousands)
-  ld (score_dirty), a             ; No scoreboard redraw pending
+
+  ; --- 7. Initialize scoreboard ---
+  call init_scoreboard            ; Clear score, hiscore, and score_dirty once at boot
   
-  ; --- 7. Initiate sound hardware (PSG)
+  ; --- 8. Initiate sound hardware (PSG) ---
   call init_psg                   ; Silence & pre-arm PSG registers for FX (under DI)
 
-  ; -- 8. Install VBlank hook
+  ; -- 9. Install VBlank hook ---
   call install_vblank_hook        ; Backup HTIMI and install custom VBlank handler
 
   ret

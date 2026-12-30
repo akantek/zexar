@@ -33,6 +33,7 @@ include "vdp.asm"
 include "text.asm"
 include "scoreboard.asm"
 include "sin.asm"
+include "psg.asm"
 include "fx.asm"
 include "vblank.asm"
 

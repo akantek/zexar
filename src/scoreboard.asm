@@ -14,6 +14,22 @@ REST_VRAM:          equ VRAM_PNT + SCORE_ROW * SCREEN_COLS + REST_COL
 
 
 ; ==============================================================================
+; Routine:      init_scoreboard
+; Description:  One-time boot initialization: clears hiscore, score, and
+;               score_dirty to 0. Subsequent runs call reset_score instead so
+;               hiscore persists across games.
+; Outputs:      hiscore = 00000, score = 00000, score_dirty = 0
+; Destroys:     A
+; ==============================================================================
+init_scoreboard:
+  xor a                           ; A = 0
+  ld (hiscore), a                 ; Clear high score (tens/ones)
+  ld (hiscore + 1), a             ; Clear high score (thousands/hundreds)
+  ld (hiscore + 2), a             ; Clear high score (ten-thousands)
+  ; Fall through into reset_score to clear score and score_dirty
+
+
+; ==============================================================================
 ; Routine:      reset_score
 ; Description:  Resets the current run's 5-digit packed BCD score and dirty
 ;               flag to 0 while preserving hiscore across runs.

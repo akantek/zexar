@@ -1,3 +1,7 @@
+
+
+## Boot (main.asm)
+
 * Game starts reseting sp to $f380.
   - Why ?
     - Zexar never goes back to MSX Basic and this is not a disk based game
@@ -40,4 +44,20 @@
        - hiscore: 3 bytes (BCD): highest score:
          - same logic as for score
        - score_dirty: score_dirty is a flag (1) telling the next VBlank to redraw SCORE and HISCORE only when they actually change.
+
+    8. call init_psg in fx.asm: silences all three MSX1 PSG sound channels, clears any active hardware envelope, and pre-sets safe default tone, noise, and mixer registers.
+    9. install install_vblank_hook (see vblank strategy for more details): backs up the BIOS's 5-byte HTIMI ($FD9F) VBlank hook
+  into old_htimi, then replaces it with a jump to vblank_hook so game gets notified every 60 Hz frame.
+
+* After boot, games goes to the game state switch routine.
+  - Game defines 4 states: {STATE_INTRO, STATE_STAGE1, STATE_GAME_OVER, and STATE_WON}
+  - when returning from boot, it enters the game main's loop (main_loop). This loop: 1. reads game_state, 2. call dispatch_state, 3. go back to main_loop.
+  - dispatch_state:
+    - game_state_table is a table of routine address (the intro, stage1, game over and won main routines).
+    - dispatch_state routine check game_state and goes over the game_state_table and call the correct routine for the next phase of the game.
+
+## STAGE_INTRO (intro.asm)
+  * The main loop for the intro is defined by `.intro_loop` in `intro` routine.
+    What cames before `.intro_loop` is the introduction initialization. What is
+    under `.intro_loop` is the engine of intro_loop
 
