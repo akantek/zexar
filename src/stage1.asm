@@ -47,9 +47,7 @@ stage1:
   ld hl, stage1_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
   call load_boss_tiles            ; Preload boss & beam tiles ($80..$8A) into Banks 0-2
-  ld de, VRAM_PGT_BANK0           ; HUD row 2 lives in Bank 0 (rows 0-7)
-  call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE/REST
-  call draw_scoreboard_raw        ; Draw SCORE, HISCORE & REST (under DI)
+  call load_scoreboard            ; Load Bank 0 HUD digits & draw SCORE/HISCORE/REST
 
   ; --- 3. Initialize Hardware Sprites for Stage 1 ---
   ld hl, stage1_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)

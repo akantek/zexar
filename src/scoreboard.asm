@@ -121,6 +121,22 @@ add_score:
 
 
 ; ==============================================================================
+; Routine:      load_scoreboard
+; Description:  Stage setup helper: uploads digits 0-9 into Bank 0 at ASCII
+;               48..57 and draws the live SCORE, HISCORE, and REST values on
+;               HUD row 2.
+;
+; [!] WARNING:  Call only with display blanked and interrupts disabled (DI).
+;
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+load_scoreboard:
+  ld de, VRAM_PGT_BANK0           ; HUD row 2 lives in Bank 0 (rows 0-7)
+  call load_digits_font           ; Load 0-9 at ASCII 48..57 for SCORE/HISCORE/REST
+  jp draw_scoreboard_raw          ; Draw SCORE, HISCORE & REST (under DI) & return
+
+
+; ==============================================================================
 ; Routine:      draw_scoreboard
 ; Description:  VBlank-safe wrapper around draw_scoreboard_raw that disables
 ;               interrupts around the 10 VRAM writes and re-enables them after.

@@ -13,6 +13,13 @@ stage2:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
 
+  ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard + Boss Tiles ---
+  ld hl, stage2_screen            ; Address of compiled screenmap descriptor
+  call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
+  call load_scoreboard            ; Load Bank 0 HUD digits & draw SCORE/HISCORE/REST
+
+  call ENASCR
+
 .stage2_loop:
 .stage2_vblank_trace_start:
 .stage2_vblank_trace_end:
