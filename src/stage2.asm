@@ -24,7 +24,14 @@ stage2:
   ld a, STAGE2_NUM_SPRITES        ; Number of active stage 1 sprites
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
-  ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
+  ; --- 4. Initialize scroll
+  call reset_boss_state           ; Ensure boss_state = 0 so scroll's boss hooks no-op
+  ld hl, stage2_screen_scroll2_init
+  ld de, stage2_screen_scroll2_cols
+  ld a, stage2_screen_scroll2_max_col
+  call reset_scroll_state
+
+  ; --- 5. Reset Stage 1 Player/Enemy State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
   call reset_keypad               ; Clear curr_keys/prev_keys for edge detection
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
@@ -38,19 +45,42 @@ stage2:
   ld a, STAGE2_NUM_SPRITES            ; Number of active sprites to upload (17)
   call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
 
+  ; Scroll
+  ld a, (scroll_dirty)            ; Did Bank 2 scroll 1 tile left?
+  or a
+  call nz, draw_scroll_bank2      ; Upload 256-byte Bank 2 shadow PNT in VBlank
+
 .stage2_vblank_trace_end:
+
+.stage2_update_entities:
+  call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
+  call move_player_lasers         ; Advance in-flight lasers (even during death delay)
+
+  ld a, (player_alive)            ; Is player still alive?
+  or a                            ; 0 = dead, 1 = alive
+  jr z, .stage2_player_dead       ; Dead -> skip keypad/player updates & count down
 
 .stage2_player_controls:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
   call fire_player_laser          ; Fire laser on Space (only while alive)
+  jp .stage2_loop                 ; Continue Stage 2
 
-.stage2_update_entities:
-  call move_player_lasers         ; Advance in-flight lasers (even during death delay)
-  
-  jp .stage2_loop                 ; Keep running Stage 2 during death delay
 .stage2_player_dead:
+  call update_player_death        ; Tick death countdown & swap explosion frame
+  jp nz, .stage2_loop             ; Keep waiting until all 120 frames elapse
+
+  ld hl, player_lives             ; Remaining spare lives (REST 02 -> 01 -> 00)
+  ld a, (hl)                      ; Load current reserve lives count
+  or a                            ; Any spare lives left?
+  jr z, .stage2_game_over         ; 00 left -> Game Over screen -> Intro
+  sub 1                           ; Consume 1 reserve life (BCD-safe: 02 -> 01 -> 00)
+  daa                             ; Keep valid packed BCD
+  ld (hl), a                      ; Store updated REST count
+  ld a, STATE_STAGE2              ; Restart Stage 2 (shows "STAGE 2" card again)
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return to main_loop -> dispatches stage2
 
 .stage2_game_over:
   ld a, STATE_GAME_OVER           ; Transition to Game Over screen

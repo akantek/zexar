@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
-; --- Stage 1 Bank 2 Horizontal Scroll Configuration ---
+; --- Bank 2 Horizontal Scroll Configuration ---
 SCROLL_STEP_FRAMES:   equ 30                      ; Scroll 1 tile every 30 frames (0.5s at 60 Hz)
 VRAM_PNT_BANK2:       equ VRAM_PNT + $0200        ; Bank 2 Name Table ($1A00..$1AFF, rows 16..23)
 COLLISION_MAP_BANK2:  equ collision_map + $0200   ; Bank 2 collision_map page ($C400..$C4FF)
@@ -12,25 +12,27 @@ SCROLL_BANK_BYTES:    equ SCREEN_COLS * SCROLL_BANK_ROWS ; 256 bytes per SCREEN 
 
 ; ==============================================================================
 ; Routine:      reset_scroll_state
-; Description:  Initializes Stage 1 Bank 2 scrolling to column 0: clears
-;               scroll_col and scroll_dirty, arms scroll_timer (30 frames),
-;               points scroll_src_ptr at stage1_screen_scroll2_cols, and copies
-;               the initial 256-byte Bank 2 Name Table into scroll_bank2_pnt.
+; Description:  Initializes Bank 2 scrolling to column 0 for the active stage:
+;               stores scroll_max_col and scroll_src_ptr, clears scroll_col and
+;               scroll_dirty, arms scroll_timer (30 frames), and copies the
+;               initial 256-byte Bank 2 Name Table into scroll_bank2_pnt.
+; Inputs:       HL = initial 256-byte Bank 2 Name Table (<stage>_scroll2_init)
+;               DE = incoming column-major tile table (<stage>_scroll2_cols)
+;               A  = max scroll column (<stage>_scroll2_max_col)
 ; Outputs:      Resets scroll_* RAM variables and populates scroll_bank2_pnt
 ; Destroys:     A, BC, DE, HL
 ; ==============================================================================
 reset_scroll_state:
+  ld (scroll_max_col), a          ; Store active stage's max scroll column
+  ld (scroll_src_ptr), de         ; Store pointer to first incoming column (col 32)
+
   xor a                           ; A = 0
   ld (scroll_col), a              ; Start at leftmost column (0)
   ld (scroll_dirty), a            ; Initial Bank 2 already drawn by draw_screen_map
   ld a, SCROLL_STEP_FRAMES        ; 30 frames (0.5 s) before first 1-tile shift
   ld (scroll_timer), a
 
-  ld hl, stage1_screen_scroll2_cols ; First incoming column (col 32)
-  ld (scroll_src_ptr), hl
-
-  ; Copy initial Bank 2 (cols 0..31) into 256-byte shadow PNT buffer ($C800)
-  ld hl, stage1_screen_scroll2_init
+  ; Copy initial Bank 2 (cols 0..31) from HL into 256-byte shadow PNT buffer ($C800)
   ld de, scroll_bank2_pnt
   ld bc, SCROLL_BANK_BYTES        ; 256 bytes
   ldir
@@ -39,12 +41,12 @@ reset_scroll_state:
 
 ; ==============================================================================
 ; Routine:      update_scroll
-; Description:  Advances Stage 1 Bank 2 horizontal scroll while the player is
-;               alive and in PLAYER_STATE_SPACESHIP, stopping once scroll_col
-;               reaches stage1_screen_scroll2_max_col. Every 30 frames, shifts
-;               all 8 rows of scroll_bank2_pnt and Bank 2's collision_map left
-;               by 1 tile, fills column 31 with the next 8-byte column from ROM,
-;               and sets scroll_dirty = 1 for VBlank upload.
+; Description:  Advances Bank 2 horizontal scroll while the player is alive and
+;               in PLAYER_STATE_SPACESHIP, stopping once scroll_col reaches
+;               scroll_max_col. Every 30 frames, shifts all 8 rows of
+;               scroll_bank2_pnt and Bank 2's collision_map left by 1 tile,
+;               fills column 31 with the next 8-byte column from ROM, and sets
+;               scroll_dirty = 1 for VBlank upload.
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 update_scroll:
@@ -57,8 +59,9 @@ update_scroll:
   ret nz                          ; Robot or transforming -> no scroll
 
   ; --- 2. Stop Once End of [scroll 2] Map Is Reached ---
+  ld hl, scroll_max_col
   ld a, (scroll_col)
-  cp stage1_screen_scroll2_max_col
+  cp (hl)
   ret nc                          ; Already at end of Bank 2 scroll map
 
   ; --- 3. Tick 30-Frame Scroll Cadence ---

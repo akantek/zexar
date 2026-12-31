@@ -69,6 +69,7 @@ scroll_col:             equ boss_beam_bot_col + 1       ; 1 Byte: current Bank 2
 scroll_timer:           equ scroll_col + 1              ; 1 Byte: frames left until next 1-tile scroll step
 scroll_dirty:           equ scroll_timer + 1            ; 1 Byte: 1 = upload scroll_bank2_pnt in VBlank
 scroll_src_ptr:         equ scroll_dirty + 1            ; 2 Bytes: pointer to next 8-byte incoming column
+scroll_max_col:         equ scroll_src_ptr + 2          ; 1 Byte: max scroll_col for active stage
 
 shadow_sat:      equ $C120
 

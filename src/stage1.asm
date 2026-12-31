@@ -57,12 +57,23 @@ stage1:
   call reset_boss_state           ; Reset Stage 1 boss state (spawns in Wave 2)
   call reset_cannon_state         ; Reset cannon facing (left) & clear dirty flag
   call reset_enemy_shots          ; Clear all enemy projectile slots
+  
+  ; -- 5. Initialize Scroll
+  ld hl, stage1_screen_scroll2_init
+  ld de, stage1_screen_scroll2_cols
+  ld a, stage1_screen_scroll2_max_col
   call reset_scroll_state         ; Initialize Bank 2 shadow buffer & scroll timer
+  
+  ; -- 6. Sprite Initialization
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
+  
+  ; -- 7. Reset keypad
   call reset_keypad               ; Clear curr_keys/prev_keys for edge detection
+
+  ; -- Re-enable display, we're ready to play the game
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
 .stage1_loop:
