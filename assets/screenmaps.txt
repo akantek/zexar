@@ -298,9 +298,14 @@ tttttttttttttttttttttttttttttttt tttttttttttttttttttttttttttttttt
 
 [bank 2]
   @font: @font_color
-  '.' = empty:                       BLACK,     BLACK
-  '*' = star_dim_a:                  WHITE,     BLACK
-  ',' = star_dim_b:                  DARK_BLUE, BLACK
+      '.' = empty:                       BLACK,     BLACK
+      '*' = star_dim_a:                  WHITE,     BLACK
+      ',' = star_dim_b:                  DARK_BLUE, BLACK
+      't' = stage2_floor_tile:           DARK_RED,  BLACK
+  $04 'a' = walker_left_up_rot_right:    GRAY,  BLACK
+  $05 'b' = walker_right_up_rot_right:   GRAY,  BLACK
+  $06 'c' = walker_left_down_rot_right:  GRAY,  BLACK
+  $07 'd' = walker_right_down_rot_right: GRAY,  BLACK
 
 [matrix 0]
 ................................
@@ -323,13 +328,13 @@ tttttttttttttttttttttttttttttttt tttttttttttttttttttttttttttttttt
 ............*................,..
 
 [matrix 2]
-.........................,......
-........*.......................
-...,...................,........
-...............*................
-..........................*.....
-.....,............,.............
+...................*......,.....
+...,....*.........tttttttttttttt
+.......tttttttttttttt...........
+.*..............................
 ................................
-............*................,..
+.....,.................ttttttttt
+tttttttttttttttttttttttttttttttt
+tttttttttttttttttttttttttttttttt
 
 

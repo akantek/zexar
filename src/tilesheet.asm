@@ -67,6 +67,11 @@ TILE_CANNON_EXPLOSION_LEFT_DOWN: equ 59
 TILE_CANNON_EXPLOSION_RIGHT_UP: equ 60
 TILE_CANNON_EXPLOSION_RIGHT_DOWN: equ 61
 TILE_BOSS_LASER: equ 62
+TILE_WALKER_LEFT_UP_ROT_RIGHT: equ 63
+TILE_WALKER_LEFT_DOWN_ROT_RIGHT: equ 64
+TILE_WALKER_RIGHT_UP_ROT_RIGHT: equ 65
+TILE_WALKER_RIGHT_DOWN_ROT_RIGHT: equ 66
+TILE_STAGE2_FLOOR_TILE: equ 67
 
 tile_patterns_start:
 _empty_pattern:
@@ -636,4 +641,49 @@ _boss_laser_pattern:
   defb %11111111    ; Row 5
   defb %00000000    ; Row 6
   defb %00000000    ; Row 7
+_walker_left_up_rot_right_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00011110    ; Row 2
+  defb %00111111    ; Row 3
+  defb %01100001    ; Row 4
+  defb %11011100    ; Row 5
+  defb %10111110    ; Row 6
+  defb %10111110    ; Row 7
+_walker_left_down_rot_right_pattern:
+  defb %10011100    ; Row 0
+  defb %11001101    ; Row 1
+  defb %11111111    ; Row 2
+  defb %01001100    ; Row 3
+  defb %00100111    ; Row 4
+  defb %00110011    ; Row 5
+  defb %01111111    ; Row 6
+  defb %11111111    ; Row 7
+_walker_right_up_rot_right_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00111111    ; Row 3
+  defb %11111100    ; Row 4
+  defb %11000000    ; Row 5
+  defb %01100000    ; Row 6
+  defb %01100000    ; Row 7
+_walker_right_down_rot_right_pattern:
+  defb %11000000    ; Row 0
+  defb %10000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %10000000    ; Row 5
+  defb %11000000    ; Row 6
+  defb %11110000    ; Row 7
+_stage2_floor_tile_pattern:
+  defb %11101111    ; Row 0
+  defb %01111011    ; Row 1
+  defb %11011110    ; Row 2
+  defb %01110111    ; Row 3
+  defb %11011101    ; Row 4
+  defb %11110111    ; Row 5
+  defb %10111101    ; Row 6
+  defb %11101111    ; Row 7
 tile_patterns_end:

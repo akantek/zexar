@@ -1,6 +1,12 @@
 ; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
+; --- Stage 2 Sprite Configuration ---
+STAGE2_NUM_SPRITES:    equ 2      ; 2 player
+STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
+STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
+
+; --- Stage 2 start message
 STAGE2_TITLE_FRAMES:   equ 120    ; "STAGE 2" title card duration (2 seconds at 60 Hz)
 STAGE2_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
 STAGE2_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
@@ -18,10 +24,22 @@ stage2:
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
   call load_scoreboard            ; Load Bank 0 HUD digits & draw SCORE/HISCORE/REST
 
+  ; --- 3. Initialize Hardware Sprites for Stage 1 ---
+  ld hl, stage2_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)
+  ld a, STAGE2_NUM_SPRITES        ; Number of active stage 1 sprites
+  call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
+
   call ENASCR
 
 .stage2_loop:
+  call wait_vsync                 ; Spin until next VBlank interrupt fires
 .stage2_vblank_trace_start:
+  ; ==========================================================================
+  ; Phase: Render (VBlank-Only VRAM Updates)
+  ; ==========================================================================
+  ld a, STAGE2_NUM_SPRITES            ; Number of active sprites to upload (17)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
+
 .stage2_vblank_trace_end:
   jp .stage2_loop                 ; Keep running Stage 2 during death delay
 .stage2_player_dead:
@@ -50,4 +68,9 @@ print_stage2:
 ; "STAGE 2" title card text (ASCII = tile ID, zero-terminated)
 stage2_title_text:
   defb "STAGE 2", 0
+
+; Initial Stage 2 Sprite Attributes (SAT Y, X, Pattern Index, Color)
+stage2_sprites_attributes_data:
+  defb STAGE2_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE2_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY       ; Sprite 0: armor
+  defb STAGE2_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE2_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE  ; Sprite 1: trim
 

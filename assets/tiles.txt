@@ -631,7 +631,7 @@
 00000000
 00000000
 
--- walker_left_up_rot_right
+-- walker_left_up_rot_right lethal
 00000000
 00000000
 00011110 
@@ -641,7 +641,7 @@
 10111110 
 10111110
 
--- walker_left_down_rot_right
+-- walker_left_down_rot_right lethal
 10011100
 11001101
 11111111
@@ -651,7 +651,7 @@
 01111111
 11111111
 
--- walker_right_up_rot_right
+-- walker_right_up_rot_right lethal
 00000000
 00000000
 00000000 
@@ -661,7 +661,7 @@
 01100000 
 01100000
 
--- walker_right_down_rot_right
+-- walker_right_down_rot_right lethal
 11000000
 10000000
 00000000
@@ -670,4 +670,14 @@
 10000000
 11000000
 11110000
+
+-- stage2_floor_tile solid
+11101111
+01111011
+11011110
+01110111
+11011101
+11110111
+10111101
+11101111
 
