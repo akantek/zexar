@@ -491,6 +491,97 @@ stage2_screen_scroll2_cols:
   defb $00, $00, $00, $00, $00, $00, $00, $03 ; Col 94
   defb $00, $00, $00, $00, $00, $00, $00, $03 ; Col 95
 
+bonus_stage_screen:
+  ; --- Bank 0 Descriptor (15 mapped tile(s)) ---
+  defb 15
+  defb $00, $00 ; empty (passable)
+  defw _empty_pattern, _sm_color_0
+  defb $01, $00 ; star_dim_a (passable)
+  defw _star_dim_a_pattern, _sm_color_10
+  defb $02, $00 ; star_dim_b (passable)
+  defw _star_dim_b_pattern, _sm_color_2
+  defb $03, $00 ; font:S (passable)
+  defw _font_S_pattern, _sm_color_9
+  defb $04, $00 ; font:C (passable)
+  defw _font_C_pattern, _sm_color_9
+  defb $05, $00 ; font:O (passable)
+  defw _font_O_pattern, _sm_color_9
+  defb $06, $00 ; font:R (passable)
+  defw _font_R_pattern, _sm_color_9
+  defb $07, $00 ; font:E (passable)
+  defw _font_E_pattern, _sm_color_9
+  defb $08, $00 ; font:H (passable)
+  defw _font_H_pattern, _sm_color_9
+  defb $09, $00 ; font:I (passable)
+  defw _font_I_pattern, _sm_color_9
+  defb $0A, $00 ; font:L (passable)
+  defw _font_L_pattern, _sm_color_9
+  defb $0B, $00 ; font:D (passable)
+  defw _font_D_pattern, _sm_color_9
+  defb $0C, $00 ; font:T (passable)
+  defw _font_T_pattern, _sm_color_9
+  defb $0D, $00 ; font:0 (passable)
+  defw _font_0_pattern, _sm_color_9
+  defb $0E, $00 ; font:F (passable)
+  defw _font_F_pattern, _sm_color_9
+  ; --- Bank 1 Descriptor (3 mapped tile(s)) ---
+  defb 3
+  defb $00, $00 ; empty (passable)
+  defw _empty_pattern, _sm_color_0
+  defb $01, $00 ; star_dim_a (passable)
+  defw _star_dim_a_pattern, _sm_color_10
+  defb $02, $00 ; star_dim_b (passable)
+  defw _star_dim_b_pattern, _sm_color_2
+  ; --- Bank 2 Descriptor (8 mapped tile(s)) ---
+  defb 8
+  defb $00, $00 ; empty (passable)
+  defw _empty_pattern, _sm_color_0
+  defb $01, $00 ; star_dim_a (passable)
+  defw _star_dim_a_pattern, _sm_color_10
+  defb $02, $00 ; star_dim_b (passable)
+  defw _star_dim_b_pattern, _sm_color_2
+  defb $03, $01 ; stage2_floor_tile (solid)
+  defw _stage2_floor_tile_pattern, _sm_color_14
+  defb $04, $02 ; walker_left_up_rot_right (lethal)
+  defw _walker_left_up_rot_right_pattern, _sm_color_1
+  defb $05, $02 ; walker_right_up_rot_right (lethal)
+  defw _walker_right_up_rot_right_pattern, _sm_color_1
+  defb $06, $02 ; walker_left_down_rot_right (lethal)
+  defw _walker_left_down_rot_right_pattern, _sm_color_1
+  defb $07, $02 ; walker_right_down_rot_right (lethal)
+  defw _walker_right_down_rot_right_pattern, _sm_color_1
+  ; --- Pattern Name Table Matrices (3 x 256 = 768 bytes, cols 0..31) ---
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 0
+  defb $00, $00, $03, $04, $05, $06, $07, $00, $00, $08, $09, $03, $04, $05, $06, $07, $00, $00, $03, $08, $09, $07, $0A, $0B, $00, $00, $06, $07, $03, $0C, $00, $00 ; Bank 0 Row 1
+  defb $00, $00, $0D, $0D, $0D, $0D, $0D, $00, $00, $00, $00, $0D, $0D, $0D, $0D, $0D, $00, $00, $00, $00, $00, $05, $0E, $0E, $00, $00, $00, $00, $0D, $0D, $00, $00 ; Bank 0 Row 2
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 3
+  defb $00, $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 4
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00 ; Bank 0 Row 5
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 6
+  defb $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 0 Row 7
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 0
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 1
+  defb $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 2
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 3
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00 ; Bank 1 Row 4
+  defb $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 5
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 1 Row 6
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $02, $00, $00 ; Bank 1 Row 7
+bonus_stage_screen_scroll2_init:
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 0
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 1
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 2
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 3
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 4
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 5
+  defb $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00 ; Bank 2 Row 6
+  defb $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03, $03 ; Bank 2 Row 7
+
+  ; --- Bank 2 Scroll Data (32 cols total; 0 incoming col(s) x 8 rows, column-major) ---
+bonus_stage_screen_scroll2_width:   equ 32
+bonus_stage_screen_scroll2_max_col: equ 0
+bonus_stage_screen_scroll2_cols:
+
 ; --- Shared Deduplicated 8-Byte Color Pool ---
 _sm_color_0:
   defb $11, $11, $11, $11, $11, $11, $11, $11
@@ -547,3 +638,6 @@ stage1_screen_cannon_explosion_tile_color: equ _sm_color_13
 
 ; --- stage2_screen Named Palettes ---
 stage2_screen_font_color: equ _sm_color_9
+
+; --- bonus_stage_screen Named Palettes ---
+bonus_stage_screen_font_color: equ _sm_color_9

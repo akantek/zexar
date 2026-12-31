@@ -5,6 +5,7 @@
 STAGE2_NUM_SPRITES:    equ 6      ; 2 player + 4 lasers
 STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
+STAGE2_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
 
 stage2:
   ; --- 0. Show "STAGE 2" Title Card for 2 Seconds (120 Frames) ---
@@ -31,8 +32,13 @@ stage2:
   ld a, stage2_screen_scroll2_max_col
   call reset_scroll_state
 
-  ; --- 5. Reset Stage 1 Player/Enemy State & Re-enable Display ---
+  ; --- 5. Reset Stage 2 Player/System State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+  xor a                           ; A = 0
+  ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
+  ld (cannon_count), a            ; Clear Stage 1 cannons (safe if laser hits TILE_LETHAL)
+  ld a, STAGE2_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
+  ld (player_min_y), a            ; Store active ceiling for move_player
   call reset_keypad               ; Clear curr_keys/prev_keys for edge detection
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
@@ -47,12 +53,20 @@ stage2:
 
   ; Scroll
   ld a, (scroll_dirty)            ; Did Bank 2 scroll 1 tile left?
-  or a
-  call nz, draw_scroll_bank2      ; Upload 256-byte Bank 2 shadow PNT in VBlank
+  or a                            ; Test dirty flag
+  jr z, .stage2_check_score       ; Not dirty -> check scoreboard redraw
+  call draw_scroll_bank2          ; Upload 256-byte Bank 2 shadow PNT (~1.64 ms)
+  jr .stage2_vblank_trace_end     ; Stagger other VBlank writes to next frame
+
+.stage2_check_score:
+  ld a, (score_dirty)             ; Did SCORE or HISCORE change?
+  or a                            ; Test dirty flag
+  call nz, draw_scoreboard        ; Yes -> redraw 5-digit SCORE & HISCORE in VBlank
 
 .stage2_vblank_trace_end:
 
 .stage2_update_entities:
+  call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
@@ -64,8 +78,14 @@ stage2:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
+  call check_player_lethal_collision ; Did player touch a lethal tile (e.g. walker)?
+  jr nz, .stage2_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jp .stage2_loop                 ; Continue Stage 2
+
+.stage2_player_hit:
+  call kill_player                ; Mark dead, switch to explosion sprite, play FX
+  jp .stage2_loop                 ; Keep running Stage 2 during death delay
 
 .stage2_player_dead:
   call update_player_death        ; Tick death countdown & swap explosion frame
