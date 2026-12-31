@@ -15,6 +15,20 @@ KEYS_ALL_RELEASED:      equ $FF ; Active-low idle keypad state (all keys release
 KEYBOARD_ROW_MODIFIERS: equ 6   ; Row 6: SHIFT (bit 0), CTRL (bit 1)
 KEYBOARD_ROW_ARROWS:    equ 8   ; Row 8: SPACE (bit 0), arrows (bits 4-7)
 
+
+; ==============================================================================
+; Routine:      reset_keypad
+; Description:  Initializes curr_keys and prev_keys to KEYS_ALL_RELEASED ($FF)
+;               so edge detection starts cleanly on a new screen.
+; Outputs:      curr_keys = KEYS_ALL_RELEASED, prev_keys = KEYS_ALL_RELEASED
+; Destroys:     A
+; ==============================================================================
+reset_keypad:
+  ld a, KEYS_ALL_RELEASED         ; Active-low idle state ($FF = no keys pressed)
+  ld (curr_keys), a               ; Initialize current key state for edge detection
+  ld (prev_keys), a               ; Initialize previous key state for edge detection
+  ret                             ; Return to caller
+
 ; ==============================================================================
 ; Routine:      poll_keypad
 ; Description:  Shifts last frame's curr_keys into prev_keys, scans keyboard

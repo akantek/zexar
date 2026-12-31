@@ -62,9 +62,7 @@ stage1:
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld a, STAGE1_PLAYER_MIN_Y       ; Top screen Y limit so player stays below HUD
   ld (player_min_y), a            ; Store active ceiling for move_player
-  ld a, KEYS_ALL_RELEASED         ; Active-low idle state ($FF = no keys pressed)
-  ld (curr_keys), a               ; Initialize current key state for edge detection
-  ld (prev_keys), a               ; Initialize previous key state for edge detection
+  call reset_keypad               ; Clear curr_keys/prev_keys for edge detection
   call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
 .stage1_loop:
