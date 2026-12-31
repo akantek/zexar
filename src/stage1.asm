@@ -16,10 +16,6 @@ STAGE1_ENEMY3_START_Y: equ 30     ; Enemy 3 start Y coordinate
 STAGE1_ENEMY4_START_X: equ 230    ; Enemy 4 start X coordinate
 STAGE1_ENEMY4_START_Y: equ 120    ; Enemy 4 start Y coordinate
 STAGE1_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
-STAGE1_TITLE_FRAMES:   equ 120    ; "STAGE 1" title card duration (2 seconds at 60 Hz)
-STAGE1_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
-STAGE1_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
-STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TITLE_COL
 
 
 ; ==============================================================================
@@ -38,7 +34,8 @@ STAGE1_TITLE_VRAM:     equ VRAM_PNT + STAGE1_TITLE_ROW * SCREEN_COLS + STAGE1_TI
 ; ==============================================================================
 stage1:
   ; --- 0. Show "STAGE 1" Title Card for 2 Seconds (120 Frames) ---
-  call print_stage1               ; Clear screen, print "STAGE 1", wait 120 frames
+  ld hl, stage1_title_text        ; "STAGE 1" title string
+  call show_stage_title           ; Clear screen, print "STAGE 1", wait 120 frames
 
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
@@ -213,25 +210,6 @@ stage1:
   ld a, STATE_GAME_OVER           ; Transition to Game Over screen
   ld (game_state), a              ; Store next state for main_loop
   ret                             ; Return to main_loop -> dispatches game_over
-
-
-; ==============================================================================
-; Routine:      print_stage1
-; Description:  Shows the "STAGE 1" title card: blanks the display, clears the
-;               screen, hides all sprites, prints "STAGE 1" centered on row 11,
-;               turns the display on, and waits STAGE1_TITLE_FRAMES (120 frames
-;               = 2 seconds at 60 Hz). Returns with the display ON and
-;               interrupts enabled.
-; Destroys:     A, BC, DE, HL
-; ==============================================================================
-print_stage1:
-  call prepare_text_screen        ; Blank display, clear screen/sprites, load Bank 1 font
-  ld hl, stage1_title_text        ; Source: "STAGE 1" string
-  ld de, STAGE1_TITLE_VRAM        ; Destination: row 11, column 12
-  call print_text                 ; Write string to the Name Table
-  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
-  ld b, STAGE1_TITLE_FRAMES       ; Wait 2 seconds (120 frames at 60 Hz)
-  jp wait_frames                  ; Wait and return to stage1
 
 
 ; "STAGE 1" title card text (ASCII = tile ID, zero-terminated)

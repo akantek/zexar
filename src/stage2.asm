@@ -6,15 +6,10 @@ STAGE2_NUM_SPRITES:    equ 6      ; 2 player + 4 lasers
 STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
 
-; --- Stage 2 start message
-STAGE2_TITLE_FRAMES:   equ 120    ; "STAGE 2" title card duration (2 seconds at 60 Hz)
-STAGE2_TITLE_ROW:      equ 11     ; Title row (Bank 1: rows 8-15)
-STAGE2_TITLE_COL:      equ 12     ; Title column (centers the 7-char string)
-STAGE2_TITLE_VRAM:     equ VRAM_PNT + STAGE2_TITLE_ROW * SCREEN_COLS + STAGE2_TITLE_COL
-
 stage2:
   ; --- 0. Show "STAGE 2" Title Card for 2 Seconds (120 Frames) ---
-  call print_stage2               ; Clear screen, print "STAGE 2", wait 120 frames
+  ld hl, stage2_title_text        ; "STAGE 2" title string
+  call show_stage_title           ; Clear screen, print "STAGE 2", wait 120 frames
 
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
@@ -64,25 +59,6 @@ stage2:
   ld a, STATE_GAME_OVER           ; Transition to Game Over screen
   ld (game_state), a              ; Store next state for main_loop
   ret                             ; Return to main_loop -> dispatches game_over
-
-
-; ==============================================================================
-; Routine:      print_stage2
-; Description:  Shows the "STAGE 2" title card: blanks the display, clears the
-;               screen, hides all sprites, prints "STAGE 2" centered on row 11,
-;               turns the display on, and waits STAGE2_TITLE_FRAMES (120 frames
-;               = 2 seconds at 60 Hz). Returns with the display ON and
-;               interrupts enabled.
-; Destroys:     A, BC, DE, HL
-; ==============================================================================
-print_stage2:
-  call prepare_text_screen        ; Blank display, clear screen/sprites, load Bank 1 font
-  ld hl, stage2_title_text        ; Source: "STAGE 2" string
-  ld de, STAGE2_TITLE_VRAM        ; Destination: row 11, column 12
-  call print_text                 ; Write string to the Name Table
-  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
-  ld b, STAGE2_TITLE_FRAMES       ; Wait 2 seconds (120 frames at 60 Hz)
-  jp wait_frames                  ; Wait and return to stage2
 
 
 ; "STAGE 2" title card text (ASCII = tile ID, zero-terminated)

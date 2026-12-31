@@ -10,6 +10,12 @@ ASCII_UNDERSCORE:           equ 95  ; Tile ID for underscore glyph
 TEXT_NUM_DIGITS:            equ 10  ; Glyphs 0-9 (contiguous in fonts.asm)
 TEXT_NUM_LETTERS:           equ 26  ; Glyphs A-Z (contiguous in fonts.asm, right after 9)
 
+; --- Stage Title Card Layout ("STAGE N" Centered on Bank 1) ---
+STAGE_TITLE_FRAMES:         equ 120 ; Stage title card duration (2 seconds at 60 Hz)
+STAGE_TITLE_ROW:            equ 11  ; Title row (Bank 1: rows 8-15)
+STAGE_TITLE_COL:            equ 12  ; Title column (centers 7-char "STAGE N")
+STAGE_TITLE_VRAM:           equ VRAM_PNT + STAGE_TITLE_ROW * SCREEN_COLS + STAGE_TITLE_COL
+
 
 ; ==============================================================================
 ; Routine:      clear_screen2
@@ -203,6 +209,28 @@ wait_frames:
   call wait_vsync                 ; Wait for next VBlank (preserves B)
   djnz wait_frames                ; Loop until B frames have elapsed
   ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      show_stage_title
+; Description:  Shows a centered stage title card (e.g. "STAGE 1", "STAGE 2"):
+;               blanks the display, clears the screen, hides all sprites, prints
+;               the zero-terminated string in HL at STAGE_TITLE_VRAM (row 11,
+;               col 12), turns the display on, and waits STAGE_TITLE_FRAMES
+;               (120 frames = 2 seconds at 60 Hz). Returns with display ON and
+;               interrupts enabled.
+; Inputs:       HL = Zero-terminated stage title string (7 chars, e.g. "STAGE 1")
+; Destroys:     A, BC, DE, HL
+; ==============================================================================
+show_stage_title:
+  push hl                         ; Preserve title string pointer across screen setup
+  call prepare_text_screen        ; Blank display, clear screen/sprites, load Bank 1 font
+  pop hl                          ; Restore HL = stage title string
+  ld de, STAGE_TITLE_VRAM         ; Destination: row 11, column 12
+  call print_text                 ; Write string to the Name Table
+  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
+  ld b, STAGE_TITLE_FRAMES        ; Wait 2 seconds (120 frames at 60 Hz)
+  jp wait_frames                  ; Wait and return to caller
 
 
 ; ==============================================================================
