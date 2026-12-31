@@ -2,7 +2,7 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 2 Sprite Configuration ---
-STAGE2_NUM_SPRITES:    equ 2      ; 2 player
+STAGE2_NUM_SPRITES:    equ 6      ; 2 player + 4 lasers
 STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
 
@@ -52,6 +52,11 @@ stage2:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
+  call fire_player_laser          ; Fire laser on Space (only while alive)
+
+.stage2_update_entities:
+  call move_player_lasers         ; Advance in-flight lasers (even during death delay)
+  
   jp .stage2_loop                 ; Keep running Stage 2 during death delay
 .stage2_player_dead:
 
@@ -88,4 +93,8 @@ stage2_title_text:
 stage2_sprites_attributes_data:
   defb STAGE2_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE2_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_ARMOR, GRAY       ; Sprite 0: armor
   defb STAGE2_PLAYER_START_Y - SPRITE_Y_BIAS, STAGE2_PLAYER_START_X, SPRITE_ZEXAR1_RIGHT_TRIM,  DARK_BLUE  ; Sprite 1: trim
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser 0 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 4: laser 2 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
 
