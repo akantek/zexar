@@ -83,7 +83,8 @@ update_scroll:
   ld a, 1
   ld (scroll_dirty), a            ; Queue VBlank upload of scroll_bank2_pnt
 
-  jp boss_after_bank2_scroll      ; Re-stamp boss/beam collision & queue redraw
+  call boss_after_bank2_scroll    ; Re-stamp boss/beam collision & queue redraw
+  jp .scroll_push_player          ; Keep spaceship from getting trapped inside scrolled tile
 
 
 ; ==============================================================================
@@ -112,6 +113,36 @@ draw_scroll_bank2:
 ; ==============================================================================
 ; Internal Helpers
 ; ==============================================================================
+
+; If a newly scrolled Bank 2 solid tile now overlaps the spaceship, push the
+; player left by 1 tile (8 px) in sync with the scroll. If pushed off the left
+; screen edge (X < 8) or crushed against another solid tile, kill the player.
+; Destroys: A, DE, HL
+.scroll_push_player:
+  ld a, (sprite0_x)
+  ld d, a                         ; D = current player X
+  ld a, (sprite0_y)
+  ld e, a                         ; E = current player SAT Y
+  push de                         ; Preserve (D=X, E=SAT_Y) across check_sprite_collision
+  call check_sprite_collision     ; Still clear after Bank 2 shifted left?
+  pop de                          ; Restore (D=X, E=SAT_Y) (flags untouched)
+  ret z                           ; Yes -> no overlap, nothing to do
+
+  ; Push player left by 1 tile (8 px) along with the scrolling tile
+  ld a, d
+  cp 8                            ; Pushed off the left edge of the screen (X < 8)?
+  jp c, kill_player               ; Crushed off-screen left -> player dies!
+  sub 8                           ; Candidate X = X - 8
+  ld d, a
+  push de                         ; Preserve candidate (X - 8, Y)
+  call check_sprite_collision     ; Is (X - 8, Y) clear?
+  pop de                          ; Restore candidate (X - 8, Y) (flags untouched)
+  jp nz, kill_player              ; Crushed against another solid tile -> player dies!
+  ld a, d                         ; Commit X - 8 to both player sprite layers
+  ld (sprite0_x), a
+  ld (sprite1_x), a
+  ret
+
 
 ; Shifts all 8 rows of scroll_bank2_pnt ($C800) left by 1 byte and writes the
 ; 8 incoming tile IDs from (IX..IX+7) into column 31. Advances IX by +8.
