@@ -160,12 +160,15 @@ stage1:
   jr nz, .stage1_player_controls  ; Any enemy alive or exploding -> keep playing
   ld a, (stage1_wave)             ; Wave 0 or Wave 1 just cleared?
   cp WAVE_SPACE_ENEMY
-  jr z, .stage1_spawn_boss        ; Wave 1 (space_enemy) dead -> spawn Stage 1 boss
+  jr z, .stage1_spawn_boss        ; Wave 1 dead -> spawn boss once scroll finishes
   call spawn_space_enemy          ; Wave 0 (5 enemies) dead -> spawn space_enemy
   jr .stage1_player_controls      ; Keep playing Stage 1
 
 .stage1_spawn_boss:
-  call spawn_stage1_boss          ; Wave 1 cleared -> spawn stage1_boss (10 HP)
+  ld a, (scroll_col)              ; Has Bank 2 finished scrolling all the way right?
+  cp stage1_screen_scroll2_max_col
+  jr c, .stage1_player_controls   ; Still scrolling -> wait before spawning boss
+  call spawn_stage1_boss          ; Wave 1 cleared & scroll done -> spawn boss (10 HP)
 
 .stage1_player_controls:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
