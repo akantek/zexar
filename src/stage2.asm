@@ -29,7 +29,13 @@ stage2:
   ld a, STAGE2_NUM_SPRITES        ; Number of active stage 1 sprites
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
-  call ENASCR
+  ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
+  call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+
+  ld a, KEYS_ALL_RELEASED         ; Active-low idle state ($FF = no keys pressed)
+  ld (curr_keys), a               ; Initialize current key state for edge detection
+  ld (prev_keys), a               ; Initialize previous key state for edge detection
+  call enable_display_sync        ; Turn display on, enable IRQ, clear stale VBlank
 
 .stage2_loop:
   call wait_vsync                 ; Spin until next VBlank interrupt fires
@@ -41,10 +47,19 @@ stage2:
   call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
 
 .stage2_vblank_trace_end:
+
+.stage2_player_controls:
+  call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
+  call move_player                ; Handle transform, walk animation, and movement
+  call apply_player_gravity       ; Pull robot down when not in spaceship form
   jp .stage2_loop                 ; Keep running Stage 2 during death delay
 .stage2_player_dead:
+
 .stage2_game_over:
+  ld a, STATE_GAME_OVER           ; Transition to Game Over screen
+  ld (game_state), a              ; Store next state for main_loop
   ret                             ; Return to main_loop -> dispatches game_over
+
 
 ; ==============================================================================
 ; Routine:      print_stage2
