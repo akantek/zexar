@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-color meteor explosion sprite (frame 0, 2 MSX1 sprite layers):
+;   0 = black (transparent)
+;   1 = DARK_RED
+;   2 = YELLOW
+
+-- meteor_explosion_0 1=dark_red 2=yellow
+00000000 00000000
+00000000 00000000
+00111000 00111000
+01121100 01121100
+01111002 00111100
+00110022 20011000
+00000220 22000000
+00002200 02200000
+
+00002200 02200000
+00000220 22000000
+00110022 20011000
+01111002 00111100
+01121100 01121100
+00111000 00111000
+00000000 00000000
+00000000 00000000

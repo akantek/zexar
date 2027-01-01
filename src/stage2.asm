@@ -2,12 +2,20 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 2 Sprite Configuration ---
-STAGE2_NUM_SPRITES:    equ 8      ; 2 player + 4 lasers + 2 meteor layers
-STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
-STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
-STAGE2_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
-STAGE2_METEOR_START_X: equ 150    ; Meteor start X coordinate
-STAGE2_METEOR_START_Y: equ 100    ; Meteor start Y coordinate
+STAGE2_NUM_SPRITES:     equ 16    ; 2 player + 4 lasers + 10 meteor layers (5 meteors)
+STAGE2_PLAYER_START_X:  equ 20    ; Player start X coordinate
+STAGE2_PLAYER_START_Y:  equ 160   ; Player start Y coordinate (spans rows 168..183)
+STAGE2_PLAYER_MIN_Y:    equ 20    ; Top playfield ceiling (below scoreboard)
+STAGE2_METEOR0_START_X: equ 200   ; Meteor 0 start X coordinate (Y += 4)
+STAGE2_METEOR0_START_Y: equ 16    ; Meteor 0 start Y coordinate
+STAGE2_METEOR1_START_X: equ 150   ; Meteor 1 start X coordinate (Y += 3)
+STAGE2_METEOR1_START_Y: equ 16    ; Meteor 1 start Y coordinate
+STAGE2_METEOR2_START_X: equ 115   ; Meteor 2 start X coordinate (Y += 1)
+STAGE2_METEOR2_START_Y: equ 16    ; Meteor 2 start Y coordinate
+STAGE2_METEOR3_START_X: equ 240   ; Meteor 3 start X coordinate (Y += 1)
+STAGE2_METEOR3_START_Y: equ 16    ; Meteor 3 start Y coordinate
+STAGE2_METEOR4_START_X: equ 95    ; Meteor 4 start X coordinate (Y += 2)
+STAGE2_METEOR4_START_Y: equ 16    ; Meteor 4 start Y coordinate
 
 stage2:
   ; --- 0. Show "STAGE 2" Title Card for 2 Seconds (120 Frames) ---
@@ -57,9 +65,14 @@ stage2:
   ; Scroll
   ld a, (scroll_dirty)            ; Did Bank 2 scroll 1 tile left?
   or a                            ; Test dirty flag
-  jr z, .stage2_check_score       ; Not dirty -> check scoreboard redraw
+  jr z, .stage2_check_meteor      ; Not dirty -> run meteor & scoreboard updates
   call draw_scroll_bank2          ; Upload 256-byte Bank 2 shadow PNT (~1.64 ms)
   jr .stage2_vblank_trace_end     ; Stagger other VBlank writes to next frame
+
+.stage2_check_meteor:
+  ld a, (meteor_dirty)            ; Did meteor rotate to a new 45-deg frame?
+  or a                            ; Test dirty flag
+  call nz, draw_meteor_pattern    ; Yes -> stream 64-byte frame to VRAM_SPT (~0.4 ms)
 
 .stage2_check_score:
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
@@ -71,7 +84,7 @@ stage2:
 .stage2_update_entities:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
-  call update_meteor              ; Rotate Stage 2 meteor in place (rot0..rot3)
+  call update_meteor              ; Rotate & fall Stage 2 meteors (X -= 1, Y += 2)
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ld a, (player_alive)            ; Is player still alive?
@@ -82,11 +95,15 @@ stage2:
   call poll_keypad                ; Snapshot hardware keys into curr_keys/prev_keys
   call move_player                ; Handle transform, walk animation, and movement
   call apply_player_gravity       ; Pull robot down when not in spaceship form
+  call check_player_meteor_collision ; Did player touch any falling meteor?
+  jr nz, .stage2_player_hit_meteor ; Hit -> explode meteor & kill player
   call check_player_lethal_collision ; Did player touch a lethal tile (e.g. walker)?
   jr nz, .stage2_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jp .stage2_loop                 ; Continue Stage 2
 
+.stage2_player_hit_meteor:
+  call explode_meteor             ; Explode collided meteor A (20f + 20f)
 .stage2_player_hit:
   call kill_player                ; Mark dead, switch to explosion sprite, play FX
   jp .stage2_loop                 ; Keep running Stage 2 during death delay
@@ -124,6 +141,14 @@ stage2_sprites_attributes_data:
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 4: laser 2 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,                LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
-  defb STAGE2_METEOR_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 6: meteor dark red
-  defb STAGE2_METEOR_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR_START_X, SPRITE_METEOR_ROT0_RED,      RED        ; Sprite 7: meteor red
+  defb STAGE2_METEOR0_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR0_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 6: meteor 0 dark red
+  defb STAGE2_METEOR0_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR0_START_X, SPRITE_METEOR_ROT0_RED,      YELLOW     ; Sprite 7: meteor 0 yellow
+  defb STAGE2_METEOR1_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR1_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 8: meteor 1 dark red
+  defb STAGE2_METEOR1_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR1_START_X, SPRITE_METEOR_ROT0_RED,      YELLOW     ; Sprite 9: meteor 1 yellow
+  defb STAGE2_METEOR2_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR2_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 10: meteor 2 dark red
+  defb STAGE2_METEOR2_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR2_START_X, SPRITE_METEOR_ROT0_RED,      YELLOW     ; Sprite 11: meteor 2 yellow
+  defb STAGE2_METEOR3_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR3_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 12: meteor 3 dark red
+  defb STAGE2_METEOR3_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR3_START_X, SPRITE_METEOR_ROT0_RED,      YELLOW     ; Sprite 13: meteor 3 yellow
+  defb STAGE2_METEOR4_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR4_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 14: meteor 4 dark red
+  defb STAGE2_METEOR4_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR4_START_X, SPRITE_METEOR_ROT0_RED,      YELLOW     ; Sprite 15: meteor 4 yellow
 

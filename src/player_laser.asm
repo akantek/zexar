@@ -73,9 +73,17 @@ move_player_lasers:
   jr .update_laser_pop_hit        ; Despawn laser (solid, lethal & weak all stop bolts)
 
 .update_laser_check_enemy:
+  ld a, (game_state)              ; Stage 2 checks meteors; Stage 1 checks enemies
+  cp STATE_STAGE2
+  jr z, .update_laser_check_meteor
   call check_laser_enemy_collision ; Hit any enemy? (preserves BC; A = enemy idx if NZ)
   jr z, .update_laser_clear       ; No hit -> keep laser flying
   call explode_enemy              ; Enemy A hit -> switch it to explosion (preserves BC)
+  jr .update_laser_pop_hit
+.update_laser_check_meteor:
+  call check_laser_meteor_collision ; Hit any Stage 2 meteor? (preserves BC; A = idx if NZ)
+  jr z, .update_laser_clear       ; No hit -> keep laser flying
+  call hit_meteor                 ; Meteor A hit -> explode & award +20 pts (preserves BC)
 .update_laser_pop_hit:
   pop de                          ; Restore player_laser_active pointer
   pop hl                          ; Restore SAT entry pointer

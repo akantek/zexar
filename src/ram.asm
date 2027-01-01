@@ -70,6 +70,9 @@ scroll_timer:           equ scroll_col + 1              ; 1 Byte: frames left un
 scroll_dirty:           equ scroll_timer + 1            ; 1 Byte: 1 = upload scroll_bank2_pnt in VBlank
 scroll_src_ptr:         equ scroll_dirty + 1            ; 2 Bytes: pointer to next 8-byte incoming column
 scroll_max_col:         equ scroll_src_ptr + 2          ; 1 Byte: max scroll_col for active stage
+meteor_frame:           equ scroll_max_col + 1          ; 1 Byte: current meteor rotation index (0..7)
+meteor_dirty:           equ meteor_frame + 1            ; 1 Byte: 1 = stream 64-byte meteor frame to VRAM_SPT
+meteor_table:           equ meteor_dirty + 1            ; 20 Bytes: 5 meteors x 4B (sat_x, ec_state, logical_y, explode_timer)
 
 shadow_sat:      equ $C120
 

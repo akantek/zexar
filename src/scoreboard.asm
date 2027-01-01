@@ -2,8 +2,9 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Scoreboard Configuration (Bank 0, Row 2) ---
-SCORE_ENEMY_POINTS: equ $10       ; +10 points per killed enemy (packed BCD)
-PLAYER_START_LIVES: equ $02       ; 3 total lives = 1 active + 2 reserve (REST 02)
+SCORE_ENEMY_POINTS:  equ $10      ; +10 points per killed enemy (packed BCD)
+SCORE_METEOR_POINTS: equ $20      ; +20 points per shot meteor (packed BCD)
+PLAYER_START_LIVES:  equ $02      ; 3 total lives = 1 active + 2 reserve (REST 02)
 SCORE_ROW:          equ 2         ; HUD values row (Bank 0: rows 0-7)
 SCORE_COL:          equ 2         ; First digit column of 5-digit SCORE (cols 2..6)
 HISCORE_COL:        equ 11        ; First digit column of 5-digit HISCORE (cols 11..15)

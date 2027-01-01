@@ -58,12 +58,10 @@ SPRITE_SPACE_ENEMY3_LIGHT_BLUE: equ 200
 SPRITE_SPACE_ENEMY3_GRAY: equ 204
 SPRITE_METEOR_ROT0_DARK_RED: equ 208
 SPRITE_METEOR_ROT0_RED: equ 212
-SPRITE_METEOR_ROT1_DARK_RED: equ 216
-SPRITE_METEOR_ROT1_RED: equ 220
-SPRITE_METEOR_ROT2_DARK_RED: equ 224
-SPRITE_METEOR_ROT2_RED: equ 228
-SPRITE_METEOR_ROT3_DARK_RED: equ 232
-SPRITE_METEOR_ROT3_RED: equ 236
+SPRITE_METEOR_EXPLOSION_0_DARK_RED: equ 216
+SPRITE_METEOR_EXPLOSION_0_YELLOW: equ 220
+SPRITE_METEOR_EXPLOSION_1_DARK_RED: equ 224
+SPRITE_METEOR_EXPLOSION_1_YELLOW: equ 228
 
 sprite_patterns_start:
 _zexar1_right_armor_pattern:
@@ -1992,37 +1990,37 @@ _space_enemy3_gray_pattern:
   defb %00000000
 _meteor_rot0_dark_red_pattern:
   ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %00001111
   defb %00111100
   defb %01111011
   defb %01000000
   defb %11011000
+  ; Bottom-Left
   defb %11100001
   defb %01111001
   defb %00111000
-  ; Bottom-Left
   defb %00011111
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
   ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %11000000
   defb %11100000
   defb %01110100
   defb %00000110
   defb %00110011
+  ; Bottom-Right
   defb %10000111
   defb %11111110
   defb %00011100
-  ; Bottom-Right
   defb %11110000
-  defb %00000000
-  defb %00000000
-  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
@@ -2030,260 +2028,186 @@ _meteor_rot0_dark_red_pattern:
 _meteor_rot0_red_pattern:
   ; Top-Left
   defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %00000011
   defb %00000100
   defb %00111111
   defb %00100111
+  ; Bottom-Left
   defb %00011110
   defb %00000110
   defb %00000111
-  ; Bottom-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
   defb %00000000
   ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %10001000
   defb %11111000
   defb %11001100
+  ; Bottom-Right
   defb %01111000
   defb %00000000
   defb %11100000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+_meteor_explosion_0_dark_red_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %00000000
+  defb %00111000
+  defb %01101100
+  defb %01111000
+  defb %00110000
+  defb %00000000
+  defb %00000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00110000
+  defb %01111000
+  defb %01101100
+  defb %00111000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000000
+  defb %00111000
+  defb %01101100
+  defb %00111100
+  defb %00011000
+  defb %00000000
+  defb %00000000
   ; Bottom-Right
   defb %00000000
   defb %00000000
+  defb %00011000
+  defb %00111100
+  defb %01101100
+  defb %00111000
   defb %00000000
   defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-_meteor_rot1_dark_red_pattern:
+_meteor_explosion_0_yellow_pattern:
   ; Top-Left
-  defb %00001100
-  defb %00011110
-  defb %00110111
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00010000
+  defb %00000001
   defb %00000011
-  defb %00101011
-  defb %01101010
-  defb %11100010
-  defb %11000110
-  ; Bottom-Left
-  defb %10100110
-  defb %10100000
-  defb %11000000
-  defb %11101011
-  defb %01101011
-  defb %01100111
-  defb %00111110
+  defb %00000110
   defb %00001100
+  ; Bottom-Left
+  defb %00001100
+  defb %00000110
+  defb %00000011
+  defb %00000001
+  defb %00010000
+  defb %00000000
+  defb %00000000
+  defb %00000000
   ; Top-Right
   defb %00000000
   defb %00000000
   defb %00000000
+  defb %00010000
   defb %00000000
   defb %10000000
-  defb %10000000
-  defb %10000000
-  defb %10000000
+  defb %11000000
+  defb %01100000
   ; Bottom-Right
+  defb %01100000
+  defb %11000000
   defb %10000000
-  defb %10000000
-  defb %10000000
-  defb %10000000
-  defb %10000000
+  defb %00000000
+  defb %00010000
   defb %00000000
   defb %00000000
   defb %00000000
-_meteor_rot1_red_pattern:
+_meteor_explosion_1_dark_red_pattern:
   ; Top-Left
+  defb %11000000
+  defb %01000001
+  defb %00000001
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %01100000
+  defb %01000000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %10000001
+  defb %11000000
+  defb %00000000
+  ; Top-Right
+  defb %00000011
+  defb %10000010
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000110
+  defb %00000010
+  ; Bottom-Right
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %10000000
+  defb %10000001
+  defb %00000011
+  defb %00000000
+_meteor_explosion_1_yellow_pattern:
+  ; Top-Left
+  defb %00000000
+  defb %10000000
+  defb %00000000
+  defb %00010000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00100000
+  ; Bottom-Left
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00010000
+  defb %00000001
+  defb %01000000
+  defb %00000000
+  defb %00000000
+  ; Top-Right
+  defb %00000000
+  defb %00000001
+  defb %10000000
+  defb %00001000
+  defb %00000000
+  defb %00000000
+  defb %00000000
+  defb %00000100
+  ; Bottom-Right
+  defb %00000000
   defb %00000000
   defb %00000000
   defb %00001000
-  defb %00111100
-  defb %00010100
-  defb %00010101
-  defb %00011101
-  defb %00111001
-  ; Bottom-Left
-  defb %01011001
-  defb %01011111
-  defb %00111111
-  defb %00010100
-  defb %00010100
-  defb %00011000
   defb %00000000
-  defb %00000000
-  ; Top-Right
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Bottom-Right
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-_meteor_rot2_dark_red_pattern:
-  ; Top-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00001111
-  ; Bottom-Left
-  defb %00111000
-  defb %01111111
-  defb %11100001
-  defb %11001100
-  defb %01100000
-  defb %00101110
-  defb %00000111
-  defb %00000011
-  ; Top-Right
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %11111000
-  ; Bottom-Right
-  defb %00011100
-  defb %10011110
-  defb %10000111
-  defb %00011011
   defb %00000010
-  defb %11011110
-  defb %00111100
-  defb %11110000
-_meteor_rot2_red_pattern:
-  ; Top-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Bottom-Left
-  defb %00000111
-  defb %00000000
-  defb %00011110
-  defb %00110011
-  defb %00011111
-  defb %00010001
-  defb %00000000
-  defb %00000000
-  ; Top-Right
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Bottom-Right
-  defb %11100000
-  defb %01100000
-  defb %01111000
-  defb %11100100
-  defb %11111100
-  defb %00100000
-  defb %11000000
-  defb %00000000
-_meteor_rot3_dark_red_pattern:
-  ; Top-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000001
-  defb %00000001
-  defb %00000001
-  defb %00000001
-  defb %00000001
-  ; Bottom-Left
-  defb %00000001
-  defb %00000001
-  defb %00000001
-  defb %00000001
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Top-Right
-  defb %00110000
-  defb %01111100
-  defb %11100110
-  defb %11010110
-  defb %11010111
-  defb %00000011
-  defb %00000101
-  defb %01100101
-  ; Bottom-Right
-  defb %01100011
-  defb %01000111
-  defb %01010110
-  defb %11010100
-  defb %11000000
-  defb %11101100
-  defb %01111000
-  defb %00110000
-_meteor_rot3_red_pattern:
-  ; Top-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Bottom-Left
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  defb %00000000
-  ; Top-Right
-  defb %00000000
-  defb %00000000
-  defb %00011000
-  defb %00101000
-  defb %00101000
-  defb %11111100
-  defb %11111010
-  defb %10011010
-  ; Bottom-Right
-  defb %10011100
-  defb %10111000
-  defb %10101000
-  defb %00101000
-  defb %00111100
-  defb %00010000
   defb %00000000
   defb %00000000
 sprite_patterns_end:

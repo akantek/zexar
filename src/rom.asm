@@ -43,6 +43,7 @@ include "vblank.asm"
 include "tilesheet.asm"
 include "fonts.asm"
 include "spritesheet.asm"
+include "meteor_sprites.asm"
 include "screenmaps.asm"
 include "bosses.asm"
 
