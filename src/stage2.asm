@@ -2,10 +2,12 @@
 ; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
 
 ; --- Stage 2 Sprite Configuration ---
-STAGE2_NUM_SPRITES:    equ 6      ; 2 player + 4 lasers
+STAGE2_NUM_SPRITES:    equ 8      ; 2 player + 4 lasers + 2 meteor layers
 STAGE2_PLAYER_START_X: equ 20     ; Player start X coordinate
 STAGE2_PLAYER_START_Y: equ 160    ; Player start Y coordinate (spans rows 168..183)
 STAGE2_PLAYER_MIN_Y:   equ 20     ; Top playfield ceiling (below scoreboard)
+STAGE2_METEOR_START_X: equ 150    ; Meteor start X coordinate
+STAGE2_METEOR_START_Y: equ 100    ; Meteor start Y coordinate
 
 stage2:
   ; --- 0. Show "STAGE 2" Title Card for 2 Seconds (120 Frames) ---
@@ -34,6 +36,7 @@ stage2:
 
   ; --- 5. Reset Stage 2 Player/System State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+  call reset_meteor_state         ; Start meteor animation on frame 0 (rot0)
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
   ld (cannon_count), a            ; Clear Stage 1 cannons (safe if laser hits TILE_LETHAL)
@@ -68,6 +71,7 @@ stage2:
 .stage2_update_entities:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
+  call update_meteor              ; Rotate Stage 2 meteor in place (rot0..rot3)
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ld a, (player_alive)            ; Is player still alive?
@@ -119,5 +123,7 @@ stage2_sprites_attributes_data:
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 2: laser 0 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 3: laser 1 (hidden)
   defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 4: laser 2 (hidden)
-  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,              LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
+  defb SPRITE_OFFSCREEN_Y,                    0,                     SPRITE_LASER,                LIGHT_BLUE ; Sprite 5: laser 3 (hidden)
+  defb STAGE2_METEOR_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR_START_X, SPRITE_METEOR_ROT0_DARK_RED, DARK_RED   ; Sprite 6: meteor dark red
+  defb STAGE2_METEOR_START_Y - SPRITE_Y_BIAS, STAGE2_METEOR_START_X, SPRITE_METEOR_ROT0_RED,      RED        ; Sprite 7: meteor red
 

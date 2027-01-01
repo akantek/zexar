@@ -111,7 +111,11 @@ intro:
 .intro_exit:
   call reset_score                ; Reset run score to 00000 (preserves hiscore)
   call reset_lives                ; Start new game with 3 lives (REST 02)
+IF DEFINED START_STAGE2
+  ld a, STATE_STAGE2              ; Debug build (--equ START_STAGE2=1): jump to stage 2
+ELSE
   ld a, STATE_STAGE1              ; Next state after intro: start stage 1
+ENDIF
   ld (game_state), a              ; Store next state for main_loop dispatcher
   ret                             ; Return cleanly to main_loop
 

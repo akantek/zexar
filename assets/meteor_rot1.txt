@@ -1,0 +1,26 @@
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+; Required Notice: Copyright (c) 2026 Antonio Kantek (https://github.com/akantek/zexar)
+;
+; 16x16 multi-meteor rotate1 sprite (2 MSX1 sprite layers, rotated 90 deg left):
+;   0 = black (transparent)
+;   1 = DARK_RED
+;   2 = RED
+
+-- meteor_rot1 1=dark_red 2=red
+00001100 00000000
+00011110 00000000
+00112111 00000000
+00222211 00000000
+00121211 10000000
+01121212 10000000
+11122212 10000000
+11222112 10000000
+
+12122112 10000000
+12122222 10000000
+11222222 10000000
+11121211 10000000
+01121211 10000000
+01122111 00000000
+00111110 00000000
+00001100 00000000
