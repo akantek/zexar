@@ -64,6 +64,11 @@ SPRITE_EC_BIT:     equ 7      ; Bit 7 of SAT color byte = Early Clock (-32 px)
 SPRITE_EC_MASK:    equ $80    ; Mask to set Early Clock bit
 SPRITE_COLOR_MASK: equ $7F    ; Mask to clear Early Clock bit (keep color nibble)
 
+; --- Active Boss Hook Table Layout (3 x 2-Byte Routine Pointers; $0000 = No-Op) ---
+BOSS_HOOK_HIT:           equ 0 ; Called on player laser TILE_WEAK hit (must preserve BC, DE)
+BOSS_HOOK_BEFORE_SCROLL: equ 2 ; Called by update_scroll before Bank 2 shift
+BOSS_HOOK_AFTER_SCROLL:  equ 4 ; Called by update_scroll after Bank 2 shift
+
 ; --- PPI (Programmable Peripheral Interface) ---
 ; Used for Keyboard scanning, Memory mapping, etc.
 PPI_PORT_B:        equ $A9    ; Read: Keyboard Column Status

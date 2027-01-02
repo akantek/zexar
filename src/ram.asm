@@ -33,7 +33,8 @@ curr_keys:              equ player_min_y + 1            ; 1 Byte (current frame 
 player_laser_active:    equ curr_keys + 1               ; 4 Bytes: laser 0..3 state (0=idle, 1=right, 2=left)
 player_laser_cooldown:  equ player_laser_active + 4     ; 1 Byte (frames left before next shot while a laser is visible)
 laser_hit_handler:      equ player_laser_cooldown + 1   ; 2 Bytes: per-stage laser sprite-hit callback (0 = none)
-sat_rotate_idx:         equ laser_hit_handler + 2       ; 1 Byte (start offset in rotating SAT pool 2..N-1)
+boss_hooks_ptr:         equ laser_hit_handler + 2       ; 2 Bytes: active boss hook table (0 = none)
+sat_rotate_idx:         equ boss_hooks_ptr + 2          ; 1 Byte (start offset in rotating SAT pool 2..N-1)
 player_facing:          equ sat_rotate_idx + 1          ; 1 Byte (0 = right, 1 = left; used for robot/transform lasers)
 player_jump_idx:        equ player_facing + 1           ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
 player_jump_vx:         equ player_jump_idx + 1         ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
@@ -92,6 +93,13 @@ scroll_max_col:         equ scroll_src_ptr + 2          ; 1 Byte: max scroll_col
 meteor_frame:           equ scroll_max_col + 1          ; 1 Byte: current meteor rotation index (0..7)
 meteor_dirty:           equ meteor_frame + 1            ; 1 Byte: 1 = stream 64-byte meteor frame to VRAM_SPT
 meteor_table:           equ meteor_dirty + 1            ; 20 Bytes: 5 meteors x 4B (sat_x, ec_state, logical_y, explode_timer)
+
+; --- Stage 2 Boss ---
+stage2_boss_state:       equ meteor_table + 20           ; 1 Byte: 0=inactive, 1=active, 2=defeated
+stage2_boss_hp:          equ stage2_boss_state + 1       ; 1 Byte: laser hits left on TILE_WEAK
+stage2_boss_dirty:       equ stage2_boss_hp + 1          ; 1 Byte: 1 = draw/erase Stage 2 boss in VBlank
+stage2_boss_flash_timer: equ stage2_boss_dirty + 1       ; 1 Byte: hit-flash frames left (10..0)
+stage2_boss_flash_dirty: equ stage2_boss_flash_timer + 1 ; 1 Byte: 1 = update Stage 2 boss CT in VBlank
 
 shadow_sat:      equ $C120
 

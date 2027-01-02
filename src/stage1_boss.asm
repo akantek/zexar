@@ -9,7 +9,12 @@ BOSS_PATROL_FRAMES:  equ 30       ; Move 1 tile up/down every 30 frames once on 
 BOSS_MIN_ROW:        equ 3        ; Top tile row below scoreboard HUD (Y = 24 px)
 BOSS_TARGET_X:       equ SCREEN_COLS - stage1_boss_WIDTH ; Col 24 (all 8 tiles visible)
 BOSS_FRAME_CLEAR:    equ $FF      ; Sentinel frame index: nothing drawn / erase boss
-BOSS_TILE_DESC_SIZE: equ 6        ; Bytes per entry in stage1_boss_tiles (id, flag, pat, col)
+
+; --- Stage 1 Boss Hook Table (Registered in boss_hooks_ptr During Stage 1 Init) ---
+stage1_boss_hooks:
+  defw hit_boss                   ; BOSS_HOOK_HIT: TILE_WEAK laser hit
+  defw boss_before_bank2_scroll   ; BOSS_HOOK_BEFORE_SCROLL: clear boss/beam before shift
+  defw boss_after_bank2_scroll    ; BOSS_HOOK_AFTER_SCROLL: nudge & re-stamp after shift
 
 ; --- Boss States ---
 BOSS_STATE_INACTIVE: equ 0        ; Not spawned yet or already defeated

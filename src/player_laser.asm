@@ -69,8 +69,10 @@ move_player_lasers:
   call hit_cannon                 ; Yes -> flash/explode cannon (preserves BC)
   jr .update_laser_pop_hit
 .update_laser_check_weak:
-  cp TILE_WEAK                    ; Hit the boss weak core?
-  call z, hit_boss                ; Yes -> damage/flash/defeat boss (preserves BC)
+  cp TILE_WEAK                    ; Hit a boss weak tile?
+  jr nz, .update_laser_pop_hit    ; Solid or non-weak tile -> despawn laser
+  ld a, BOSS_HOOK_HIT             ; Dispatch active stage's TILE_WEAK boss hit hook
+  call call_boss_hook             ; Damage/flash/defeat active boss (preserves BC, DE)
   jr .update_laser_pop_hit        ; Despawn laser (solid, lethal & weak all stop bolts)
 
 .update_laser_check_enemy:
@@ -136,6 +138,39 @@ call_laser_hit_handler:
   or l                            ; Pointer == 0?
   ret z                           ; None registered -> return Z (miss)
   jp (hl)                         ; Tail-call stage handler (D=X, E=SAT Y, BC preserved)
+
+
+; ==============================================================================
+; Routine:      call_boss_hook
+; Description:  Dispatches hook offset A (BOSS_HOOK_HIT=0, BEFORE_SCROLL=2,
+;               AFTER_SCROLL=4) through the active stage's ROM hook table at
+;               (boss_hooks_ptr). No-ops cleanly if boss_hooks_ptr == 0 or if
+;               the selected entry is $0000.
+; Inputs:       A = byte offset in hook table (0, 2, or 4)
+;               (boss_hooks_ptr) = pointer to 3-entry hook table (or 0)
+; Destroys:     A, HL (BC, DE preserved by dispatcher; hook contract applies)
+; ==============================================================================
+call_boss_hook:
+  ld hl, (boss_hooks_ptr)         ; Load active stage's boss hook table pointer
+  push de                         ; Preserve caller's DE
+  ld e, a                         ; Save hook table byte offset in E
+  ld a, h
+  or l                            ; Table pointer == 0?
+  jr z, .call_boss_hook_none      ; None registered -> no-op
+  ld d, 0
+  add hl, de                      ; HL = &hook_table[offset]
+  ld e, (hl)                      ; Read handler address low byte
+  inc hl
+  ld d, (hl)                      ; Read handler address high byte
+  ld a, d
+  or e                            ; Hook entry == 0?
+  jr z, .call_boss_hook_none      ; No hook for this slot -> no-op
+  ex de, hl                       ; HL = target handler address
+  pop de                          ; Restore caller's DE
+  jp (hl)                         ; Tail-call boss hook (BC, DE preserved)
+.call_boss_hook_none:
+  pop de                          ; Restore caller's DE
+  ret
 
 
 ; ==============================================================================

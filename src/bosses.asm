@@ -5,8 +5,9 @@
 ; =================================================================
 
 ; Uses TILE_PASSABLE ($00), TILE_SOLID ($01), TILE_LETHAL ($02) from screenmaps.asm
-BOSS_EMPTY_TILE: equ $FF
-TILE_WEAK:       equ $03
+BOSS_EMPTY_TILE:     equ $FF
+TILE_WEAK:           equ $03
+BOSS_TILE_DESC_SIZE: equ 6
 
 stage1_boss:
 stage1_boss_ANCHOR_X:     equ 24

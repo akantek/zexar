@@ -53,8 +53,9 @@ reset_player_state:
   ld (player_transform_timer), a  ; Clear transformation frame timer
   ld (player_death_timer), a      ; Clear post-death countdown
   ld (player_laser_cooldown), a   ; Ready to fire immediately
-  ld hl, 0                        ; Clear per-stage laser sprite-hit callback
-  ld (laser_hit_handler), hl      ; Stages register their own handler after reset
+  ld hl, 0                        ; Clear per-stage laser & boss callbacks
+  ld (laser_hit_handler), hl      ; Stages register their own handlers after reset
+  ld (boss_hooks_ptr), hl
 
   ld hl, player_laser_active      ; Clear all PLAYER_MAX_LASERS active slots
   ld b, PLAYER_MAX_LASERS         ; 4 laser slots

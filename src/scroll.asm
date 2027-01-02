@@ -74,7 +74,8 @@ update_scroll:
   ld hl, scroll_col
   inc (hl)
 
-  call boss_before_bank2_scroll   ; Remove boss/beam collision so it won't smear left
+  ld a, BOSS_HOOK_BEFORE_SCROLL
+  call call_boss_hook             ; Remove active boss collision so it won't smear left
 
   ld ix, (scroll_src_ptr)         ; IX = pointer to next 8-byte incoming column
   push ix                         ; Save pointer for collision_map pass
@@ -86,7 +87,8 @@ update_scroll:
   ld a, 1
   ld (scroll_dirty), a            ; Queue VBlank upload of scroll_bank2_pnt
 
-  call boss_after_bank2_scroll    ; Re-stamp boss/beam collision & queue redraw
+  ld a, BOSS_HOOK_AFTER_SCROLL
+  call call_boss_hook             ; Re-stamp active boss collision & queue redraw
   jp scroll_push_player           ; Keep spaceship from getting trapped inside scrolled tile
 
 

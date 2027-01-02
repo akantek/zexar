@@ -37,7 +37,7 @@ stage2:
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
   ; --- 4. Initialize Bank 2 Scroll ---
-  call reset_boss_state           ; Ensure boss_state = 0 so scroll's boss hooks no-op
+  call reset_stage2_boss_state    ; Reset Stage 2 boss state (inactive until scroll end)
   ld hl, stage2_screen_scroll2_init
   ld de, stage2_screen_scroll2_cols
   ld a, stage2_screen_scroll2_max_col
@@ -47,6 +47,8 @@ stage2:
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
   ld hl, check_stage2_laser_hit   ; Register Stage 2 laser-vs-meteor callback
   ld (laser_hit_handler), hl
+  ld hl, stage2_boss_hooks        ; Register Stage 2 boss hit & scroll hooks
+  ld (boss_hooks_ptr), hl
   call reset_meteor_state         ; Start meteor animation on frame 0 (rot0)
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0
@@ -75,11 +77,21 @@ stage2:
 .stage2_check_meteor:
   ld a, (meteor_dirty)            ; Did meteor rotate to a new 45-deg frame?
   or a                            ; Test dirty flag
-  call nz, draw_meteor_pattern    ; Yes -> stream 64-byte frame to VRAM_SPT (~0.4 ms)
+  jr z, .stage2_check_boss        ; Not dirty -> check Stage 2 boss VBlank updates
+  call draw_meteor_pattern        ; Yes -> stream 64-byte frame to VRAM_SPT (~0.4 ms)
+  jr .stage2_check_score          ; Stagger boss VRAM uploads to next VBlank
 
-  ld a, (boss_dirty)              ; Did Stage 2 boss spawn?
+.stage2_check_boss:
+  ld a, (stage2_boss_dirty)       ; Did Stage 2 boss spawn or vanish?
   or a                            ; Test dirty flag
-  call nz, draw_stage2_boss       ; Yes -> draw static 8x8 boss at (24, 15) in VBlank
+  jr z, .stage2_check_boss_color  ; Not dirty -> check Stage 2 boss color flash
+  call draw_stage2_boss           ; Yes -> draw/erase static 8x8 boss at (24, 15)
+  jr .stage2_check_score          ; Stagger color upload to next VBlank if both set
+
+.stage2_check_boss_color:
+  ld a, (stage2_boss_flash_dirty) ; Did Stage 2 boss toggle normal <-> flash color?
+  or a                            ; Test dirty flag
+  call nz, draw_stage2_boss_color ; Yes -> update Bank 1-2 boss CT in VBlank
 
 .stage2_check_score:
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
@@ -92,10 +104,11 @@ stage2:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
   call update_meteor              ; Rotate & move Stage 2 meteors (X -= 1, per-meteor Y speed)
+  call update_stage2_boss         ; Tick Stage 2 boss hit-flash countdown (if active)
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ; Spawn static Stage 2 boss once horizontal scroll reaches the right edge
-  ld a, (boss_state)              ; Already spawned?
+  ld a, (stage2_boss_state)       ; Already spawned or defeated?
   or a
   jr nz, .stage2_check_alive      ; Yes -> skip spawn check
   ld a, (scroll_col)              ; Reached end of Stage 2 [scroll 2] (col 64)?
