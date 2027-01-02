@@ -25,9 +25,10 @@ stage2:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
 
-  ; --- 2. Load & Draw Stage 2 Screen Map + Bank 0 Scoreboard ---
+  ; --- 2. Load & Draw Stage 2 Screen Map + Bank 0 Scoreboard + Boss Tiles ---
   ld hl, stage2_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
+  call load_stage2_boss_tiles     ; Preload stage2_boss tiles ($80..$AF) into Banks 1-2
   call load_scoreboard            ; Load Bank 0 HUD digits & draw SCORE/HISCORE/REST
 
   ; --- 3. Initialize Hardware Sprites for Stage 2 ---
@@ -74,6 +75,10 @@ stage2:
   or a                            ; Test dirty flag
   call nz, draw_meteor_pattern    ; Yes -> stream 64-byte frame to VRAM_SPT (~0.4 ms)
 
+  ld a, (boss_dirty)              ; Did Stage 2 boss spawn?
+  or a                            ; Test dirty flag
+  call nz, draw_stage2_boss       ; Yes -> draw static 8x8 boss at (24, 15) in VBlank
+
 .stage2_check_score:
   ld a, (score_dirty)             ; Did SCORE or HISCORE change?
   or a                            ; Test dirty flag
@@ -87,6 +92,15 @@ stage2:
   call update_meteor              ; Rotate & move Stage 2 meteors (X -= 1, per-meteor Y speed)
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
+  ; Spawn static Stage 2 boss once horizontal scroll reaches the right edge
+  ld a, (boss_state)              ; Already spawned?
+  or a
+  jr nz, .stage2_check_alive      ; Yes -> skip spawn check
+  ld a, (scroll_col)              ; Reached end of Stage 2 [scroll 2] (col 64)?
+  cp stage2_screen_scroll2_max_col
+  call nc, spawn_stage2_boss      ; Yes -> show Stage 2 boss at right side of screen
+
+.stage2_check_alive:
   ld a, (player_alive)            ; Is player still alive?
   or a                            ; 0 = dead, 1 = alive
   jr z, .stage2_player_dead       ; Dead -> skip keypad/player updates & count down

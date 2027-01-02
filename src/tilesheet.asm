@@ -72,6 +72,62 @@ TILE_WALKER_LEFT_DOWN_ROT_RIGHT: equ 64
 TILE_WALKER_RIGHT_UP_ROT_RIGHT: equ 65
 TILE_WALKER_RIGHT_DOWN_ROT_RIGHT: equ 66
 TILE_STAGE2_FLOOR_TILE: equ 67
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT0: equ 68
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT1: equ 69
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT2: equ 70
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT3: equ 71
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT4: equ 72
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT5: equ 73
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT6: equ 74
+TILE_STAGE_BONUS1_FLOOR_TILE_ROT7: equ 75
+TILE_MONSTER2_R0_C1: equ 76
+TILE_MONSTER2_R0_C2: equ 77
+TILE_MONSTER2_R0_C3: equ 78
+TILE_MONSTER2_R0_C4: equ 79
+TILE_MONSTER2_R0_C5: equ 80
+TILE_MONSTER2_R0_C6: equ 81
+TILE_MONSTER2_R1_C1: equ 82
+TILE_MONSTER2_R1_C2: equ 83
+TILE_MONSTER2_R1_C3: equ 84
+TILE_MONSTER2_R1_C4: equ 85
+TILE_MONSTER2_R1_C5: equ 86
+TILE_MONSTER2_R1_C6: equ 87
+TILE_MONSTER2_R2_C1: equ 88
+TILE_MONSTER2_R2_C2: equ 89
+TILE_MONSTER2_R2_C3: equ 90
+TILE_MONSTER2_R2_C4: equ 91
+TILE_MONSTER2_R2_C5: equ 92
+TILE_MONSTER2_R2_C6: equ 93
+TILE_MONSTER2_R3_C1: equ 94
+TILE_MONSTER2_R3_C2: equ 95
+TILE_MONSTER2_R3_C3: equ 96
+TILE_MONSTER2_R3_C4: equ 97
+TILE_MONSTER2_R3_C5: equ 98
+TILE_MONSTER2_R3_C6: equ 99
+TILE_MONSTER2_R4_C1: equ 100
+TILE_MONSTER2_R4_C2: equ 101
+TILE_MONSTER2_R4_C3: equ 102
+TILE_MONSTER2_R4_C4: equ 103
+TILE_MONSTER2_R4_C5: equ 104
+TILE_MONSTER2_R4_C6: equ 105
+TILE_MONSTER2_R5_C1: equ 106
+TILE_MONSTER2_R5_C2: equ 107
+TILE_MONSTER2_R5_C3: equ 108
+TILE_MONSTER2_R5_C4: equ 109
+TILE_MONSTER2_R5_C5: equ 110
+TILE_MONSTER2_R5_C6: equ 111
+TILE_MONSTER2_R6_C1: equ 112
+TILE_MONSTER2_R6_C2: equ 113
+TILE_MONSTER2_R6_C3: equ 114
+TILE_MONSTER2_R6_C4: equ 115
+TILE_MONSTER2_R6_C5: equ 116
+TILE_MONSTER2_R6_C6: equ 117
+TILE_MONSTER2_R7_C1: equ 118
+TILE_MONSTER2_R7_C2: equ 119
+TILE_MONSTER2_R7_C3: equ 120
+TILE_MONSTER2_R7_C4: equ 121
+TILE_MONSTER2_R7_C5: equ 122
+TILE_MONSTER2_R7_C6: equ 123
 
 tile_patterns_start:
 _empty_pattern:
@@ -686,4 +742,508 @@ _stage2_floor_tile_pattern:
   defb %11110111    ; Row 5
   defb %10111101    ; Row 6
   defb %11101111    ; Row 7
+_stage_bonus1_floor_tile_rot0_pattern:
+  defb %00000000    ; Row 0
+  defb %01111110    ; Row 1
+  defb %01000010    ; Row 2
+  defb %01000010    ; Row 3
+  defb %01000010    ; Row 4
+  defb %01000010    ; Row 5
+  defb %01111110    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot1_pattern:
+  defb %00000000    ; Row 0
+  defb %11111100    ; Row 1
+  defb %10000100    ; Row 2
+  defb %10000100    ; Row 3
+  defb %10000100    ; Row 4
+  defb %10000100    ; Row 5
+  defb %11111100    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot2_pattern:
+  defb %00000000    ; Row 0
+  defb %11111001    ; Row 1
+  defb %00001001    ; Row 2
+  defb %00001001    ; Row 3
+  defb %00001001    ; Row 4
+  defb %00001001    ; Row 5
+  defb %11111001    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot3_pattern:
+  defb %00000000    ; Row 0
+  defb %11110011    ; Row 1
+  defb %00010010    ; Row 2
+  defb %00010010    ; Row 3
+  defb %00010010    ; Row 4
+  defb %00010010    ; Row 5
+  defb %11110011    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot4_pattern:
+  defb %00000000    ; Row 0
+  defb %11100111    ; Row 1
+  defb %00100100    ; Row 2
+  defb %00100100    ; Row 3
+  defb %00100100    ; Row 4
+  defb %00100100    ; Row 5
+  defb %11100111    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot5_pattern:
+  defb %00000000    ; Row 0
+  defb %11001111    ; Row 1
+  defb %01001111    ; Row 2
+  defb %01001111    ; Row 3
+  defb %01001111    ; Row 4
+  defb %01001111    ; Row 5
+  defb %11001111    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot6_pattern:
+  defb %00000000    ; Row 0
+  defb %10011111    ; Row 1
+  defb %10010000    ; Row 2
+  defb %01000010    ; Row 3
+  defb %10010000    ; Row 4
+  defb %10010000    ; Row 5
+  defb %10011111    ; Row 6
+  defb %00000000    ; Row 7
+_stage_bonus1_floor_tile_rot7_pattern:
+  defb %00000000    ; Row 0
+  defb %00111111    ; Row 1
+  defb %00100001    ; Row 2
+  defb %00100001    ; Row 3
+  defb %00100001    ; Row 4
+  defb %00100001    ; Row 5
+  defb %00111111    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r0_c1_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000001    ; Row 7
+_monster2_r0_c2_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %11111101    ; Row 6
+  defb %11110011    ; Row 7
+_monster2_r0_c3_pattern:
+  defb %00000111    ; Row 0
+  defb %00011111    ; Row 1
+  defb %00111111    ; Row 2
+  defb %01111111    ; Row 3
+  defb %10001100    ; Row 4
+  defb %10001000    ; Row 5
+  defb %01111000    ; Row 6
+  defb %10001000    ; Row 7
+_monster2_r0_c4_pattern:
+  defb %11110000    ; Row 0
+  defb %11111000    ; Row 1
+  defb %11110000    ; Row 2
+  defb %11110000    ; Row 3
+  defb %11110000    ; Row 4
+  defb %11000000    ; Row 5
+  defb %11000001    ; Row 6
+  defb %10000111    ; Row 7
+_monster2_r0_c5_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000111    ; Row 3
+  defb %00001111    ; Row 4
+  defb %00011111    ; Row 5
+  defb %00111111    ; Row 6
+  defb %00000011    ; Row 7
+_monster2_r0_c6_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %11100000    ; Row 5
+  defb %11111000    ; Row 6
+  defb %11111000    ; Row 7
+_monster2_r1_c1_pattern:
+  defb %00000011    ; Row 0
+  defb %00000011    ; Row 1
+  defb %00000011    ; Row 2
+  defb %00000011    ; Row 3
+  defb %00000011    ; Row 4
+  defb %00000001    ; Row 5
+  defb %00000001    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r1_c2_pattern:
+  defb %11110001    ; Row 0
+  defb %11110011    ; Row 1
+  defb %11110111    ; Row 2
+  defb %11110111    ; Row 3
+  defb %11110111    ; Row 4
+  defb %00000111    ; Row 5
+  defb %11111110    ; Row 6
+  defb %10011111    ; Row 7
+_monster2_r1_c3_pattern:
+  defb %10001000    ; Row 0
+  defb %11111110    ; Row 1
+  defb %10111110    ; Row 2
+  defb %10000001    ; Row 3
+  defb %00000001    ; Row 4
+  defb %11111111    ; Row 5
+  defb %11111100    ; Row 6
+  defb %01111110    ; Row 7
+_monster2_r1_c4_pattern:
+  defb %00111110    ; Row 0
+  defb %01111110    ; Row 1
+  defb %11111100    ; Row 2
+  defb %11111100    ; Row 3
+  defb %11111000    ; Row 4
+  defb %11111000    ; Row 5
+  defb %11111110    ; Row 6
+  defb %11111110    ; Row 7
+_monster2_r1_c5_pattern:
+  defb %01111111    ; Row 0
+  defb %01111111    ; Row 1
+  defb %01111111    ; Row 2
+  defb %01111111    ; Row 3
+  defb %00111111    ; Row 4
+  defb %00111111    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000111    ; Row 7
+_monster2_r1_c6_pattern:
+  defb %11111100    ; Row 0
+  defb %11111100    ; Row 1
+  defb %11111100    ; Row 2
+  defb %11111100    ; Row 3
+  defb %10001000    ; Row 4
+  defb %00010000    ; Row 5
+  defb %01010000    ; Row 6
+  defb %11100000    ; Row 7
+_monster2_r2_c1_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000001    ; Row 4
+  defb %00000011    ; Row 5
+  defb %00000010    ; Row 6
+  defb %00000111    ; Row 7
+_monster2_r2_c2_pattern:
+  defb %01011111    ; Row 0
+  defb %01011111    ; Row 1
+  defb %11001111    ; Row 2
+  defb %01000011    ; Row 3
+  defb %11110111    ; Row 4
+  defb %00111000    ; Row 5
+  defb %00111101    ; Row 6
+  defb %11111101    ; Row 7
+_monster2_r2_c3_pattern:
+  defb %11111110    ; Row 0
+  defb %00011111    ; Row 1
+  defb %00011100    ; Row 2
+  defb %11111111    ; Row 3
+  defb %11111111    ; Row 4
+  defb %00000000    ; Row 5
+  defb %10000000    ; Row 6
+  defb %01000000    ; Row 7
+_monster2_r2_c4_pattern:
+  defb %11111110    ; Row 0
+  defb %10000000    ; Row 1
+  defb %11010000    ; Row 2
+  defb %00111111    ; Row 3
+  defb %10000001    ; Row 4
+  defb %01111111    ; Row 5
+  defb %11111101    ; Row 6
+  defb %00100011    ; Row 7
+_monster2_r2_c5_pattern:
+  defb %00000111    ; Row 0
+  defb %00011111    ; Row 1
+  defb %00010100    ; Row 2
+  defb %00011000    ; Row 3
+  defb %00011111    ; Row 4
+  defb %00111000    ; Row 5
+  defb %00111111    ; Row 6
+  defb %00111111    ; Row 7
+_monster2_r2_c6_pattern:
+  defb %11110000    ; Row 0
+  defb %10010000    ; Row 1
+  defb %01110000    ; Row 2
+  defb %01111000    ; Row 3
+  defb %11111100    ; Row 4
+  defb %11111100    ; Row 5
+  defb %11111100    ; Row 6
+  defb %11111100    ; Row 7
+_monster2_r3_c1_pattern:
+  defb %00000111    ; Row 0
+  defb %00000111    ; Row 1
+  defb %00001111    ; Row 2
+  defb %00111111    ; Row 3
+  defb %00111001    ; Row 4
+  defb %00111000    ; Row 5
+  defb %00110101    ; Row 6
+  defb %00110110    ; Row 7
+_monster2_r3_c2_pattern:
+  defb %11111110    ; Row 0
+  defb %11101100    ; Row 1
+  defb %11100000    ; Row 2
+  defb %11100111    ; Row 3
+  defb %11001110    ; Row 4
+  defb %10000100    ; Row 5
+  defb %00011100    ; Row 6
+  defb %00111100    ; Row 7
+_monster2_r3_c3_pattern:
+  defb %00000000    ; Row 0
+  defb %00100000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %01111111    ; Row 3
+  defb %00101111    ; Row 4
+  defb %00111111    ; Row 5
+  defb %00111111    ; Row 6
+  defb %00011111    ; Row 7
+_monster2_r3_c4_pattern:
+  defb %00000010    ; Row 0
+  defb %00000010    ; Row 1
+  defb %00000011    ; Row 2
+  defb %11001000    ; Row 3
+  defb %11000011    ; Row 4
+  defb %10000111    ; Row 5
+  defb %10001111    ; Row 6
+  defb %10001111    ; Row 7
+_monster2_r3_c5_pattern:
+  defb %01111111    ; Row 0
+  defb %01111111    ; Row 1
+  defb %00111111    ; Row 2
+  defb %01111111    ; Row 3
+  defb %00111111    ; Row 4
+  defb %10111111    ; Row 5
+  defb %10011111    ; Row 6
+  defb %11011111    ; Row 7
+_monster2_r3_c6_pattern:
+  defb %10111100    ; Row 0
+  defb %10111000    ; Row 1
+  defb %11110000    ; Row 2
+  defb %10000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %10000000    ; Row 5
+  defb %11000000    ; Row 6
+  defb %11100000    ; Row 7
+_monster2_r4_c1_pattern:
+  defb %00110000    ; Row 0
+  defb %00111000    ; Row 1
+  defb %00011100    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r4_c2_pattern:
+  defb %00011111    ; Row 0
+  defb %00010011    ; Row 1
+  defb %01111111    ; Row 2
+  defb %01101111    ; Row 3
+  defb %01111111    ; Row 4
+  defb %01111111    ; Row 5
+  defb %01111110    ; Row 6
+  defb %01111110    ; Row 7
+_monster2_r4_c3_pattern:
+  defb %10011111    ; Row 0
+  defb %10001111    ; Row 1
+  defb %10000111    ; Row 2
+  defb %10000010    ; Row 3
+  defb %11100010    ; Row 4
+  defb %11111010    ; Row 5
+  defb %01111100    ; Row 6
+  defb %01111100    ; Row 7
+_monster2_r4_c4_pattern:
+  defb %10000110    ; Row 0
+  defb %10000000    ; Row 1
+  defb %11000111    ; Row 2
+  defb %00000110    ; Row 3
+  defb %00000111    ; Row 4
+  defb %00000111    ; Row 5
+  defb %00000111    ; Row 6
+  defb %00000111    ; Row 7
+_monster2_r4_c5_pattern:
+  defb %01010111    ; Row 0
+  defb %10100011    ; Row 1
+  defb %11111110    ; Row 2
+  defb %00011011    ; Row 3
+  defb %11111011    ; Row 4
+  defb %11111011    ; Row 5
+  defb %11111011    ; Row 6
+  defb %11111011    ; Row 7
+_monster2_r4_c6_pattern:
+  defb %11100000    ; Row 0
+  defb %01100000    ; Row 1
+  defb %11100000    ; Row 2
+  defb %11100000    ; Row 3
+  defb %11100000    ; Row 4
+  defb %11100000    ; Row 5
+  defb %11100000    ; Row 6
+  defb %11000000    ; Row 7
+_monster2_r5_c1_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %00000111    ; Row 2
+  defb %00000111    ; Row 3
+  defb %00000111    ; Row 4
+  defb %00000111    ; Row 5
+  defb %00000111    ; Row 6
+  defb %00000111    ; Row 7
+_monster2_r5_c2_pattern:
+  defb %01111110    ; Row 0
+  defb %01000110    ; Row 1
+  defb %11100011    ; Row 2
+  defb %11100010    ; Row 3
+  defb %11100000    ; Row 4
+  defb %11100000    ; Row 5
+  defb %11100011    ; Row 6
+  defb %11100011    ; Row 7
+_monster2_r5_c3_pattern:
+  defb %00111000    ; Row 0
+  defb %00110000    ; Row 1
+  defb %00100000    ; Row 2
+  defb %00100000    ; Row 3
+  defb %01100000    ; Row 4
+  defb %01000000    ; Row 5
+  defb %11100000    ; Row 6
+  defb %11100000    ; Row 7
+_monster2_r5_c4_pattern:
+  defb %00000111    ; Row 0
+  defb %00000110    ; Row 1
+  defb %00001000    ; Row 2
+  defb %00011111    ; Row 3
+  defb %00011111    ; Row 4
+  defb %00011111    ; Row 5
+  defb %00011111    ; Row 6
+  defb %00011111    ; Row 7
+_monster2_r5_c5_pattern:
+  defb %11111011    ; Row 0
+  defb %11110011    ; Row 1
+  defb %00000000    ; Row 2
+  defb %11000100    ; Row 3
+  defb %11000100    ; Row 4
+  defb %11000100    ; Row 5
+  defb %11000110    ; Row 6
+  defb %11000111    ; Row 7
+_monster2_r5_c6_pattern:
+  defb %10000000    ; Row 0
+  defb %10000000    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r6_c1_pattern:
+  defb %00000011    ; Row 0
+  defb %00000001    ; Row 1
+  defb %00000000    ; Row 2
+  defb %00000000    ; Row 3
+  defb %00000000    ; Row 4
+  defb %00000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r6_c2_pattern:
+  defb %11100111    ; Row 0
+  defb %00001111    ; Row 1
+  defb %00000100    ; Row 2
+  defb %01111111    ; Row 3
+  defb %01000111    ; Row 4
+  defb %01111111    ; Row 5
+  defb %01111111    ; Row 6
+  defb %11111100    ; Row 7
+_monster2_r6_c3_pattern:
+  defb %11100000    ; Row 0
+  defb %11100000    ; Row 1
+  defb %11100000    ; Row 2
+  defb %11111000    ; Row 3
+  defb %11011100    ; Row 4
+  defb %11011100    ; Row 5
+  defb %10111110    ; Row 6
+  defb %10111110    ; Row 7
+_monster2_r6_c4_pattern:
+  defb %00011111    ; Row 0
+  defb %00001111    ; Row 1
+  defb %00001000    ; Row 2
+  defb %00000111    ; Row 3
+  defb %00000011    ; Row 4
+  defb %00000010    ; Row 5
+  defb %00000011    ; Row 6
+  defb %00000011    ; Row 7
+_monster2_r6_c5_pattern:
+  defb %11011111    ; Row 0
+  defb %11011111    ; Row 1
+  defb %00111111    ; Row 2
+  defb %00011000    ; Row 3
+  defb %00011000    ; Row 4
+  defb %00011111    ; Row 5
+  defb %11111110    ; Row 6
+  defb %11111110    ; Row 7
+_monster2_r6_c6_pattern:
+  defb %00000000    ; Row 0
+  defb %00000000    ; Row 1
+  defb %10000000    ; Row 2
+  defb %10000000    ; Row 3
+  defb %11100000    ; Row 4
+  defb %01110000    ; Row 5
+  defb %11110000    ; Row 6
+  defb %10110000    ; Row 7
+_monster2_r7_c1_pattern:
+  defb %00000000    ; Row 0
+  defb %00000001    ; Row 1
+  defb %00000011    ; Row 2
+  defb %00000111    ; Row 3
+  defb %00001111    ; Row 4
+  defb %00011111    ; Row 5
+  defb %00010001    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r7_c2_pattern:
+  defb %10001111    ; Row 0
+  defb %11111100    ; Row 1
+  defb %11111100    ; Row 2
+  defb %11111110    ; Row 3
+  defb %11000000    ; Row 4
+  defb %10000000    ; Row 5
+  defb %11110000    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r7_c3_pattern:
+  defb %10101110    ; Row 0
+  defb %00011010    ; Row 1
+  defb %00000010    ; Row 2
+  defb %00101111    ; Row 3
+  defb %01111111    ; Row 4
+  defb %10000000    ; Row 5
+  defb %00000000    ; Row 6
+  defb %00000000    ; Row 7
+_monster2_r7_c4_pattern:
+  defb %00000011    ; Row 0
+  defb %00000011    ; Row 1
+  defb %00000011    ; Row 2
+  defb %00000111    ; Row 3
+  defb %00001111    ; Row 4
+  defb %00011111    ; Row 5
+  defb %00111111    ; Row 6
+  defb %00100011    ; Row 7
+_monster2_r7_c5_pattern:
+  defb %11111110    ; Row 0
+  defb %11111110    ; Row 1
+  defb %11111100    ; Row 2
+  defb %11111000    ; Row 3
+  defb %11111101    ; Row 4
+  defb %11111101    ; Row 5
+  defb %11111101    ; Row 6
+  defb %11111000    ; Row 7
+_monster2_r7_c6_pattern:
+  defb %11110000    ; Row 0
+  defb %11110000    ; Row 1
+  defb %11110000    ; Row 2
+  defb %11110000    ; Row 3
+  defb %01111000    ; Row 4
+  defb %01111000    ; Row 5
+  defb %00110000    ; Row 6
+  defb %00000000    ; Row 7
 tile_patterns_end:

@@ -48,41 +48,6 @@ set_vram_read_address:
 
 
 ; ==============================================================================
-; Routine:      draw_tile_row
-; Description:  Fills a sequence of VRAM addresses with a single Tile ID.
-;               Extremely fast (24 T-states/byte), ideal for drawing floors or
-;               walls while the screen display is disabled.
-;
-; [!] WARNING:  Interrupts MUST be disabled (execute 'di') before calling this
-;               routine. If a VBlank interrupt fires during the VDP address setup,
-;               the internal latch will corrupt and write data to the wrong VRAM
-;               location.
-;
-; Inputs:
-;   A  = Tile ID to draw
-;   HL = VRAM Start Address (e.g., $1800 for top-left of SCREEN 2 Name Table)
-;   B  = Number of sequential tiles to draw (1 to 256, where 0 = 256 tiles)
-;
-; Destroys:
-;   A, B
-; ==============================================================================
-draw_tile_row:
-  ; --- 1. Set VRAM Write Address (Keep Tile ID Safe on the Stack) ---
-  push af                         ; Save Tile ID while A is used for VDP setup
-  ex de, hl                       ; DE = VRAM start address
-  call set_vram_write_address     ; Latch VRAM write address
-  ex de, hl                       ; Restore caller's HL and DE
-  pop af                          ; Restore Tile ID into A for the fill loop
-
-  ; --- 2. Write Data to VDP ---
-.draw_tile_row_loop:
-  out (VDP_DATA_PORT), a          ; Write Tile ID to VDP data port (11 T-states)
-  djnz .draw_tile_row_loop        ; Decrement B, loop until B == 0 (13 T-states)
-
-  ret                             ; Return to caller
-
-
-; ==============================================================================
 ; Routine:      write_vram_large (MSX1 VERSION)
 ; Description:  Transfers a block of data from ROM or RAM to VRAM using a
 ;               16-bit byte counter. Safe to call during active display or

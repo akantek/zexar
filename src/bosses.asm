@@ -67,6 +67,131 @@ stage1_boss_frame_1:
   defb $83, $85, $85, $85, $85, $85, $85, $84 ; Row 6 (screen row 11)
   defb $FF, $87, $88, $88, $88, $88, $88, $89 ; Row 7 (screen row 12)
 
+stage2_boss:
+stage2_boss_ANCHOR_X:     equ 24
+stage2_boss_ANCHOR_Y:     equ 15
+stage2_boss_WIDTH:        equ 8
+stage2_boss_HEIGHT:       equ 8
+stage2_boss_TILE_BASE:    equ $80
+stage2_boss_TILE_COUNT:   equ 48
+stage2_boss_BANK_MASK:    equ $07
+stage2_boss_FLASH_FRAMES: equ 10
+stage2_boss_FRAME_COUNT:  equ 1
+
+  ; --- Tile Descriptor Table (48 tile(s), 6 bytes/entry) ---
+stage2_boss_tiles:
+  defb $80, $01 ; monster2_r0_c1 (solid)
+  defw _monster2_r0_c1_pattern, _boss_color_3
+  defb $81, $01 ; monster2_r0_c2 (solid)
+  defw _monster2_r0_c2_pattern, _boss_color_4
+  defb $82, $01 ; monster2_r0_c3 (solid)
+  defw _monster2_r0_c3_pattern, _boss_color_5
+  defb $83, $01 ; monster2_r0_c4 (solid)
+  defw _monster2_r0_c4_pattern, _boss_color_6
+  defb $84, $01 ; monster2_r0_c5 (solid)
+  defw _monster2_r0_c5_pattern, _boss_color_7
+  defb $85, $01 ; monster2_r0_c6 (solid)
+  defw _monster2_r0_c6_pattern, _boss_color_8
+  defb $86, $01 ; monster2_r1_c1 (solid)
+  defw _monster2_r1_c1_pattern, _boss_color_9
+  defb $87, $01 ; monster2_r1_c2 (solid)
+  defw _monster2_r1_c2_pattern, _boss_color_10
+  defb $88, $01 ; monster2_r1_c3 (solid)
+  defw _monster2_r1_c3_pattern, _boss_color_11
+  defb $89, $01 ; monster2_r1_c4 (solid)
+  defw _monster2_r1_c4_pattern, _boss_color_12
+  defb $8A, $01 ; monster2_r1_c5 (solid)
+  defw _monster2_r1_c5_pattern, _boss_color_13
+  defb $8B, $01 ; monster2_r1_c6 (solid)
+  defw _monster2_r1_c6_pattern, _boss_color_14
+  defb $8C, $01 ; monster2_r2_c1 (solid)
+  defw _monster2_r2_c1_pattern, _boss_color_15
+  defb $8D, $01 ; monster2_r2_c2 (solid)
+  defw _monster2_r2_c2_pattern, _boss_color_6
+  defb $8E, $01 ; monster2_r2_c3 (solid)
+  defw _monster2_r2_c3_pattern, _boss_color_16
+  defb $8F, $01 ; monster2_r2_c4 (solid)
+  defw _monster2_r2_c4_pattern, _boss_color_17
+  defb $90, $01 ; monster2_r2_c5 (solid)
+  defw _monster2_r2_c5_pattern, _boss_color_18
+  defb $91, $01 ; monster2_r2_c6 (solid)
+  defw _monster2_r2_c6_pattern, _boss_color_19
+  defb $92, $01 ; monster2_r3_c1 (solid)
+  defw _monster2_r3_c1_pattern, _boss_color_20
+  defb $93, $01 ; monster2_r3_c2 (solid)
+  defw _monster2_r3_c2_pattern, _boss_color_21
+  defb $94, $01 ; monster2_r3_c3 (solid)
+  defw _monster2_r3_c3_pattern, _boss_color_22
+  defb $95, $01 ; monster2_r3_c4 (solid)
+  defw _monster2_r3_c4_pattern, _boss_color_23
+  defb $96, $01 ; monster2_r3_c5 (solid)
+  defw _monster2_r3_c5_pattern, _boss_color_24
+  defb $97, $01 ; monster2_r3_c6 (solid)
+  defw _monster2_r3_c6_pattern, _boss_color_25
+  defb $98, $01 ; monster2_r4_c1 (solid)
+  defw _monster2_r4_c1_pattern, _boss_color_26
+  defb $99, $01 ; monster2_r4_c2 (solid)
+  defw _monster2_r4_c2_pattern, _boss_color_27
+  defb $9A, $01 ; monster2_r4_c3 (solid)
+  defw _monster2_r4_c3_pattern, _boss_color_28
+  defb $9B, $01 ; monster2_r4_c4 (solid)
+  defw _monster2_r4_c4_pattern, _boss_color_29
+  defb $9C, $01 ; monster2_r4_c5 (solid)
+  defw _monster2_r4_c5_pattern, _boss_color_30
+  defb $9D, $01 ; monster2_r4_c6 (solid)
+  defw _monster2_r4_c6_pattern, _boss_color_23
+  defb $9E, $01 ; monster2_r5_c1 (solid)
+  defw _monster2_r5_c1_pattern, _boss_color_31
+  defb $9F, $01 ; monster2_r5_c2 (solid)
+  defw _monster2_r5_c2_pattern, _boss_color_32
+  defb $A0, $01 ; monster2_r5_c3 (solid)
+  defw _monster2_r5_c3_pattern, _boss_color_28
+  defb $A1, $01 ; monster2_r5_c4 (solid)
+  defw _monster2_r5_c4_pattern, _boss_color_33
+  defb $A2, $01 ; monster2_r5_c5 (solid)
+  defw _monster2_r5_c5_pattern, _boss_color_34
+  defb $A3, $01 ; monster2_r5_c6 (solid)
+  defw _monster2_r5_c6_pattern, _boss_color_35
+  defb $A4, $01 ; monster2_r6_c1 (solid)
+  defw _monster2_r6_c1_pattern, _boss_color_36
+  defb $A5, $01 ; monster2_r6_c2 (solid)
+  defw _monster2_r6_c2_pattern, _boss_color_37
+  defb $A6, $01 ; monster2_r6_c3 (solid)
+  defw _monster2_r6_c3_pattern, _boss_color_38
+  defb $A7, $01 ; monster2_r6_c4 (solid)
+  defw _monster2_r6_c4_pattern, _boss_color_39
+  defb $A8, $01 ; monster2_r6_c5 (solid)
+  defw _monster2_r6_c5_pattern, _boss_color_40
+  defb $A9, $01 ; monster2_r6_c6 (solid)
+  defw _monster2_r6_c6_pattern, _boss_color_41
+  defb $AA, $01 ; monster2_r7_c1 (solid)
+  defw _monster2_r7_c1_pattern, _boss_color_42
+  defb $AB, $01 ; monster2_r7_c2 (solid)
+  defw _monster2_r7_c2_pattern, _boss_color_43
+  defb $AC, $01 ; monster2_r7_c3 (solid)
+  defw _monster2_r7_c3_pattern, _boss_color_44
+  defb $AD, $01 ; monster2_r7_c4 (solid)
+  defw _monster2_r7_c4_pattern, _boss_color_45
+  defb $AE, $01 ; monster2_r7_c5 (solid)
+  defw _monster2_r7_c5_pattern, _boss_color_46
+  defb $AF, $01 ; monster2_r7_c6 (solid)
+  defw _monster2_r7_c6_pattern, _boss_color_47
+
+  ; --- Frame Table (1 frame(s), 8x8 tiles) ---
+stage2_boss_frames:
+  defw stage2_boss_frame_0
+
+stage2_boss_grid: equ stage2_boss_frame_0
+stage2_boss_frame_0:
+  defb $FF, $80, $81, $82, $83, $84, $85, $FF ; Row 0 (screen row 15)
+  defb $FF, $86, $87, $88, $89, $8A, $8B, $FF ; Row 1 (screen row 16)
+  defb $FF, $8C, $8D, $8E, $8F, $90, $91, $FF ; Row 2 (screen row 17)
+  defb $FF, $92, $93, $94, $95, $96, $97, $FF ; Row 3 (screen row 18)
+  defb $FF, $98, $99, $9A, $9B, $9C, $9D, $FF ; Row 4 (screen row 19)
+  defb $FF, $9E, $9F, $A0, $A1, $A2, $A3, $FF ; Row 5 (screen row 20)
+  defb $FF, $A4, $A5, $A6, $A7, $A8, $A9, $FF ; Row 6 (screen row 21)
+  defb $FF, $AA, $AB, $AC, $AD, $AE, $AF, $FF ; Row 7 (screen row 22)
+
 ; --- Shared Deduplicated 8-Byte Color Pool ---
 _boss_color_0:
   defb $F1, $E4, $E1, $74, $41, $E4, $E1, $11
@@ -74,8 +199,101 @@ _boss_color_1:
   defb $98, $91, $61, $81, $81, $61, $91, $F6
 _boss_color_2:
   defb $F1, $F1, $F1, $F1, $F1, $F1, $F1, $F1
+_boss_color_3:
+  defb $11, $11, $11, $11, $11, $11, $11, $E1
+_boss_color_4:
+  defb $11, $11, $11, $11, $11, $11, $41, $E1
+_boss_color_5:
+  defb $51, $51, $51, $E1, $E5, $A4, $A4, $E4
+_boss_color_6:
+  defb $51, $51, $51, $51, $41, $41, $41, $41
+_boss_color_7:
+  defb $11, $11, $11, $F1, $51, $E1, $51, $E5
+_boss_color_8:
+  defb $11, $11, $11, $11, $11, $E1, $51, $51
+_boss_color_9:
+  defb $51, $51, $51, $51, $41, $51, $41, $11
+_boss_color_10:
+  defb $51, $41, $41, $51, $41, $E4, $51, $51
+_boss_color_11:
+  defb $54, $41, $41, $41, $E4, $E1, $E1, $E5
+_boss_color_12:
+  defb $41, $41, $51, $E1, $E1, $F1, $41, $41
+_boss_color_13:
+  defb $51, $51, $51, $41, $41, $41, $11, $41
+_boss_color_14:
+  defb $51, $41, $41, $41, $41, $51, $41, $51
+_boss_color_15:
+  defb $11, $11, $11, $11, $51, $41, $51, $E1
+_boss_color_16:
+  defb $E5, $E5, $E5, $51, $41, $11, $54, $51
+_boss_color_17:
+  defb $41, $E4, $54, $41, $41, $41, $41, $41
+_boss_color_18:
+  defb $41, $41, $51, $E1, $41, $41, $41, $51
+_boss_color_19:
+  defb $41, $41, $41, $51, $51, $51, $51, $41
+_boss_color_20:
+  defb $F1, $E1, $E1, $E1, $51, $51, $51, $51
+_boss_color_21:
+  defb $41, $41, $41, $41, $51, $41, $41, $41
+_boss_color_22:
+  defb $11, $41, $11, $51, $41, $41, $41, $41
+_boss_color_23:
+  defb $51, $41, $41, $41, $41, $41, $41, $41
+_boss_color_24:
+  defb $E1, $E1, $E1, $E1, $51, $41, $41, $41
+_boss_color_25:
+  defb $51, $41, $41, $41, $11, $51, $41, $51
+_boss_color_26:
+  defb $51, $51, $51, $11, $11, $11, $11, $11
+_boss_color_27:
+  defb $41, $E1, $E1, $51, $51, $41, $41, $41
+_boss_color_28:
+  defb $41, $41, $41, $41, $41, $41, $41, $41
+_boss_color_29:
+  defb $41, $51, $41, $41, $41, $41, $41, $41
+_boss_color_30:
+  defb $41, $41, $51, $41, $41, $41, $41, $41
+_boss_color_31:
+  defb $11, $11, $E1, $E1, $E1, $51, $51, $41
+_boss_color_32:
+  defb $41, $51, $51, $51, $E1, $E1, $41, $41
+_boss_color_33:
+  defb $41, $41, $51, $51, $E1, $E1, $51, $51
+_boss_color_34:
+  defb $41, $41, $11, $51, $51, $51, $51, $51
+_boss_color_35:
+  defb $41, $51, $11, $11, $11, $11, $11, $11
+_boss_color_36:
+  defb $41, $41, $11, $11, $11, $11, $11, $11
+_boss_color_37:
+  defb $41, $41, $E4, $41, $41, $51, $51, $E4
+_boss_color_38:
+  defb $41, $41, $41, $51, $51, $41, $51, $51
+_boss_color_39:
+  defb $41, $41, $51, $41, $41, $E1, $41, $41
+_boss_color_40:
+  defb $51, $41, $41, $54, $54, $41, $41, $41
+_boss_color_41:
+  defb $11, $11, $51, $41, $E1, $41, $51, $41
+_boss_color_42:
+  defb $11, $E1, $41, $51, $51, $51, $41, $11
+_boss_color_43:
+  defb $41, $51, $41, $41, $E4, $E4, $51, $11
+_boss_color_44:
+  defb $51, $41, $51, $41, $51, $51, $11, $11
+_boss_color_45:
+  defb $51, $41, $41, $41, $41, $51, $E1, $41
+_boss_color_46:
+  defb $51, $51, $51, $51, $41, $51, $51, $41
+_boss_color_47:
+  defb $51, $41, $41, $41, $41, $41, $41, $11
 
 ; --- stage1_boss Named Palettes ---
 stage1_boss_armor_color: equ _boss_color_0
 stage1_boss_core_color: equ _boss_color_1
 stage1_boss_flash_color: equ _boss_color_2
+
+; --- stage2_boss Named Palettes ---
+stage2_boss_flash_color: equ _boss_color_2

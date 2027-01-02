@@ -39,7 +39,7 @@ player_jump_vx:         equ player_jump_idx + 1         ; 1 Byte (committed jump
 fx_ptr:                 equ player_jump_vx + 1          ; 2 Bytes: active FX stream pointer (0 = idle)
 
 ; --- Enemies, Player Life & Stage 1 Cannons ---
-enemy_anim_timer:       equ fx_ptr + 2                  ; 1 Byte (shared frame counter for enemy/meteor animation)
+enemy_anim_timer:       equ fx_ptr + 2                  ; 1 Byte: shared anim counter (Stage 1 enemies OR Stage 2 meteors; never both in one stage)
 player_alive:           equ enemy_anim_timer + 1        ; 1 Byte (1 = alive, 0 = dead)
 player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left after death before restart/Game Over)
 enemy_state:            equ player_death_timer + 1      ; 5 Bytes: enemy 0..4 state (0=dead, 1=alive, 2=exploding)
