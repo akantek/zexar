@@ -147,6 +147,25 @@ explode_enemy:
 
 
 ; ==============================================================================
+; Routine:      check_stage1_laser_hit
+; Description:  Per-stage laser sprite-hit callback for Stage 1 (registered in
+;               laser_hit_handler). Tests laser (D=X, E=SAT Y) against active
+;               Stage 1 enemies; on hit, explodes the enemy (+10 pts) and
+;               returns NZ so move_player_lasers despawns the bolt.
+; Inputs:       D = Laser X coordinate (0..255)
+;               E = Laser SAT Y coordinate (actual_y - 1)
+; Outputs:      Z flag = Set (Z) if miss, Clear (NZ) if enemy hit
+; Destroys:     A, DE, HL, IX (BC preserved)
+; ==============================================================================
+check_stage1_laser_hit:
+  call check_laser_enemy_collision ; Hit any enemy? (preserves BC; A = idx if NZ)
+  ret z                            ; No hit -> return Z
+  call explode_enemy               ; Explode enemy A & +10 pts (preserves BC)
+  or 1                             ; Force NZ so caller despawns the laser
+  ret                              ; Return NZ
+
+
+; ==============================================================================
 ; Routine:      update_enemies
 ; Description:  Updates all ENEMY_COUNT enemies (sprites 6..11): advances the
 ;               shared 3-frame spin animation timer, moves each alive enemy

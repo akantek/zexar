@@ -53,6 +53,8 @@ stage1:
 
   ; --- 4. Reset Stage 1 Player/Enemy State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+  ld hl, check_stage1_laser_hit   ; Register Stage 1 laser-vs-enemy callback
+  ld (laser_hit_handler), hl
   call reset_enemy_state          ; Reset enemy anim timer & set all enemies alive
   call reset_boss_state           ; Reset Stage 1 boss state (spawns in Wave 2)
   call reset_cannon_state         ; Reset cannon facing (left) & clear dirty flag

@@ -631,6 +631,25 @@ hit_meteor:
 
 
 ; ==============================================================================
+; Routine:      check_stage2_laser_hit
+; Description:  Per-stage laser sprite-hit callback for Stage 2 (registered in
+;               laser_hit_handler). Tests laser (D=X, E=SAT Y) against active
+;               falling meteors; on hit, permanently explodes the meteor
+;               (+20 pts) and returns NZ so move_player_lasers despawns the bolt.
+; Inputs:       D = Laser X coordinate (0..255)
+;               E = Laser SAT Y coordinate (actual_y - 1)
+; Outputs:      Z flag = Set (Z) if miss, Clear (NZ) if meteor hit
+; Destroys:     A, DE, HL, IX (BC preserved)
+; ==============================================================================
+check_stage2_laser_hit:
+  call check_laser_meteor_collision ; Hit any meteor? (preserves BC; A = idx if NZ)
+  ret z                             ; No hit -> return Z
+  call hit_meteor                   ; Permanent explosion & +20 pts (preserves BC)
+  or 1                              ; Force NZ so caller despawns the laser
+  ret                               ; Return NZ
+
+
+; ==============================================================================
 ; Routine:      explode_meteor
 ; Description:  Triggers the 40-frame 2-phase explosion (20f frame 0 + 20f
 ;               frame 1) on meteor index A (0..METEOR_COUNT-1), setting its

@@ -45,6 +45,8 @@ stage2:
 
   ; --- 5. Reset Stage 2 Player/System State & Re-enable Display ---
   call reset_player_state         ; Reset robot form, walk/jump/lasers, alive = 1
+  ld hl, check_stage2_laser_hit   ; Register Stage 2 laser-vs-meteor callback
+  ld (laser_hit_handler), hl
   call reset_meteor_state         ; Start meteor animation on frame 0 (rot0)
   xor a                           ; A = 0
   ld (sat_rotate_idx), a          ; Start SAT priority rotation at offset 0

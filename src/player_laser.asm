@@ -18,11 +18,12 @@ LASER_FIRE_COOLDOWN:     equ 8    ; Min frames between shots while a laser is vi
 ; Description:  Advances all 4 player laser sprite slots (Sprites 2..5 in
 ;               shadow_sat) by LASER_SPEED (4 px/frame) in their stored
 ;               direction (1 = right, 2 = left), hiding and freeing any bolt
-;               that exits SCREEN 2, hits a solid tile, or hits an enemy
-;               (triggering explode_enemy). Also updates the 8-frame inter-shot
+;               that exits SCREEN 2, hits a solid tile, or hits a stage sprite
+;               target (via laser_hit_handler). Also updates the 8-frame inter-shot
 ;               cooldown (cleared immediately when no bolts remain visible).
 ;               Safe to call even while the player is dead.
-; Inputs:       player_laser_active[0..3], player_laser_cooldown, sprite2..5
+; Inputs:       player_laser_active[0..3], player_laser_cooldown,
+;               laser_hit_handler, sprite2..5
 ; Outputs:      Updates player_laser_active[0..3], player_laser_cooldown, and
 ;               sprite2..sprite5 entries in shadow_sat
 ; Destroys:     A, BC, DE, HL
@@ -73,17 +74,8 @@ move_player_lasers:
   jr .update_laser_pop_hit        ; Despawn laser (solid, lethal & weak all stop bolts)
 
 .update_laser_check_enemy:
-  ld a, (game_state)              ; Stage 2 checks meteors; Stage 1 checks enemies
-  cp STATE_STAGE2
-  jr z, .update_laser_check_meteor
-  call check_laser_enemy_collision ; Hit any enemy? (preserves BC; A = enemy idx if NZ)
+  call call_laser_hit_handler     ; Test stage sprite targets (preserves BC; NZ = hit)
   jr z, .update_laser_clear       ; No hit -> keep laser flying
-  call explode_enemy              ; Enemy A hit -> switch it to explosion (preserves BC)
-  jr .update_laser_pop_hit
-.update_laser_check_meteor:
-  call check_laser_meteor_collision ; Hit any Stage 2 meteor? (preserves BC; A = idx if NZ)
-  jr z, .update_laser_clear       ; No hit -> keep laser flying
-  call hit_meteor                 ; Meteor A hit -> explode & award +20 pts (preserves BC)
 .update_laser_pop_hit:
   pop de                          ; Restore player_laser_active pointer
   pop hl                          ; Restore SAT entry pointer
@@ -125,6 +117,25 @@ move_player_lasers:
   ret z                           ; Yes -> firing allowed
   dec (hl)                        ; Decrement cooldown by 1 frame
   ret                             ; Return to caller
+
+
+; ==============================================================================
+; Routine:      call_laser_hit_handler
+; Description:  Indirectly invokes the active stage's laser sprite-hit callback
+;               stored in (laser_hit_handler). Returns Z (miss) immediately if
+;               the pointer is 0.
+; Inputs:       D = Laser X coordinate (0..255)
+;               E = Laser SAT Y coordinate (actual_y - 1)
+;               (laser_hit_handler) = Stage callback address (or 0 for none)
+; Outputs:      Z flag = Set (Z) if no hit, Clear (NZ) if target hit & handled
+; Destroys:     A, DE, HL, IX (BC preserved by contract)
+; ==============================================================================
+call_laser_hit_handler:
+  ld hl, (laser_hit_handler)      ; Load per-stage sprite-hit callback
+  ld a, h
+  or l                            ; Pointer == 0?
+  ret z                           ; None registered -> return Z (miss)
+  jp (hl)                         ; Tail-call stage handler (D=X, E=SAT Y, BC preserved)
 
 
 ; ==============================================================================
