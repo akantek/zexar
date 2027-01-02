@@ -16,6 +16,10 @@ $(OUT_DIR)/zexar.rom: $(wildcard *.asm) | $(OUT_DIR)
 stage2: | $(OUT_DIR)
 	pasmo --equ START_STAGE2=1 $(PASMO_FLAGS) ${INCLUDES} rom.asm $(OUT_DIR)/zexar.rom $(OUT_DIR)/zexar.sym
 
+.PHONY: bonus1
+bonus1: | $(OUT_DIR)
+	pasmo --equ START_BONUS1=1 $(PASMO_FLAGS) ${INCLUDES} rom.asm $(OUT_DIR)/zexar.rom $(OUT_DIR)/zexar.sym
+
 .PHONY: clean
 clean:
 	rm -f $(OUT_DIR)/*.rom $(OUT_DIR)/*.bin $(OUT_DIR)/*.sym

@@ -114,7 +114,11 @@ intro:
 IF DEFINED START_STAGE2
   ld a, STATE_STAGE2              ; Debug build (--equ START_STAGE2=1): jump to stage 2
 ELSE
+IF DEFINED START_BONUS1
+  ld a, STATE_STAGE_BONUS_1       ; Debug build (--equ START_BONUS1=1): jump to bonus stage 1
+ELSE
   ld a, STATE_STAGE1              ; Next state after intro: start stage 1
+ENDIF
 ENDIF
   ld (game_state), a              ; Store next state for main_loop dispatcher
   ret                             ; Return cleanly to main_loop

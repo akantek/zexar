@@ -112,7 +112,7 @@ stage2:
   ld a, h
   or l
   jp nz, .stage2_loop             ; FX still playing -> keep advancing VBlank & FX
-  jp .stage2_won                  ; FX finished (fx_ptr == 0) -> transition to Won
+  jp .stage2_won                  ; FX finished (fx_ptr == 0) -> transition to Bonus Stage 1
 
 .stage2_run_entities:
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
@@ -150,9 +150,9 @@ stage2:
   jp .stage2_loop                 ; Continue Stage 2
 
 .stage2_won:
-  ld a, STATE_WON                 ; Declare game won -> transition to won.asm
+  ld a, STATE_STAGE_BONUS_1       ; Transition to Bonus Stage 1
   ld (game_state), a              ; Store next state for main_loop dispatcher
-  ret                             ; Return to main_loop -> dispatches won
+  ret                             ; Return to main_loop -> dispatches stage_bonus_1
 
 .stage2_player_hit_meteor:
   call explode_meteor             ; Explode collided meteor A (20f + 20f)
