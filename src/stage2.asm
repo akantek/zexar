@@ -4,7 +4,7 @@
 ; --- Stage 2 Sprite Configuration ---
 STAGE2_NUM_SPRITES:     equ 16    ; 2 player + 4 lasers + 10 meteor layers (5 meteors)
 STAGE2_PLAYER_START_X:  equ 20    ; Player start X coordinate
-STAGE2_PLAYER_START_Y:  equ 160   ; Player start Y coordinate (spans rows 168..183)
+STAGE2_PLAYER_START_Y:  equ 160   ; Player start Y coordinate (spans rows 160..175)
 STAGE2_PLAYER_MIN_Y:    equ 20    ; Top playfield ceiling (below scoreboard)
 STAGE2_METEOR0_START_X: equ 200   ; Meteor 0 start X coordinate (Y += 4)
 STAGE2_METEOR0_START_Y: equ 16    ; Meteor 0 start Y coordinate
@@ -25,17 +25,17 @@ stage2:
   ; --- 1. Blank Display & Disable Interrupts for Fast VRAM Writes ---
   call disable_display            ; Blank screen via DISSCR and leave DI set
 
-  ; --- 2. Load & Draw Stage 1 Screen Map + Bank 0 Scoreboard + Boss Tiles ---
+  ; --- 2. Load & Draw Stage 2 Screen Map + Bank 0 Scoreboard ---
   ld hl, stage2_screen            ; Address of compiled screenmap descriptor
   call draw_screen_map            ; Load Bank 0-2 patterns, colors, and VRAM_PNT
   call load_scoreboard            ; Load Bank 0 HUD digits & draw SCORE/HISCORE/REST
 
-  ; --- 3. Initialize Hardware Sprites for Stage 1 ---
-  ld hl, stage2_sprites_attributes_data ; Stage 1 sprite table (player, lasers, enemy)
-  ld a, STAGE2_NUM_SPRITES        ; Number of active stage 1 sprites
+  ; --- 3. Initialize Hardware Sprites for Stage 2 ---
+  ld hl, stage2_sprites_attributes_data ; Stage 2 sprite table (player, lasers, meteors)
+  ld a, STAGE2_NUM_SPRITES        ; Number of active Stage 2 sprites (16)
   call init_sprite_attributes     ; Populate shadow_sat and upload to VRAM_SAT
 
-  ; --- 4. Initialize scroll
+  ; --- 4. Initialize Bank 2 Scroll ---
   call reset_boss_state           ; Ensure boss_state = 0 so scroll's boss hooks no-op
   ld hl, stage2_screen_scroll2_init
   ld de, stage2_screen_scroll2_cols
@@ -59,8 +59,8 @@ stage2:
   ; ==========================================================================
   ; Phase: Render (VBlank-Only VRAM Updates)
   ; ==========================================================================
-  ld a, STAGE2_NUM_SPRITES            ; Number of active sprites to upload (17)
-  call load_sprite_attributes_rotated ; Upload SAT with slots 2..16 rotated per frame
+  ld a, STAGE2_NUM_SPRITES            ; Number of active sprites to upload (16)
+  call load_sprite_attributes_rotated ; Upload SAT with slots 2..15 rotated per frame
 
   ; Scroll
   ld a, (scroll_dirty)            ; Did Bank 2 scroll 1 tile left?
@@ -84,7 +84,7 @@ stage2:
 .stage2_update_entities:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
-  call update_meteor              ; Rotate & fall Stage 2 meteors (X -= 1, Y += 2)
+  call update_meteor              ; Rotate & move Stage 2 meteors (X -= 1, per-meteor Y speed)
   call move_player_lasers         ; Advance in-flight lasers (even during death delay)
 
   ld a, (player_alive)            ; Is player still alive?

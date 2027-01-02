@@ -4,14 +4,20 @@
 ; ==============================================================================
 ; RAM VARIABLES
 ; ==============================================================================
+
+; --- System & Main Loop ---
 old_htimi:              equ $C000                       ; 5 Bytes ($C000-$C004; $C005-$C009 reserved)
 vsync_flag:             equ $C00A                       ; 1 Byte
 frame_count:            equ vsync_flag + 1              ; 1 Byte
-game_state:             equ frame_count + 1             ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON)
+game_state:             equ frame_count + 1             ; 1 Byte (0=INTRO, 1=GAME_OVER, 2=STAGE1, 3=WON, 4=STAGE2)
+
+; --- Player & Intro State ---
 player_anim_frame:      equ game_state + 1              ; 1 Byte (walk counter 0..47; /8 selects ZEXAR1,2,3,4,3,2)
 player_state:           equ player_anim_frame + 1       ; 1 Byte (0=robot, 1=to_ship, 2=spaceship, 3=to_robot)
 player_transform_timer: equ player_state + 1            ; 1 Byte (frame counter during transformation)
 prev_keys:              equ player_transform_timer + 1  ; 1 Byte (previous frame keypad state for edge detect)
+
+; --- Intro Screen ---
 push_fire_timer:        equ prev_keys + 1               ; 1 Byte (frames since last "PUSH FIRE" blink toggle)
 push_fire_visible:      equ push_fire_timer + 1         ; 1 Byte (0 = hidden, 1 = shown)
 push_fire_dirty:        equ push_fire_visible + 1       ; 1 Byte (1 = redraw text during next VBlank)
@@ -20,6 +26,8 @@ intro_exit_timer:       equ push_fire_blink_rate + 1    ; 1 Byte (countdown fram
 title_shimmer_pos:      equ intro_exit_timer + 1        ; 1 Byte (diagonal glint step: 0..11 sweep, 12..47 pause)
 title_shimmer_timer:    equ title_shimmer_pos + 1       ; 1 Byte (frame divider for title shimmer speed)
 title_shimmer_dirty:    equ title_shimmer_timer + 1     ; 1 Byte (bit 0 = update Bank 0, bit 1 = update Bank 1)
+
+; --- Player Input, Lasers, Jump & Audio ---
 player_min_y:           equ title_shimmer_dirty + 1     ; 1 Byte (top screen Y clamp for move_player)
 curr_keys:              equ player_min_y + 1            ; 1 Byte (current frame keypad state from poll_keypad)
 player_laser_active:    equ curr_keys + 1               ; 4 Bytes: laser 0..3 state (0=idle, 1=right, 2=left)
@@ -29,9 +37,11 @@ player_facing:          equ sat_rotate_idx + 1          ; 1 Byte (0 = right, 1 =
 player_jump_idx:        equ player_facing + 1           ; 1 Byte (0 = not jumping, 1..23 = index into jump arc table)
 player_jump_vx:         equ player_jump_idx + 1         ; 1 Byte (committed jump horizontal velocity: -1, 0, +1)
 fx_ptr:                 equ player_jump_vx + 1          ; 2 Bytes: active FX stream pointer (0 = idle)
-enemy_anim_timer:       equ fx_ptr + 2                  ; 1 Byte (shared frame counter for enemy spin animation)
+
+; --- Enemies, Player Life & Stage 1 Cannons ---
+enemy_anim_timer:       equ fx_ptr + 2                  ; 1 Byte (shared frame counter for enemy/meteor animation)
 player_alive:           equ enemy_anim_timer + 1        ; 1 Byte (1 = alive, 0 = dead)
-player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left after death before Game Over)
+player_death_timer:     equ player_alive + 1            ; 1 Byte (frames left after death before restart/Game Over)
 enemy_state:            equ player_death_timer + 1      ; 5 Bytes: enemy 0..4 state (0=dead, 1=alive, 2=exploding)
 enemy_explode_timer:    equ enemy_state + 5             ; 5 Bytes: enemy 0..4 explosion countdown frames
 cannon_count:           equ enemy_explode_timer + 5     ; 1 Byte: active stage cannon count (0..CANNON_MAX)
@@ -39,11 +49,15 @@ cannon_dirty:           equ cannon_count + 1            ; 1 Byte: 1 = redraw dir
 cannon_flash_active:    equ cannon_dirty + 1            ; 1 Byte: 1 = any cannon currently flashing white
 cannon_flash_dirty:     equ cannon_flash_active + 1     ; 1 Byte: 1 = upload cannon CT palette in VBlank
 cannon_table:           equ cannon_flash_dirty + 1      ; 24 Bytes: 4 cannons x 6B (wcol, row, dir, hp, timer, dirty)
+
+; --- Scoreboard & Reserve Lives ---
 score:                  equ cannon_table + 24           ; 3 Bytes: packed BCD score (lo=00..99, mid=00..99, hi=00..09)
 hiscore:                equ score + 3                   ; 3 Bytes: packed BCD high score (persists across runs)
 score_dirty:            equ hiscore + 3                 ; 1 Byte (1 = redraw SCORE/HISCORE on next VBlank)
 enemy_shot_active:      equ score_dirty + 1             ; 1 Byte (ENEMY_SHOT_MAX: 0=idle, 1=right, 2=left)
 player_lives:           equ enemy_shot_active + 1       ; 1 Byte: packed BCD reserve lives (REST 02..00)
+
+; --- Stage 1 Waves & Boss ---
 stage1_wave:            equ player_lives + 1            ; 1 Byte: 0 = 5 spin enemies, 1 = space_enemy, 2 = boss
 boss_hp:                equ stage1_wave + 1             ; 1 Byte: boss hits left (10..0)
 boss_dirty:             equ boss_hp + 1                 ; 1 Byte: 1 = redraw/clear boss tiles in VBlank
@@ -65,11 +79,15 @@ boss_beam_top_row:      equ boss_beam_dirty + 1         ; 1 Byte: screen row of 
 boss_beam_top_col:      equ boss_beam_top_row + 1       ; 1 Byte: leftmost col of top arm beam (0..24)
 boss_beam_bot_row:      equ boss_beam_top_col + 1       ; 1 Byte: screen row of bottom arm beam
 boss_beam_bot_col:      equ boss_beam_bot_row + 1       ; 1 Byte: leftmost col of bottom arm beam (0..24)
+
+; --- Bank 2 Horizontal Scroll ---
 scroll_col:             equ boss_beam_bot_col + 1       ; 1 Byte: current Bank 2 scroll offset (0..max_col)
 scroll_timer:           equ scroll_col + 1              ; 1 Byte: frames left until next 1-tile scroll step
 scroll_dirty:           equ scroll_timer + 1            ; 1 Byte: 1 = upload scroll_bank2_pnt in VBlank
 scroll_src_ptr:         equ scroll_dirty + 1            ; 2 Bytes: pointer to next 8-byte incoming column
 scroll_max_col:         equ scroll_src_ptr + 2          ; 1 Byte: max scroll_col for active stage
+
+; --- Stage 2 Meteors ---
 meteor_frame:           equ scroll_max_col + 1          ; 1 Byte: current meteor rotation index (0..7)
 meteor_dirty:           equ meteor_frame + 1            ; 1 Byte: 1 = stream 64-byte meteor frame to VRAM_SPT
 meteor_table:           equ meteor_dirty + 1            ; 20 Bytes: 5 meteors x 4B (sat_x, ec_state, logical_y, explode_timer)
