@@ -24,13 +24,13 @@ STAGE2_BOSS_COL_TOP:   equ collision_map + stage2_boss_ANCHOR_Y * SCREEN_COLS + 
 ; ==============================================================================
 load_stage2_boss_tiles:
   ld de, STAGE2_BOSS_PGT_BANK1    ; Bank 1 PGT ($0C00) for row 15
-  call .s2b_upload_patterns
+  call upload_stage2_boss_patterns
   ld de, STAGE2_BOSS_PGT_BANK2    ; Bank 2 PGT ($1400) for rows 16..22
-  call .s2b_upload_patterns
+  call upload_stage2_boss_patterns
   ld de, STAGE2_BOSS_CT_BANK1     ; Bank 1 CT ($2C00)
-  call .s2b_upload_colors
+  call upload_stage2_boss_colors
   ld de, STAGE2_BOSS_CT_BANK2     ; Bank 2 CT ($3400)
-  jp .s2b_upload_colors
+  jp upload_stage2_boss_colors
 
 
 ; ==============================================================================
@@ -139,14 +139,14 @@ draw_stage2_boss:
 
 ; Streams 48 x 8-byte pattern blocks from stage2_boss_tiles to VRAM address DE.
 ; Call under DI. Destroys: A, BC, DE, HL, IX
-.s2b_upload_patterns:
+upload_stage2_boss_patterns:
   call set_vram_write_address     ; Latch VRAM destination DE
   ld ix, stage2_boss_tiles        ; Base of 6-byte tile descriptor table
   ld b, stage2_boss_TILE_COUNT    ; 48 tiles
 .s2b_pat_loop:
   ld l, (ix + 2)                  ; Pattern pointer low byte
   ld h, (ix + 3)                  ; Pattern pointer high byte
-  call .s2b_write_8_bytes         ; Stream 8 pattern bytes to VDP_DATA_PORT
+  call write_8_vram_bytes         ; Stream 8 pattern bytes to VDP_DATA_PORT
   ld de, BOSS_TILE_DESC_SIZE      ; Advance IX by 6 bytes
   add ix, de
   djnz .s2b_pat_loop
@@ -154,21 +154,21 @@ draw_stage2_boss:
 
 ; Streams 48 x 8-byte color blocks from stage2_boss_tiles to VRAM address DE.
 ; Call under DI. Destroys: A, BC, DE, HL, IX
-.s2b_upload_colors:
+upload_stage2_boss_colors:
   call set_vram_write_address     ; Latch VRAM destination DE
   ld ix, stage2_boss_tiles        ; Base of 6-byte tile descriptor table
   ld b, stage2_boss_TILE_COUNT    ; 48 tiles
 .s2b_col_loop:
   ld l, (ix + 4)                  ; Color pointer low byte
   ld h, (ix + 5)                  ; Color pointer high byte
-  call .s2b_write_8_bytes         ; Stream 8 color bytes to VDP_DATA_PORT
+  call write_8_vram_bytes         ; Stream 8 color bytes to VDP_DATA_PORT
   ld de, BOSS_TILE_DESC_SIZE      ; Advance IX by 6 bytes
   add ix, de
   djnz .s2b_col_loop
   ret
 
 ; Writes 8 bytes from (HL) to VDP_DATA_PORT. Preserves B and IX. Destroys: A, C, HL
-.s2b_write_8_bytes:
+write_8_vram_bytes:
   push bc                         ; Preserve outer tile loop counter B
   ld b, 8                         ; 8 bytes per 8x8 tile
   ld c, VDP_DATA_PORT

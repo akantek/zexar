@@ -78,16 +78,16 @@ update_scroll:
 
   ld ix, (scroll_src_ptr)         ; IX = pointer to next 8-byte incoming column
   push ix                         ; Save pointer for collision_map pass
-  call .scroll_shift_bank2_pnt    ; Shift scroll_bank2_pnt & fill col 31 (IX += 8)
+  call scroll_shift_bank2_pnt     ; Shift scroll_bank2_pnt & fill col 31 (IX += 8)
   ld (scroll_src_ptr), ix         ; Save pointer to following column
   pop ix                          ; Restore same 8-byte column for collision lookup
-  call .scroll_shift_bank2_col    ; Shift collision_map Bank 2 & fill col 31
+  call scroll_shift_bank2_col     ; Shift collision_map Bank 2 & fill col 31
 
   ld a, 1
   ld (scroll_dirty), a            ; Queue VBlank upload of scroll_bank2_pnt
 
   call boss_after_bank2_scroll    ; Re-stamp boss/beam collision & queue redraw
-  jp .scroll_push_player          ; Keep spaceship from getting trapped inside scrolled tile
+  jp scroll_push_player           ; Keep spaceship from getting trapped inside scrolled tile
 
 
 ; ==============================================================================
@@ -121,7 +121,7 @@ draw_scroll_bank2:
 ; player left by 1 tile (8 px) in sync with the scroll. If pushed off the left
 ; screen edge (X < 8) or crushed against another solid tile, kill the player.
 ; Destroys: A, DE, HL
-.scroll_push_player:
+scroll_push_player:
   ld a, (sprite0_x)
   ld d, a                         ; D = current player X
   ld a, (sprite0_y)
@@ -150,7 +150,7 @@ draw_scroll_bank2:
 ; Shifts all 8 rows of scroll_bank2_pnt ($C800) left by 1 byte and writes the
 ; 8 incoming tile IDs from (IX..IX+7) into column 31. Advances IX by +8.
 ; Destroys: A, BC, DE, HL, IX
-.scroll_shift_bank2_pnt:
+scroll_shift_bank2_pnt:
   ld de, scroll_bank2_pnt         ; Start at Bank 2 Row 0, Col 0 ($C800)
   ld a, SCROLL_BANK_ROWS          ; 8 rows
 .scroll_pnt_row:
@@ -173,7 +173,7 @@ draw_scroll_bank2:
 ; column 31 by translating each incoming tile ID (IX..IX+7) via bank_flag_lut
 ; Bank 2 ($C700). Advances IX by +8.
 ; Destroys: A, BC, DE, HL, IX
-.scroll_shift_bank2_col:
+scroll_shift_bank2_col:
   ld de, COLLISION_MAP_BANK2      ; Start at Bank 2 Row 0, Col 0 ($C400)
   ld a, SCROLL_BANK_ROWS          ; 8 rows
 .scroll_col_row:

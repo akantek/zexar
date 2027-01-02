@@ -152,19 +152,19 @@ load_push_fire_font:
   ; --- 2. Colors: Same 8-Row Gradient for Every Glyph ---
   ld de, VRAM_CT_BANK2 + ASCII_A * 8 ; Destination: Bank 2 CT slot 65
   ld b, 26                        ; 26 letters
-  call .load_push_fire_font_colors ; Write colors for A-Z
+  call load_push_fire_font_colors  ; Write colors for A-Z
 
   ld de, VRAM_CT_BANK2 + ASCII_UNDERSCORE * 8 ; Destination: Bank 2 CT slot 95
   ld b, 1                         ; 1 glyph
-  call .load_push_fire_font_colors ; Write colors for underscore
+  call load_push_fire_font_colors  ; Write colors for underscore
 
   ld de, VRAM_CT_BANK2 + ASCII_SPACE * 8 ; Destination: Bank 2 CT slot 32
   ld b, 1                         ; 1 glyph
-  call .load_push_fire_font_colors ; Write colors for space
+  call load_push_fire_font_colors  ; Write colors for space
   ret                             ; Return to caller
 
 ; Internal helper: writes push_fire_color to B consecutive glyphs at VRAM DE.
-.load_push_fire_font_colors:
+load_push_fire_font_colors:
   call set_vram_write_address     ; Point VDP at Color Table address DE
 .load_push_fire_font_glyph:
   push bc                         ; Save remaining glyph count
@@ -330,13 +330,13 @@ intro_player:
   ; --- 2. Advance Screen X (+1 px robot/transforming, +2 px spaceship) ---
   call get_player_speed           ; B = 1 (robot/transforming) or 2 (spaceship)
 .intro_player_move_loop:
-  call .intro_player_step_right   ; Move +1 pixel right with smooth -16 EC wrap
+  call intro_player_step_right    ; Move +1 pixel right with smooth -16 EC wrap
   djnz .intro_player_move_loop    ; Repeat for remaining pixels this frame
   ret                             ; Return to intro loop
 
 ; Internal helper: advances both stacked sprites +1 pixel right using Early Clock.
 ; Destroys: A (preserves B)
-.intro_player_step_right:
+intro_player_step_right:
   ld a, (sprite0_color)           ; Read color + EC byte of armor sprite
   bit SPRITE_EC_BIT, a            ; Is Early Clock active (screen X in -16..-1)?
   jr nz, .intro_player_ec_on      ; Yes -> advance within EC=1 range (16..31)
@@ -429,15 +429,15 @@ update_intro_stars:
 init_title_shimmer:
   ; --- 1. Upload 9 Copies of the 7 ZEXAR Patterns to Bank 0 & Bank 1 PGT ---
   ld de, VRAM_PGT_BANK0 + SHIMMER_BASE_TILE * 8 ; Bank 0 clone patterns ($0200)
-  call .init_shimmer_bank_pgt     ; Copy 9 x 7 patterns to Bank 0
+  call init_shimmer_bank_pgt      ; Copy 9 x 7 patterns to Bank 0
   ld de, VRAM_PGT_BANK1 + SHIMMER_BASE_TILE * 8 ; Bank 1 clone patterns ($0A00)
-  call .init_shimmer_bank_pgt     ; Copy 9 x 7 patterns to Bank 1
+  call init_shimmer_bank_pgt      ; Copy 9 x 7 patterns to Bank 1
 
   ; --- 2. Initialize Bank 0 & Bank 1 Clone Color Tables to Base Stripes ---
   ld de, VRAM_CT_BANK0 + SHIMMER_BASE_TILE * 8  ; Bank 0 clone colors ($2200)
-  call .init_shimmer_bank_ct      ; Fill 63 tiles with LIGHT_BLUE/GRAY stripes
+  call init_shimmer_bank_ct       ; Fill 63 tiles with LIGHT_BLUE/GRAY stripes
   ld de, VRAM_CT_BANK1 + SHIMMER_BASE_TILE * 8  ; Bank 1 clone colors ($2A00)
-  call .init_shimmer_bank_ct      ; Fill 63 tiles with LIGHT_BLUE/GRAY stripes
+  call init_shimmer_bank_ct       ; Fill 63 tiles with LIGHT_BLUE/GRAY stripes
 
   ; --- 3. Remap ZEXAR Letter Cells (Rows 6..10, Cols 1..30) in VRAM_PNT ---
   ld hl, VRAM_PNT + TITLE_FIRST_ROW * SCREEN_COLS + TITLE_FIRST_COL
@@ -497,7 +497,7 @@ init_title_shimmer:
   ret                             ; Return to intro
 
 ; Internal helper: latches DE and writes 9 copies of the 7 ZEXAR patterns.
-.init_shimmer_bank_pgt:
+init_shimmer_bank_pgt:
   call set_vram_write_address     ; Point VDP at Pattern Table address DE
 
   ld d, SHIMMER_NUM_BANDS         ; 9 bands to populate
@@ -522,7 +522,7 @@ init_title_shimmer:
   ret                             ; Return to init_title_shimmer
 
 ; Internal helper: fills 63 consecutive CT tiles at DE with base stripes.
-.init_shimmer_bank_ct:
+init_shimmer_bank_ct:
   call set_vram_write_address     ; Point VDP at Color Table address DE
 
   ld d, SHIMMER_NUM_BANDS * TITLE_LETTER_COUNT ; 63 tiles total
@@ -595,34 +595,34 @@ draw_title_shimmer:
   ; Band p: leading WHITE halo
   push af                         ; Save p
   ld hl, title_shimmer_white_color
-  call .paint_shimmer_band        ; Paint band p if 0 <= p < 9
+  call paint_shimmer_band         ; Paint band p if 0 <= p < 9
   pop af                          ; Restore p
 
   ; Band p - 1: bright LIGHT_YELLOW core
   dec a                           ; A = p - 1
   push af                         ; Save p - 1
   ld hl, title_shimmer_glint_color
-  call .paint_shimmer_band        ; Paint band p - 1 if 0 <= p - 1 < 9
+  call paint_shimmer_band         ; Paint band p - 1 if 0 <= p - 1 < 9
   pop af                          ; Restore p - 1
 
   ; Band p - 2: trailing WHITE halo
   dec a                           ; A = p - 2
   push af                         ; Save p - 2
   ld hl, title_shimmer_white_color
-  call .paint_shimmer_band        ; Paint band p - 2 if 0 <= p - 2 < 9
+  call paint_shimmer_band         ; Paint band p - 2 if 0 <= p - 2 < 9
   pop af                          ; Restore p - 2
 
   ; Band p - 3: restore cool LIGHT_BLUE/GRAY base stripes
   dec a                           ; A = p - 3
   ld hl, title_shimmer_base_color
-  call .paint_shimmer_band        ; Paint band p - 3 if 0 <= p - 3 < 9
+  call paint_shimmer_band         ; Paint band p - 3 if 0 <= p - 3 < 9
 
   ei                              ; Re-enable interrupts after VDP writes
   ret                             ; Return to intro render phase
 
 ; Internal helper: writes 8-byte palette at HL to all 7 tiles of band A
 ; (if 0 <= A < 9) inside bank Color Table base DE. Preserves DE.
-.paint_shimmer_band:
+paint_shimmer_band:
   cp SHIMMER_NUM_BANDS            ; Band out of range (< 0 wraps to >= 253, >= 9)?
   ret nc                          ; Out of range -> skip
 

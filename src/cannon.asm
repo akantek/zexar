@@ -107,7 +107,7 @@ hit_cannon:
 
 .hit_cannon_loop:
   ; Skip off-screen, destroyed (hp == 0), or currently flashed (timer > 0) cannons
-  call .get_cannon_screen_col     ; A = screen_col (0..30), NC if visible
+  call get_cannon_screen_col      ; A = screen_col (0..30), NC if visible
   jr c, .hit_cannon_next
   ld c, a                         ; Save screen_col (0..30) in C
   ld a, (ix + CANNON_OFF_HP)
@@ -168,11 +168,11 @@ hit_cannon:
 
 .hit_cannon_explode:
   ld a, c                         ; A = screen_col (0..30)
-  call .clear_cannon_collision    ; Clear 2x2 collision_map cells to TILE_PASSABLE
+  call clear_cannon_collision     ; Clear 2x2 collision_map cells to TILE_PASSABLE
   ld (ix + CANNON_OFF_TIMER), CANNON_EXPLODE_FRAMES ; Show explosion for 20 frames
   ld (ix + CANNON_OFF_DIR), CANNON_DIR_EXPLODING    ; Select explosion tiles ($1C..$1F)
   ld a, c                         ; A = screen_col (0..30)
-  call .stamp_cannon_to_shadow    ; Write explosion tiles to scroll_bank2_pnt & queue VBlank
+  call stamp_cannon_to_shadow     ; Write explosion tiles to scroll_bank2_pnt & queue VBlank
   call cannon_explosion_fx        ; Play non-blocking "Dry Thump" FX
   ld a, SCORE_ENEMY_POINTS        ; Award +10 points (packed BCD)
   call add_score                  ; Update score & hiscore
@@ -207,7 +207,7 @@ update_cannon:
 .update_cannon_loop:
   push bc                         ; Save loop counter (B) and any_flashing (C)
 
-  call .get_cannon_screen_col     ; A = screen_col (0..30), NC if fully visible
+  call get_cannon_screen_col      ; A = screen_col (0..30), NC if fully visible
   jr nc, .update_cannon_visible
 
   ; Off-screen: only tick down any leftover flash timer so palette restores
@@ -238,7 +238,7 @@ update_cannon:
   jp nz, .update_cannon_next      ; Keep showing explosion tiles
   ld (ix + CANNON_OFF_DIR), CANNON_DIR_DEAD
   ld a, d                         ; A = screen_col
-  call .stamp_cannon_to_shadow    ; Clear 2x2 tiles in shadow RAM & queue VBlank
+  call stamp_cannon_to_shadow     ; Clear 2x2 tiles in shadow RAM & queue VBlank
   jp .update_cannon_next
 
 .update_cannon_alive:
@@ -407,7 +407,7 @@ update_cannon_facing:
   ret z                           ; Unchanged -> nothing to update
   ld (ix + CANNON_OFF_DIR), b     ; Store new orientation
   ld a, d                         ; A = screen_col (0..30)
-  jp .stamp_cannon_to_shadow      ; Stamp into scroll_bank2_pnt & queue VBlank
+  jp stamp_cannon_to_shadow       ; Stamp into scroll_bank2_pnt & queue VBlank
 
 
 ; ==============================================================================
@@ -530,11 +530,11 @@ draw_cannon:
   jr z, .draw_cannon_next
   ld (ix + CANNON_OFF_DIRTY), 0   ; Clear per-cannon dirty flag
 
-  call .get_cannon_screen_col     ; A = screen_col (0..30), NC if visible
+  call get_cannon_screen_col      ; A = screen_col (0..30), NC if visible
   jr c, .draw_cannon_next         ; Scrolled off-screen -> skip VRAM write
 
   push bc                         ; Save loop counter B
-  call .calc_cannon_bank2_off     ; A = Bank 2 offset (0..222)
+  call calc_cannon_bank2_off      ; A = Bank 2 offset (0..222)
   ld e, a
   ld d, VRAM_PNT_BANK2 >> 8       ; DE = VRAM_PNT address of top-left tile ($1A00 + off)
 
@@ -615,7 +615,7 @@ draw_cannon_color:
 ; Outputs:  A = screen_col (0..30) and Carry CLEAR (NC) if fully on screen;
 ;           Carry SET (C) if off-screen (< 0 or >= 31).
 ; Destroys: A (preserves BC, DE, HL, IX)
-.get_cannon_screen_col:
+get_cannon_screen_col:
   ld a, (ix + CANNON_OFF_WORLD_COL)
   push hl
   ld hl, scroll_col
@@ -632,7 +632,7 @@ draw_cannon_color:
 ; Inputs:   A = screen_col (0..30), IX = cannon
 ; Outputs:  A = ((row - 16) * 32) + screen_col
 ; Destroys: A, B (preserves C, DE, HL, IX)
-.calc_cannon_bank2_off:
+calc_cannon_bank2_off:
   ld b, a                         ; B = screen_col (0..30)
   ld a, (ix + CANNON_OFF_ROW)     ; A = screen row (16..22)
   sub BANK2_FIRST_ROW             ; Bank 2 local row (0..6)
@@ -646,8 +646,8 @@ draw_cannon_color:
 ; screen_col A, and sets OFF_DIRTY = 1 and cannon_dirty = 1 for VBlank VRAM sync.
 ; Inputs:   A = screen_col (0..30), IX = cannon
 ; Destroys: A, B, DE, HL (preserves C, IX)
-.stamp_cannon_to_shadow:
-  call .calc_cannon_bank2_off     ; A = Bank 2 byte offset (0..222)
+stamp_cannon_to_shadow:
+  call calc_cannon_bank2_off      ; A = Bank 2 byte offset (0..222)
   ld e, a
   ld d, scroll_bank2_pnt >> 8     ; DE = &scroll_bank2_pnt[row][col] ($C800 + off)
 
@@ -685,8 +685,8 @@ draw_cannon_color:
 ; Clears cannon IX's 2x2 collision_map cells in Bank 2 ($C400) to TILE_PASSABLE.
 ; Inputs:   A = screen_col (0..30), IX = cannon
 ; Destroys: A, B, HL (preserves C, DE, IX)
-.clear_cannon_collision:
-  call .calc_cannon_bank2_off     ; A = Bank 2 byte offset (0..222)
+clear_cannon_collision:
+  call calc_cannon_bank2_off      ; A = Bank 2 byte offset (0..222)
   ld l, a
   ld h, COLLISION_MAP_BANK2 >> 8  ; HL = &collision_map[row][col] ($C400 + off)
   xor a                           ; TILE_PASSABLE ($00)

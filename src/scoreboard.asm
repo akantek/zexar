@@ -168,19 +168,19 @@ draw_scoreboard_raw:
 
   ld hl, score                    ; Source: 3-byte packed BCD score
   ld de, SCORE_VRAM               ; Destination: row 2, column 2
-  call .write_bcd_5               ; Write 5 SCORE digits
+  call write_bcd_5                ; Write 5 SCORE digits
 
   ld hl, hiscore                  ; Source: 3-byte packed BCD hiscore
   ld de, HISCORE_VRAM             ; Destination: row 2, column 11
-  call .write_bcd_5               ; Write 5 HISCORE digits
+  call write_bcd_5                ; Write 5 HISCORE digits
 
   ld de, REST_VRAM                ; Destination: row 2, column 28
   call set_vram_write_address     ; Latch VRAM write address DE
   ld a, (player_lives)            ; Load packed BCD reserve lives (00..99)
-  jp .write_bcd_2                 ; Write 2 REST digits and return
+  jp write_bcd_2                  ; Write 2 REST digits and return
 
 ; Internal helper: writes 3-byte packed BCD at (HL) as 5 ASCII digits to VRAM DE.
-.write_bcd_5:
+write_bcd_5:
   call set_vram_write_address     ; Latch VRAM write address DE
   inc hl                          ; Point to score[1]
   inc hl                          ; Point to score[2] (ten-thousands: 0..9)
@@ -189,13 +189,13 @@ draw_scoreboard_raw:
   out (VDP_DATA_PORT), a          ; Write ten-thousands digit
   dec hl                          ; Point to score[1] (thousands & hundreds)
   ld a, (hl)                      ; Load thousands/hundreds byte
-  call .write_bcd_2               ; Write thousands & hundreds digits
+  call write_bcd_2                ; Write thousands & hundreds digits
   dec hl                          ; Point to score[0] (tens & ones)
   ld a, (hl)                      ; Load tens/ones byte
-  ; Fall through into .write_bcd_2 to write tens & ones digits
+  ; Fall through into write_bcd_2 to write tens & ones digits
 
 ; Internal helper: outputs high nibble then low nibble of A as ASCII '0'-'9'.
-.write_bcd_2:
+write_bcd_2:
   push af                         ; Preserve low nibble
   rrca                            ; Shift high nibble into bits 0..3
   rrca

@@ -154,7 +154,7 @@ move_enemy_shots:
 
   ; --- 3. Test 2x2 Shot Box Against TILE_SOLID (Ignores TILE_LETHAL) ---
   push hl                         ; Save &spriteN_y across solid check
-  call .check_shot_solid          ; Z = clear, NZ = hit TILE_SOLID
+  call check_shot_solid           ; Z = clear, NZ = hit TILE_SOLID
   pop hl                          ; Restore &spriteN_y (flags untouched)
   pop de                          ; Restore enemy_shot_active pointer (flags untouched)
   pop bc                          ; Restore loop counter B (flags untouched)
@@ -184,7 +184,7 @@ move_enemy_shots:
 ; against TILE_SOLID ($01), safely skipping off-screen edge corners.
 ; Outputs: Z = clear, NZ = hit TILE_SOLID
 ; Destroys: A, DE, HL (preserves BC)
-.check_shot_solid:
+check_shot_solid:
   push bc                         ; Preserve caller's BC
   ld b, d                         ; B = shot base X
   ld c, e                         ; C = shot base screen Y

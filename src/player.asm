@@ -179,7 +179,7 @@ move_player:
   ld c, a                         ; C = previous frame key state for edge detect
 
   ; --- 1. Handle SHIFT Transformation State Machine (Preserves B) ---
-  call .move_player_transform     ; Advance active transform or start on SHIFT edge
+  call move_player_transform      ; Advance active transform or start on SHIFT edge
 
   ; --- 2. Dispatch Robot (Jump + Ground Walk) vs Spaceship/Transform (8-Way) ---
   ld a, (player_state)            ; Load current player form/state
@@ -192,14 +192,14 @@ move_player:
   bit KEY_DOWN_BIT, b             ; Up is pressed -> check if Down is also pressed
   jr z, .move_player_horizontal   ; Both Up + Down pressed -> ignore vertical input
   ld a, -1                        ; Delta = -1 pixel per step (move up)
-  call .move_player_step_y        ; Move 1 px (transforming) or 2 px (spaceship)
+  call move_player_step_y         ; Move 1 px (transforming) or 2 px (spaceship)
   jr .move_player_horizontal      ; Up handled; proceed to horizontal axis
 
 .move_player_check_down:
   bit KEY_DOWN_BIT, b             ; Up not pressed; test Down Arrow bit (Z = pressed)
   jr nz, .move_player_horizontal  ; Neither Up nor Down pressed -> check horizontal
   ld a, 1                         ; Delta = +1 pixel per step (move down)
-  call .move_player_step_y        ; Move 1 px (transforming) or 2 px (spaceship)
+  call move_player_step_y         ; Move 1 px (transforming) or 2 px (spaceship)
   jr .move_player_horizontal      ; Proceed to horizontal axis
 
   ; --- 3b. Robot Mode: Jump Arc & Grounded Jump Trigger ---
@@ -213,7 +213,7 @@ move_player:
   jr nz, .move_player_horizontal  ; Not pressed -> normal ground horizontal walk
   bit KEY_UP_BIT, c               ; Was UP already held last frame (Z = held)?
   jr z, .move_player_horizontal   ; Still held -> ignore until released
-  call .is_player_grounded        ; Is 1 px below feet solid (NZ = grounded)?
+  call is_player_grounded         ; Is 1 px below feet solid (NZ = grounded)?
   jr z, .move_player_horizontal   ; Airborne -> cannot jump in mid-air
 
   ; Commit takeoff jump velocity from LEFT/RIGHT (0 = straight up)
@@ -240,7 +240,7 @@ move_player:
   ld (player_facing), a           ; Store facing direction
 
 .jump_start_set_pose:
-  call .set_robot_facing_pose     ; Freeze on static ZEXAR1 pose matching facing
+  call set_robot_facing_pose      ; Freeze on static ZEXAR1 pose matching facing
   jp .update_robot_jump           ; Execute first takeoff frame immediately
 
 .move_player_horizontal:
@@ -260,7 +260,7 @@ move_player:
 
 .move_player_left_move:
   ld a, -1                        ; Delta = -1 pixel per step (move left)
-  jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
+  jp move_player_step_x           ; Move 1 px (robot) or 2 px (spaceship) & return
 
 .move_player_check_right:
   bit KEY_RIGHT_BIT, b            ; Left not pressed; test Right Arrow (Z = pressed)
@@ -276,7 +276,7 @@ move_player:
 
 .move_player_right_move:
   ld a, 1                         ; Delta = +1 pixel per step (move right)
-  jp .move_player_step_x          ; Move 1 px (robot) or 2 px (spaceship) & return
+  jp move_player_step_x           ; Move 1 px (robot) or 2 px (spaceship) & return
 
 ; Internal helper: updates an active robot jump using player_jump_arc_table.
 ; Allows turning left/right mid-air (static pose, no walk animation) without
@@ -291,7 +291,7 @@ move_player:
   jr z, .jump_step_arc            ; Yes -> keep current facing
   ld a, PLAYER_FACING_LEFT        ; Turn left mid-air
   ld (player_facing), a           ; Update facing for directional lasers
-  call .set_robot_facing_pose     ; Show static left-facing pose (no walk anim)
+  call set_robot_facing_pose      ; Show static left-facing pose (no walk anim)
   jr .jump_step_arc               ; Proceed to jump trajectory
 
 .jump_turn_check_right:
@@ -299,7 +299,7 @@ move_player:
   jr nz, .jump_step_arc           ; Neither pressed -> keep current facing
   xor a                           ; A = PLAYER_FACING_RIGHT (0)
   ld (player_facing), a           ; Update facing for directional lasers
-  call .set_robot_facing_pose     ; Show static right-facing pose (no walk anim)
+  call set_robot_facing_pose      ; Show static right-facing pose (no walk anim)
 
 .jump_step_arc:
   ; --- 2. Read Next Signed Y Delta From Lookup Table ---
@@ -396,7 +396,7 @@ move_player:
 ; (solid tile or bottom screen edge 1 px below feet).
 ; Outputs:  NZ = grounded (blocked below), Z = airborne (clear below)
 ; Destroys: A, DE, HL (preserves BC)
-.is_player_grounded:
+is_player_grounded:
   ld a, (sprite0_x)               ; Current X coordinate
   ld d, a                         ; D = X
   ld a, (sprite0_y)               ; Current SAT Y coordinate
@@ -407,7 +407,7 @@ move_player:
 ; Internal helper: sets static ZEXAR1 pose (no walk animation) matching
 ; player_facing (0 = right, 1 = left).
 ; Destroys: A (preserves BC, DE, HL)
-.set_robot_facing_pose:
+set_robot_facing_pose:
   ld a, (player_facing)           ; Load facing direction (0=right, 1=left)
   or a                            ; Facing right?
   jr nz, .set_robot_pose_left     ; No -> load left-facing static pose
@@ -443,7 +443,7 @@ get_player_speed:
 ; so spaceship stops flush against walls and screen edges without tunneling.
 ; Inputs:   A = per-step Y delta (-1 = up, +1 = down), B = keypad bitmask
 ; Destroys: A, C, DE, HL (preserves B)
-.move_player_step_y:
+move_player_step_y:
   push bc                         ; Preserve caller's keypad bitmask in B
   ld c, a                         ; C = per-step Y delta (-1 or +1)
   call get_player_speed           ; B = step count (1 = robot, 2 = spaceship)
@@ -472,7 +472,7 @@ get_player_speed:
 ; so spaceship stops flush against walls and screen edges without tunneling.
 ; Inputs:   A = per-step X delta (-1 = left, +1 = right)
 ; Destroys: A, BC, DE, HL
-.move_player_step_x:
+move_player_step_x:
   ld c, a                         ; C = per-step X delta (-1 or +1)
   call get_player_speed           ; B = step count (1 = robot, 2 = spaceship)
 .move_player_step_x_loop:
@@ -493,7 +493,7 @@ get_player_speed:
 ; Internal helper: handles SHIFT edge triggers and transformation timers.
 ; Inputs:   B = current key state, C = previous key state
 ; Destroys: A (preserves B)
-.move_player_transform:
+move_player_transform:
   ld a, (player_state)            ; Load current player state (0..3)
   cp PLAYER_STATE_ROBOT           ; In robot mode?
   jr z, .move_player_tx_robot     ; Yes -> check SHIFT to start robot->ship
@@ -531,7 +531,7 @@ start_player_to_ship:
   ld (player_transform_timer), a  ; Reset transformation timer to 0
   ld (player_jump_idx), a         ; Cancel any active robot jump on transform
   ld (player_jump_vx), a          ; Clear committed jump horizontal velocity
-.set_player_transformer1:
+set_player_transformer1:
   ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_ARMOR ; Select transformer1 armor pattern
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
   ld a, SPRITE_ZEX_TRANSFORMER1_RIGHT_TRIM  ; Select transformer1 trim pattern
@@ -550,7 +550,7 @@ start_player_to_robot:
   ld (player_state), a            ; Save new state in RAM
   xor a                           ; A = 0
   ld (player_transform_timer), a  ; Reset transformation timer to 0
-.set_player_transformer2:
+set_player_transformer2:
   ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_ARMOR ; Select transformer2 armor pattern
   ld (sprite0_pat), a             ; Update Sprite 0 pattern in shadow_sat
   ld a, SPRITE_ZEX_TRANSFORMER2_RIGHT_TRIM  ; Select transformer2 trim pattern
@@ -577,7 +577,7 @@ tick_player_transform:
   inc a                           ; Advance timer by 1 frame
   ld (player_transform_timer), a  ; Store updated timer
   cp TRANSFORM_TO_ROBOT_STEP      ; Reached 4 frames (end of transformer2)?
-  jr z, .set_player_transformer1  ; Yes -> switch to transformer1 for 4 frames
+  jr z, set_player_transformer1   ; Yes -> switch to transformer1 for 4 frames
   cp TRANSFORM_TO_ROBOT_DONE      ; Reached 8 frames (end of transformer1)?
   ret nz                          ; Not done yet -> keep current transform pattern
 
@@ -597,7 +597,7 @@ tick_player_transform:
   inc a                           ; Advance timer by 1 frame
   ld (player_transform_timer), a  ; Store updated timer
   cp TRANSFORM_TO_SHIP_STEP       ; Reached 8 frames (end of transformer1)?
-  jr z, .set_player_transformer2  ; Yes -> switch to transformer2 for 8 frames
+  jr z, set_player_transformer2   ; Yes -> switch to transformer2 for 8 frames
   cp TRANSFORM_TO_SHIP_DONE       ; Reached 16 frames (end of transformer2)?
   ret nz                          ; Not done yet -> keep current transform pattern
 

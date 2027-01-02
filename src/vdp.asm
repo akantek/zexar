@@ -232,7 +232,7 @@ draw_screen_map:
   push hl                         ; Save descriptor pointer on stack
   ld h, (hl)                      ; Read high byte of pattern_ptr
   ld l, a                         ; HL = pattern_ptr in ROM
-  call .draw_screen_map_copy_8    ; Copy 8 pattern bytes to VRAM address DE
+  call draw_screen_map_copy_8     ; Copy 8 pattern bytes to VRAM address DE
   pop hl                          ; Restore descriptor pointer
   inc hl                          ; Advance to color_ptr low byte
 
@@ -243,7 +243,7 @@ draw_screen_map:
   push hl                         ; Save descriptor pointer on stack
   ld h, (hl)                      ; Read high byte of color_ptr
   ld l, a                         ; HL = color_ptr in ROM
-  call .draw_screen_map_copy_8    ; Copy 8 color bytes to VRAM address DE
+  call draw_screen_map_copy_8     ; Copy 8 color bytes to VRAM address DE
   pop hl                          ; Restore descriptor pointer
   inc hl                          ; Advance to next 6-byte tile entry
 
@@ -288,7 +288,7 @@ draw_screen_map:
 
   ret                             ; Return to caller
 
-.draw_screen_map_copy_8:
+draw_screen_map_copy_8:
   call set_vram_write_address     ; Point VDP at destination DE
   ld b, 8                         ; 8 bytes per tile (pattern or 8-row color block)
   ld c, VDP_DATA_PORT             ; VDP data port ($98) for OTIR

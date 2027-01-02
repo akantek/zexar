@@ -120,7 +120,7 @@ load_text_font:
   add hl, de                      ;
   ex de, hl                       ; DE = CT address of '0'
   ld b, TEXT_NUM_DIGITS           ; 10 glyphs
-  call .load_text_font_colors     ; Color 0-9
+  call load_text_font_colors      ; Color 0-9
 
   pop de                          ; DE = bank CT base
   push de                         ;
@@ -128,7 +128,7 @@ load_text_font:
   add hl, de                      ;
   ex de, hl                       ; DE = CT address of 'A'
   ld b, TEXT_NUM_LETTERS          ; 26 glyphs
-  call .load_text_font_colors     ; Color A-Z
+  call load_text_font_colors      ; Color A-Z
 
   pop de                          ; DE = bank CT base
   ld hl, ASCII_SPACE * 8          ;
@@ -138,7 +138,7 @@ load_text_font:
   ; Fall through: color space and return
 
 ; Internal helper: writes text_font_color to B consecutive glyphs at VRAM DE.
-.load_text_font_colors:
+load_text_font_colors:
   call set_vram_write_address     ; Point VDP at Color Table address DE
 .load_text_font_glyph:
   push bc                         ; Save remaining glyph count
@@ -177,7 +177,7 @@ load_digits_font:
   add hl, de                      ;
   ex de, hl                       ; DE = CT address of '0'
   ld b, TEXT_NUM_DIGITS           ; 10 digit glyphs
-  jp .load_text_font_colors       ; Color 0-9 and return
+  jp load_text_font_colors        ; Color 0-9 and return
 
 
 ; ==============================================================================

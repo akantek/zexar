@@ -80,18 +80,18 @@ reset_boss_state:
 ; ==============================================================================
 load_boss_tiles:
   ld de, BOSS_PGT_BANK0           ; Upload patterns to Bank 0 PGT ($0400)
-  call .upload_boss_patterns
+  call upload_boss_patterns
   ld de, BOSS_PGT_BANK1           ; Upload patterns to Bank 1 PGT ($0C00)
-  call .upload_boss_patterns
+  call upload_boss_patterns
   ld de, BOSS_PGT_BANK2           ; Upload patterns to Bank 2 PGT ($1400)
-  call .upload_boss_patterns
+  call upload_boss_patterns
   ld de, BOSS_CT_BANK0            ; Upload normal palettes to Bank 0 CT ($2400)
-  call .upload_boss_normal_colors
+  call upload_boss_normal_colors
   ld de, BOSS_CT_BANK1            ; Upload normal palettes to Bank 1 CT ($2C00)
-  call .upload_boss_normal_colors
+  call upload_boss_normal_colors
   ld de, BOSS_CT_BANK2            ; Upload normal palettes to Bank 2 CT ($3400)
-  call .upload_boss_normal_colors
-  jp .upload_boss_laser_tile      ; Upload boss_laser ($8A, RED/BLACK) to Banks 0-2 & return
+  call upload_boss_normal_colors
+  jp upload_boss_laser_tile       ; Upload boss_laser ($8A, RED/BLACK) to Banks 0-2 & return
 
 
 ; ==============================================================================
@@ -130,7 +130,7 @@ spawn_stage1_boss:
   ld (boss_prev_frame), a
   ld a, 1
   ld (boss_dirty), a              ; Queue draw_boss on next VBlank
-  jp .stamp_boss_collision        ; Mirror visible boss tiles into collision_map
+  jp stamp_boss_collision         ; Mirror visible boss tiles into collision_map
 
 
 ; ==============================================================================
@@ -174,8 +174,8 @@ hit_boss:
   push de                         ; Preserve caller's DE
   ld a, (boss_beam_active)        ; Erase active twin beams if firing when defeated
   or a
-  call nz, .stop_boss_beam
-  call .clear_boss_collision      ; Clear boss tiles from collision_map
+  call nz, stop_boss_beam
+  call clear_boss_collision       ; Clear boss tiles from collision_map
   pop de
   pop bc
   ld a, BOSS_FRAME_CLEAR          ; Signal draw_boss to erase previous tiles only
@@ -225,7 +225,7 @@ update_boss:
   ld hl, boss_beam_timer          ; Firing: hold position until 30 frames elapse
   dec (hl)
   ret nz                          ; Keep firing beams (no vertical move while firing)
-  call .stop_boss_beam            ; Turn beams off & clear collision_map
+  call stop_boss_beam             ; Turn beams off & clear collision_map
   ld a, BOSS_BEAM_COOLDOWN        ; Wait 60 frames before firing again
   ld (boss_beam_timer), a
   ret
@@ -234,7 +234,7 @@ update_boss:
   ld hl, boss_beam_timer          ; Count down cooldown between beam shots
   dec (hl)
   jr nz, .update_boss_patrol      ; Still cooling down -> patrol vertically
-  call .start_boss_beam           ; Fire twin RED beams from top & bottom arms!
+  call start_boss_beam            ; Fire twin RED beams from top & bottom arms!
   ld a, BOSS_BEAM_DURATION        ; Hold beams active for 30 frames
   ld (boss_beam_timer), a
   jp boss_laser_fx                ; Trigger flaming boss beam SFX & return
@@ -246,7 +246,7 @@ update_boss:
   ret nz                          ; Wait until 30 frames elapse
   ld (hl), BOSS_PATROL_FRAMES     ; Reload 30-frame patrol timer
 
-  call .clear_boss_collision      ; Remove own tiles before probing candidate row
+  call clear_boss_collision       ; Remove own tiles before probing candidate row
 
   ld a, (boss_frame)              ; Toggle animation pose [frame 0] <-> [frame 1]
   xor 1
@@ -263,7 +263,7 @@ update_boss:
   jr c, .patrol_reverse_down      ; Safety clamp
   dec a                           ; Candidate row = boss_y - 1
   ld c, a                         ; Save candidate row in C
-  call .check_boss_row_clear      ; Any solid/lethal tile blocking candidate row?
+  call check_boss_row_clear       ; Any solid/lethal tile blocking candidate row?
   jr nz, .patrol_reverse_down     ; Blocked -> reverse downward
   ld a, c                         ; Clear -> accept new row
   ld (boss_y), a
@@ -281,7 +281,7 @@ update_boss:
   cp SCREEN_ROWS - stage1_boss_HEIGHT + 1 ; Would bottom exceed row 23?
   jr nc, .patrol_reverse_up       ; Yes -> hit bottom edge -> head up
   ld c, a                         ; Save candidate row in C
-  call .check_boss_row_clear      ; Test candidate row against collision_map
+  call check_boss_row_clear       ; Test candidate row against collision_map
   jr nz, .patrol_reverse_up       ; Hit floor tile -> stop and reverse upward
   ld a, c                         ; Clear -> accept new row
   ld (boss_y), a
@@ -292,7 +292,7 @@ update_boss:
   ld (boss_vy), a
 
 .patrol_commit:
-  call .stamp_boss_collision      ; Re-stamp boss at updated (boss_x, boss_y)
+  call stamp_boss_collision       ; Re-stamp boss at updated (boss_x, boss_y)
   ld a, 1
   ld (boss_dirty), a              ; Queue draw_boss on next VBlank
   ret
@@ -303,7 +303,7 @@ update_boss:
   dec (hl)
   ret nz                          ; Wait until 20 frames elapse
 
-  call .clear_boss_collision      ; Remove old visible columns from collision_map
+  call clear_boss_collision       ; Remove old visible columns from collision_map
   ld hl, boss_x                   ; Move 1 tile left
   dec (hl)
   ld a, (hl)
@@ -323,7 +323,7 @@ update_boss:
   ld (boss_beam_timer), a
 
 .enter_commit:
-  call .stamp_boss_collision      ; Stamp new visible columns into collision_map
+  call stamp_boss_collision       ; Stamp new visible columns into collision_map
   ld a, 1
   ld (boss_dirty), a              ; Queue draw_boss on next VBlank
   ret
@@ -348,14 +348,14 @@ boss_before_bank2_scroll:
   ld e, a
   ld a, (boss_beam_top_col)
   ld d, a
-  call .clear_beam_collision
+  call clear_beam_collision
   ld a, (boss_beam_bot_row)
   ld e, a
   ld a, (boss_beam_bot_col)
   ld d, a
-  call .clear_beam_collision
+  call clear_beam_collision
 .boss_pre_scroll_hull:
-  jp .clear_boss_collision        ; Remove boss hull cells & return
+  jp clear_boss_collision         ; Remove boss hull cells & return
 
 
 ; ==============================================================================
@@ -376,7 +376,7 @@ boss_after_bank2_scroll:
   ld a, (boss_y)
   ld c, a
 .boss_post_scroll_fit:
-  call .check_boss_row_clear      ; Any solid/lethal tile overlapping row C?
+  call check_boss_row_clear       ; Any solid/lethal tile overlapping row C?
   jr z, .boss_post_scroll_ok      ; Clear -> keep row C
   ld a, c
   cp BOSS_MIN_ROW                 ; Already at scoreboard ceiling?
@@ -388,14 +388,14 @@ boss_after_bank2_scroll:
 .boss_post_scroll_ok:
   ld a, c
   ld (boss_y), a
-  call .stamp_boss_collision      ; Re-stamp boss cells into collision_map
+  call stamp_boss_collision       ; Re-stamp boss cells into collision_map
   ld a, 1
   ld (boss_dirty), a              ; Redraw boss on top of scrolled Bank 2
 
   ld a, (boss_beam_active)        ; Re-scan active twin beams against new terrain
   or a
   ret z
-  jp .start_boss_beam             ; Re-fill beam collision & set boss_beam_dirty
+  jp start_boss_beam              ; Re-fill beam collision & set boss_beam_dirty
 
 
 ; ==============================================================================
@@ -437,20 +437,20 @@ draw_boss:
 .draw_boss_erase_trail:
   ld a, (boss_prev_x)
   ld d, a                         ; D = previous X column
-  call .vram_clear_boss_row       ; Erase 1 row (up to 8 tiles) to $00
+  call vram_clear_boss_row        ; Erase 1 row (up to 8 tiles) to $00
 
   ; --- 2. Stream All 8 Rows of Current Boss Frame (1 Address Latch/Row) ---
 .draw_boss_stream_new:
   ld a, (boss_frame)
   ld (boss_prev_frame), a         ; Save drawn frame
-  call .get_boss_frame_ptr        ; HL = current frame matrix
+  call get_boss_frame_ptr         ; HL = current frame matrix
   ld a, (boss_x)
   ld (boss_prev_x), a             ; Save drawn X
   ld d, a
   ld a, (boss_y)
   ld (boss_prev_y), a             ; Save drawn Y
   ld e, a
-  call .vram_stream_boss          ; Stream 8 rows (mapping $FF -> $00)
+  call vram_stream_boss           ; Stream 8 rows (mapping $FF -> $00)
   ei                              ; Re-enable interrupts
   ret
 
@@ -466,7 +466,7 @@ draw_boss:
 .draw_boss_erase_loop:
   push bc
   push de
-  call .vram_clear_boss_row
+  call vram_clear_boss_row
   pop de
   pop bc
   inc e                           ; Next row
@@ -496,21 +496,21 @@ draw_boss_color:
   jr z, .draw_boss_color_normal
 
   ld de, BOSS_CT_BANK0            ; Flash all 10 tiles white in Banks 0, 1, 2
-  call .upload_boss_flash_colors
+  call upload_boss_flash_colors
   ld de, BOSS_CT_BANK1
-  call .upload_boss_flash_colors
+  call upload_boss_flash_colors
   ld de, BOSS_CT_BANK2
-  call .upload_boss_flash_colors
+  call upload_boss_flash_colors
   ei
   ret
 
 .draw_boss_color_normal:
   ld de, BOSS_CT_BANK0            ; Restore normal palettes in Banks 0, 1, 2
-  call .upload_boss_normal_colors
+  call upload_boss_normal_colors
   ld de, BOSS_CT_BANK1
-  call .upload_boss_normal_colors
+  call upload_boss_normal_colors
   ld de, BOSS_CT_BANK2
-  call .upload_boss_normal_colors
+  call upload_boss_normal_colors
   ei
   ret
 
@@ -538,13 +538,13 @@ draw_boss_beam:
   ld e, a
   ld a, (boss_beam_top_col)       ; Leftmost column of top arm beam
   ld d, a
-  call .vram_fill_beam_row
+  call vram_fill_beam_row
 
   ld a, (boss_beam_bot_row)       ; Bottom arm beam row
   ld e, a
   ld a, (boss_beam_bot_col)       ; Leftmost column of bottom arm beam
   ld d, a
-  call .vram_fill_beam_row
+  call vram_fill_beam_row
   ei                              ; Re-enable interrupts
   ret
 
@@ -555,7 +555,7 @@ draw_boss_beam:
 
 ; Returns frame matrix pointer in HL for frame index A (0 = frame_0, 1 = frame_1).
 ; Destroys: HL (preserves A, BC, DE)
-.get_boss_frame_ptr:
+get_boss_frame_ptr:
   ld hl, stage1_boss_frame_0
   or a
   ret z
@@ -567,7 +567,7 @@ draw_boss_beam:
 ; Inputs:   D = X column (0..32), E = Y row (0..23)
 ; Outputs:  HL = (E * 32) + D ($0000..$02FF), A = visible columns (0..8)
 ; Destroys: A, HL (preserves BC, DE)
-.calc_boss_grid_pos:
+calc_boss_grid_pos:
   ld l, e                         ; HL = Y row
   ld h, 0
   add hl, hl                      ; * 2
@@ -591,8 +591,8 @@ draw_boss_beam:
 
 ; Clears one boss row (min(8, 32 - D) tiles) at screen tile (D=X, E=Y) to $00.
 ; Must run under DI. Destroys: A, B, DE, HL
-.vram_clear_boss_row:
-  call .calc_boss_grid_pos        ; HL = (Y*32)+X, A = visible cols (0..8)
+vram_clear_boss_row:
+  call calc_boss_grid_pos         ; HL = (Y*32)+X, A = visible cols (0..8)
   or a
   ret z
   ld b, a                         ; B = visible columns to clear
@@ -610,9 +610,9 @@ draw_boss_beam:
 ; Streams all 8 rows of boss frame HL at screen tile (D=X, E=Y), clipped to
 ; col < 32, using 1 VRAM address latch per row (mapping $FF -> $00).
 ; Must run under DI. Destroys: A, BC, DE, HL
-.vram_stream_boss:
+vram_stream_boss:
   push hl                         ; Save frame pointer
-  call .calc_boss_grid_pos        ; HL = (Y*32)+X, A = visible cols (0..8)
+  call calc_boss_grid_pos         ; HL = (Y*32)+X, A = visible cols (0..8)
   or a
   jr nz, .vram_stream_ok
   pop hl
@@ -665,19 +665,19 @@ draw_boss_beam:
 ; Inputs:   C = Candidate top tile row (0..16), boss_x, boss_frame
 ; Outputs:  Z = clear (can move), NZ = blocked (hit floor/solid tile)
 ; Destroys: A, B, DE, HL (preserves C)
-.check_boss_row_clear:
+check_boss_row_clear:
   push bc                         ; Preserve C = candidate row
   ld a, (boss_x)
   ld d, a                         ; D = boss_x
   ld e, c                         ; E = candidate row
-  call .calc_boss_grid_pos        ; HL = (E*32)+D, A = visible cols (1..8)
+  call calc_boss_grid_pos         ; HL = (E*32)+D, A = visible cols (1..8)
   ld c, a                         ; C = visible columns per row
   ld a, h
   add a, collision_map >> 8       ; HL = &collision_map[E][D]
   ld h, a
   ex de, hl                       ; DE = collision_map pointer
   ld a, (boss_frame)
-  call .get_boss_frame_ptr        ; HL = frame matrix pointer
+  call get_boss_frame_ptr         ; HL = frame matrix pointer
 
   ld a, stage1_boss_HEIGHT        ; 8 rows
 .check_row_loop:
@@ -729,12 +729,12 @@ draw_boss_beam:
 ; Mirrors all visible non-empty tiles of (boss_x, boss_y, boss_frame) into
 ; collision_map using each tile's collision flag from stage1_boss_tiles.
 ; Destroys: A, BC, DE, HL
-.stamp_boss_collision:
+stamp_boss_collision:
   ld a, (boss_x)
   ld d, a
   ld a, (boss_y)
   ld e, a
-  call .calc_boss_grid_pos        ; HL = (Y*32)+X, A = visible cols (1..8)
+  call calc_boss_grid_pos         ; HL = (Y*32)+X, A = visible cols (1..8)
   or a
   ret z
   ld c, a                         ; C = visible columns
@@ -743,7 +743,7 @@ draw_boss_beam:
   ld h, a
   ex de, hl                       ; DE = &collision_map[boss_y][boss_x]
   ld a, (boss_frame)
-  call .get_boss_frame_ptr        ; HL = frame matrix pointer
+  call get_boss_frame_ptr         ; HL = frame matrix pointer
 
   ld a, stage1_boss_HEIGHT        ; 8 rows
 .stamp_boss_row:
@@ -799,12 +799,12 @@ draw_boss_beam:
 ; Clears only the visible non-empty tiles of (boss_x, boss_y, boss_frame) from
 ; collision_map back to TILE_PASSABLE ($00), leaving floor/terrain intact.
 ; Destroys: A, BC, DE, HL
-.clear_boss_collision:
+clear_boss_collision:
   ld a, (boss_x)
   ld d, a
   ld a, (boss_y)
   ld e, a
-  call .calc_boss_grid_pos        ; HL = (Y*32)+X, A = visible cols (1..8)
+  call calc_boss_grid_pos         ; HL = (Y*32)+X, A = visible cols (1..8)
   or a
   ret z
   ld c, a                         ; C = visible columns
@@ -813,7 +813,7 @@ draw_boss_beam:
   ld h, a
   ex de, hl                       ; DE = &collision_map[boss_y][boss_x]
   ld a, (boss_frame)
-  call .get_boss_frame_ptr        ; HL = frame matrix pointer
+  call get_boss_frame_ptr         ; HL = frame matrix pointer
 
   ld a, stage1_boss_HEIGHT        ; 8 rows
 .clear_boss_row:
@@ -852,7 +852,7 @@ draw_boss_beam:
 
 ; Uploads all stage1_boss_TILE_COUNT (10) 8-byte patterns from stage1_boss_tiles
 ; into contiguous VRAM starting at DE (must be called under DI).
-.upload_boss_patterns:
+upload_boss_patterns:
   call set_vram_write_address     ; Latch PGT destination DE
   ld hl, stage1_boss_tiles        ; Descriptor table (6 bytes/entry)
   ld a, stage1_boss_TILE_COUNT    ; 10 tiles
@@ -877,7 +877,7 @@ draw_boss_beam:
 
 ; Uploads each tile's normal 8-byte color palette from stage1_boss_tiles into
 ; contiguous Color Table VRAM starting at DE (must be called under DI).
-.upload_boss_normal_colors:
+upload_boss_normal_colors:
   call set_vram_write_address     ; Latch CT destination DE
   ld hl, stage1_boss_tiles        ; Descriptor table (6 bytes/entry)
   ld a, stage1_boss_TILE_COUNT    ; 10 tiles
@@ -902,7 +902,7 @@ draw_boss_beam:
 
 ; Uploads stage1_boss_flash_color across all stage1_boss_TILE_COUNT (10) tiles
 ; into contiguous Color Table VRAM starting at DE (must be called under DI).
-.upload_boss_flash_colors:
+upload_boss_flash_colors:
   call set_vram_write_address     ; Latch CT destination DE
   ld de, stage1_boss_flash_color  ; 8-byte WHITE/BLACK flash palette
   ld a, stage1_boss_TILE_COUNT    ; 10 tiles
@@ -918,19 +918,19 @@ draw_boss_beam:
 
 ; Uploads boss_laser pattern (_boss_laser_pattern) and RED/BLACK color ($61)
 ; into tile slot BOSS_LASER_TILE ($8A) across Banks 0, 1, and 2 (under DI).
-.upload_boss_laser_tile:
+upload_boss_laser_tile:
   ld de, BOSS_LASER_PGT_BANK0     ; Bank 0 pattern
-  call .upload_one_laser_pat
+  call upload_one_laser_pat
   ld de, BOSS_LASER_PGT_BANK1     ; Bank 1 pattern
-  call .upload_one_laser_pat
+  call upload_one_laser_pat
   ld de, BOSS_LASER_PGT_BANK2     ; Bank 2 pattern
-  call .upload_one_laser_pat
+  call upload_one_laser_pat
   ld de, BOSS_LASER_CT_BANK0      ; Bank 0 color (RED on BLACK)
-  call .upload_one_laser_col
+  call upload_one_laser_col
   ld de, BOSS_LASER_CT_BANK1      ; Bank 1 color (RED on BLACK)
-  call .upload_one_laser_col
+  call upload_one_laser_col
   ld de, BOSS_LASER_CT_BANK2      ; Bank 2 color (RED on BLACK)
-.upload_one_laser_col:
+upload_one_laser_col:
   call set_vram_write_address
   ld a, BOSS_LASER_COLOR          ; RED foreground, BLACK background ($61)
   ld b, 8
@@ -939,7 +939,7 @@ draw_boss_beam:
   djnz .upload_laser_col_loop
   ret
 
-.upload_one_laser_pat:
+upload_one_laser_pat:
   call set_vram_write_address
   ld hl, _boss_laser_pattern
   ld c, VDP_DATA_PORT
@@ -950,7 +950,7 @@ draw_boss_beam:
 ; Activates both twin arm beams (rows boss_y+1 and boss_y+6), scanning left
 ; from boss_x-1 to col 0 in collision_map and marking passable cells TILE_LETHAL
 ; until hitting any solid/lethal terrain tile so floor/cannon stay untouched.
-.start_boss_beam:
+start_boss_beam:
   ld a, 1
   ld (boss_beam_active), a
   ld (boss_beam_dirty), a
@@ -958,19 +958,19 @@ draw_boss_beam:
   ld a, (boss_y)
   add a, BOSS_BEAM_TOP_OFF        ; Top arm row = boss_y + 1
   ld (boss_beam_top_row), a
-  call .fill_beam_collision       ; A = leftmost filled column (0..24)
+  call fill_beam_collision        ; A = leftmost filled column (0..24)
   ld (boss_beam_top_col), a
 
   ld a, (boss_y)
   add a, BOSS_BEAM_BOT_OFF        ; Bottom arm row = boss_y + 6
   ld (boss_beam_bot_row), a
-  call .fill_beam_collision       ; A = leftmost filled column (0..24)
+  call fill_beam_collision        ; A = leftmost filled column (0..24)
   ld (boss_beam_bot_col), a
   ret
 
 ; Deactivates both twin arm beams, clearing their TILE_LETHAL cells back to
 ; TILE_PASSABLE in collision_map and queuing VBlank VRAM erase.
-.stop_boss_beam:
+stop_boss_beam:
   xor a
   ld (boss_beam_active), a
   ld a, 1
@@ -980,18 +980,18 @@ draw_boss_beam:
   ld e, a
   ld a, (boss_beam_top_col)
   ld d, a
-  call .clear_beam_collision
+  call clear_beam_collision
 
   ld a, (boss_beam_bot_row)
   ld e, a
   ld a, (boss_beam_bot_col)
   ld d, a
-  jp .clear_beam_collision
+  jp clear_beam_collision
 
 ; Scans left in collision_map on screen row A starting at (boss_x - 1) down to
 ; col 0, setting each TILE_PASSABLE cell to TILE_LETHAL and stopping at the
 ; first solid/lethal obstacle. Returns leftmost filled column in A (0..boss_x).
-.fill_beam_collision:
+fill_beam_collision:
   ld e, a                         ; E = screen row
   ld a, (boss_x)
   ld d, a                         ; D = boss_x (first column to left is boss_x - 1)
@@ -1026,13 +1026,13 @@ draw_boss_beam:
   ret
 
 ; Clears collision_map on row E across columns [D .. boss_x - 1] back to $00.
-.clear_beam_collision:
+clear_beam_collision:
   ld a, (boss_x)
   sub d                           ; Count = boss_x - start_col
   ret z                           ; 0 tiles -> nothing to clear
   ret c
   ld b, a                         ; B = tile count to clear
-  call .calc_boss_grid_pos        ; HL = (E * 32) + D
+  call calc_boss_grid_pos         ; HL = (E * 32) + D
   ld a, h
   add a, collision_map >> 8
   ld h, a                         ; HL = &collision_map[E][D]
@@ -1045,13 +1045,13 @@ draw_boss_beam:
 
 ; Streams tile ID C ($8A or $00) to VRAM_PNT on row E across columns [D .. boss_x - 1].
 ; Must run under DI. Destroys: A, B, DE, HL (preserves C)
-.vram_fill_beam_row:
+vram_fill_beam_row:
   ld a, (boss_x)
   sub d                           ; Count = boss_x - start_col
   ret z                           ; 0 tiles -> nothing to write
   ret c
   ld b, a                         ; B = tile count (1..24)
-  call .calc_boss_grid_pos        ; HL = (E * 32) + D
+  call calc_boss_grid_pos         ; HL = (E * 32) + D
   ld a, h
   add a, VRAM_PNT >> 8
   ld h, a
