@@ -111,22 +111,8 @@ stage2:
 .stage2_player_dead:
   call update_player_death        ; Tick death countdown & swap explosion frame
   jp nz, .stage2_loop             ; Keep waiting until all 120 frames elapse
-
-  ld hl, player_lives             ; Remaining spare lives (REST 02 -> 01 -> 00)
-  ld a, (hl)                      ; Load current reserve lives count
-  or a                            ; Any spare lives left?
-  jr z, .stage2_game_over         ; 00 left -> Game Over screen -> Intro
-  sub 1                           ; Consume 1 reserve life (BCD-safe: 02 -> 01 -> 00)
-  daa                             ; Keep valid packed BCD
-  ld (hl), a                      ; Store updated REST count
-  ld a, STATE_STAGE2              ; Restart Stage 2 (shows "STAGE 2" card again)
-  ld (game_state), a              ; Store next state for main_loop
-  ret                             ; Return to main_loop -> dispatches stage2
-
-.stage2_game_over:
-  ld a, STATE_GAME_OVER           ; Transition to Game Over screen
-  ld (game_state), a              ; Store next state for main_loop
-  ret                             ; Return to main_loop -> dispatches game_over
+  ld a, STATE_STAGE2              ; Restart Stage 2 if spare lives remain
+  jp finish_player_death          ; Consume life (or Game Over) & return to main_loop
 
 
 ; "STAGE 2" title card text (ASCII = tile ID, zero-terminated)

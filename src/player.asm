@@ -128,6 +128,36 @@ update_player_death:
 
 
 ; ==============================================================================
+; Routine:      finish_player_death
+; Description:  Consumes one reserve life (BCD-safe) and sets game_state to the
+;               caller's stage-restart state in A, or transitions to
+;               STATE_GAME_OVER when player_lives is already 0. Tail-jump here
+;               once update_player_death returns Z so its RET returns directly
+;               to main_loop.
+; Inputs:       A = Stage state to restart if spare lives remain (STATE_STAGE*)
+; Outputs:      Updates player_lives (if > 0) and game_state
+; Destroys:     A, B, HL
+; ==============================================================================
+finish_player_death:
+  ld b, a                         ; Save stage-restart state (STATE_STAGE*)
+  ld hl, player_lives             ; Remaining spare lives (REST 02 -> 01 -> 00)
+  ld a, (hl)                      ; Load current reserve lives count
+  or a                            ; Any spare lives left?
+  jr z, .finish_death_game_over   ; 00 left -> Game Over screen -> Intro
+  sub 1                           ; Consume 1 reserve life (BCD-safe: 02 -> 01 -> 00)
+  daa                             ; Keep valid packed BCD
+  ld (hl), a                      ; Store updated REST count
+  ld a, b                         ; Restore stage-restart state
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return directly to main_loop
+
+.finish_death_game_over:
+  ld a, STATE_GAME_OVER           ; Transition to Game Over screen
+  ld (game_state), a              ; Store next state for main_loop
+  ret                             ; Return directly to main_loop
+
+
+; ==============================================================================
 ; Routine:      move_player
 ; Description:  Reads curr_keys/prev_keys (updated by poll_keypad), handles
 ;               SHIFT-triggered robot <-> spaceship transformations, and updates
