@@ -102,6 +102,19 @@ stage2:
 
 .stage2_update_entities:
   call update_fx                  ; Advance active PSG sound effect (non-blocking)
+
+  ; --- Boss Defeated: Hold Stage 2 Until boss_explosion_fx Fully Finishes ---
+  ld a, (stage2_boss_state)       ; Has Stage 2 boss been defeated?
+  cp STAGE2_BOSS_DEFEATED
+  jr nz, .stage2_run_entities     ; Still playing -> normal gameplay update
+
+  ld hl, (fx_ptr)                 ; Only leave Stage 2 once boss_explosion_fx ends
+  ld a, h
+  or l
+  jp nz, .stage2_loop             ; FX still playing -> keep advancing VBlank & FX
+  jp .stage2_won                  ; FX finished (fx_ptr == 0) -> transition to Won
+
+.stage2_run_entities:
   call update_scroll              ; Scroll Bank 2 left 1 tile / 30f in spaceship mode
   call update_meteor              ; Rotate & move Stage 2 meteors (X -= 1, per-meteor Y speed)
   call update_stage2_boss         ; Tick Stage 2 boss hit-flash countdown (if active)
@@ -110,10 +123,15 @@ stage2:
   ; Spawn static Stage 2 boss once horizontal scroll reaches the right edge
   ld a, (stage2_boss_state)       ; Already spawned or defeated?
   or a
-  jr nz, .stage2_check_alive      ; Yes -> skip spawn check
+  jr nz, .stage2_check_defeated   ; Yes -> check if laser just defeated boss
   ld a, (scroll_col)              ; Reached end of Stage 2 [scroll 2] (col 64)?
   cp stage2_screen_scroll2_max_col
   call nc, spawn_stage2_boss      ; Yes -> show Stage 2 boss at right side of screen
+  jr .stage2_check_alive
+
+.stage2_check_defeated:
+  cp STAGE2_BOSS_DEFEATED         ; Did a laser just defeat the boss on this frame?
+  jp z, .stage2_loop              ; Yes -> skip collisions/fire & wait for explosion FX
 
 .stage2_check_alive:
   ld a, (player_alive)            ; Is player still alive?
@@ -130,6 +148,11 @@ stage2:
   jr nz, .stage2_player_hit       ; Hit -> mark dead before allowing a new shot
   call fire_player_laser          ; Fire laser on Space (only while alive)
   jp .stage2_loop                 ; Continue Stage 2
+
+.stage2_won:
+  ld a, STATE_WON                 ; Declare game won -> transition to won.asm
+  ld (game_state), a              ; Store next state for main_loop dispatcher
+  ret                             ; Return to main_loop -> dispatches won
 
 .stage2_player_hit_meteor:
   call explode_meteor             ; Explode collided meteor A (20f + 20f)

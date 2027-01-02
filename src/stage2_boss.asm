@@ -7,16 +7,20 @@
 STAGE2_BOSS_INACTIVE:     equ 0        ; Not spawned yet
 STAGE2_BOSS_ACTIVE:       equ 1        ; Visible on screen and vulnerable on TILE_WEAK
 STAGE2_BOSS_DEFEATED:     equ 2        ; Defeated & erased (never respawns)
-STAGE2_BOSS_START_HP:     equ 10       ; Laser hits on TILE_WEAK to defeat Stage 2 boss
+STAGE2_BOSS_START_HP:     equ 50       ; 25 hits (blue) + 25 hits (enraged red) = 50 total
+STAGE2_BOSS_PHASE2_HP:    equ 25       ; At HP <= 25 (after 25 hits), shift blue -> red
 STAGE2_BOSS_SCORE_POINTS: equ $50      ; +50 points (packed BCD) awarded on boss defeat
 STAGE2_BOSS_BANK1_TILES:  equ 6        ; Row 15 (Bank 1) tiles: $80..$85
 STAGE2_BOSS_BANK2_TILES:  equ stage2_boss_TILE_COUNT - STAGE2_BOSS_BANK1_TILES ; Rows 16..22 ($86..$AF)
+STAGE2_BOSS_BANK2_HALF1:  equ 18       ; First VBlank restore chunk in Bank 2 ($86..$97; +6 Bank1 = 24 tiles)
+STAGE2_BOSS_BANK2_HALF2:  equ STAGE2_BOSS_BANK2_TILES - STAGE2_BOSS_BANK2_HALF1 ; Second chunk ($98..$AF; 24 tiles)
 
 STAGE2_BOSS_PGT_BANK1:    equ VRAM_PGT_BANK1 + stage2_boss_TILE_BASE * 8 ; Bank 1 PGT ($0C00)
 STAGE2_BOSS_PGT_BANK2:    equ VRAM_PGT_BANK2 + stage2_boss_TILE_BASE * 8 ; Bank 2 PGT ($1400)
 STAGE2_BOSS_CT_BANK1:     equ VRAM_CT_BANK1  + stage2_boss_TILE_BASE * 8 ; Bank 1 CT  ($2C00)
 STAGE2_BOSS_CT_BANK2:     equ VRAM_CT_BANK2  + stage2_boss_TILE_BASE * 8 ; Bank 2 CT  ($3400)
-STAGE2_BOSS_CT_BANK2_BODY: equ STAGE2_BOSS_CT_BANK2 + STAGE2_BOSS_BANK1_TILES * 8 ; Bank 2 CT for $86..$AF ($3430)
+STAGE2_BOSS_CT_BANK2_BODY:  equ STAGE2_BOSS_CT_BANK2 + STAGE2_BOSS_BANK1_TILES * 8 ; Bank 2 CT for $86..$AF ($3430)
+STAGE2_BOSS_CT_BANK2_HALF2: equ STAGE2_BOSS_CT_BANK2_BODY + STAGE2_BOSS_BANK2_HALF1 * 8 ; Bank 2 CT for $98..$AF ($34C0)
 STAGE2_BOSS_VRAM_TOP:     equ VRAM_PNT + stage2_boss_ANCHOR_Y * SCREEN_COLS + stage2_boss_ANCHOR_X
 STAGE2_BOSS_COL_TOP:      equ collision_map + stage2_boss_ANCHOR_Y * SCREEN_COLS + stage2_boss_ANCHOR_X
 
@@ -79,7 +83,7 @@ load_stage2_boss_tiles:
 spawn_stage2_boss:
   ld a, STAGE2_BOSS_ACTIVE        ; Mark Stage 2 boss active
   ld (stage2_boss_state), a
-  ld a, STAGE2_BOSS_START_HP      ; 10 laser hits on TILE_WEAK to defeat
+  ld a, STAGE2_BOSS_START_HP      ; 50 laser hits (25 blue + 25 enraged red) to defeat
   ld (stage2_boss_hp), a
   xor a
   ld (stage2_boss_flash_timer), a ; Start with normal colors
@@ -108,6 +112,9 @@ hit_stage2_boss:
   or a
   ret z
   ld a, (stage2_boss_flash_timer) ; Brief invulnerability while flashing white?
+  or a
+  ret nz
+  ld a, (stage2_boss_flash_dirty) ; Wait for 2-frame normal CT restore to finish
   or a
   ret nz
 
@@ -293,23 +300,30 @@ draw_stage2_boss:
 
 ; ==============================================================================
 ; Routine:      draw_stage2_boss_color
-; Description:  Updates Stage 2 boss Color Tables during VBlank (~3.2 ms max):
-;                 - Bank 1 CT ($2C00): row 15 tiles $80..$85 (6 tiles, 48B)
-;                 - Bank 2 CT ($3430): rows 16..22 tiles $86..$AF (42 tiles, 336B)
-;               Writes stage2_boss_flash_color while stage2_boss_flash_timer > 0
-;               or restores normal palettes once the flash ends.
-; Outputs:      Clears stage2_boss_flash_dirty; updates Bank 1 & 2 CT in VRAM
+; Description:  Updates Stage 2 boss Color Tables during VBlank (hardware-safe
+;               for MSX1 NTSC VBlank):
+;                 - Flashing (stage2_boss_flash_timer > 0): writes all 48 tiles
+;                   of stage2_boss_flash_color ($F1, WHITE on BLACK) in 1 VBlank
+;                   (~1.35 ms) via 8x-unrolled OUT to Bank 1 ($2C00) & Bank 2 ($3430).
+;                 - Restoring (stage2_boss_flash_timer == 0): splits the 48 normal
+;                   palettes across 2 VBlanks (~1.60 ms each):
+;                     dirty == 1: Bank 1 ($80..$85, 6 tiles) + Bank 2 ($86..$97, 18 tiles)
+;                     dirty == 2: Bank 2 ($98..$AF, remaining 24 tiles)
+; Outputs:      Updates/clears stage2_boss_flash_dirty; updates Bank 1 & 2 CT
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 draw_stage2_boss_color:
-  xor a
-  ld (stage2_boss_flash_dirty), a ; Clear dirty flag
+  ld a, (stage2_boss_flash_dirty) ; 1 = flash or restore half 1; 2 = restore half 2
+  cp 2
+  jr z, .s2b_color_restore_h2
 
   di                              ; Protect VDP address latches in VBlank
   ld a, (stage2_boss_flash_timer) ; Flashing (> 0) or restoring normal (0)?
   or a
-  jr z, .s2b_color_normal
+  jr z, .s2b_color_restore_h1
 
+  xor a
+  ld (stage2_boss_flash_dirty), a ; Flash completes in 1 VBlank (~1.35 ms)
   ld de, STAGE2_BOSS_CT_BANK1     ; Flash row 15 tiles ($80..$85) in Bank 1 CT
   ld b, STAGE2_BOSS_BANK1_TILES
   call upload_stage2_boss_flash_range
@@ -319,15 +333,28 @@ draw_stage2_boss_color:
   ei
   ret
 
-.s2b_color_normal:
-  ld de, STAGE2_BOSS_CT_BANK1     ; Restore row 15 palettes ($80..$85) in Bank 1 CT
+.s2b_color_restore_h1:
+  ld a, 2                         ; Schedule second half (24 tiles) on next VBlank
+  ld (stage2_boss_flash_dirty), a
+  ld de, STAGE2_BOSS_CT_BANK1     ; Restore row 15 palettes ($80..$85, 6 tiles)
   ld ix, stage2_boss_tiles
   ld b, STAGE2_BOSS_BANK1_TILES
-  call upload_stage2_boss_color_range
-  ld de, STAGE2_BOSS_CT_BANK2_BODY ; Restore rows 16..22 palettes ($86..$AF) in Bank 2 CT
+  call upload_stage2_boss_palette_range
+  ld de, STAGE2_BOSS_CT_BANK2_BODY ; Restore rows 16..18 palettes ($86..$97, 18 tiles)
   ld ix, stage2_boss_tiles + STAGE2_BOSS_BANK1_TILES * BOSS_TILE_DESC_SIZE
-  ld b, STAGE2_BOSS_BANK2_TILES
-  call upload_stage2_boss_color_range
+  ld b, STAGE2_BOSS_BANK2_HALF1
+  call upload_stage2_boss_palette_range
+  ei
+  ret
+
+.s2b_color_restore_h2:
+  xor a
+  ld (stage2_boss_flash_dirty), a ; Restore complete
+  di                              ; Protect VDP address latch in VBlank
+  ld de, STAGE2_BOSS_CT_BANK2_HALF2 ; Restore rows 19..22 palettes ($98..$AF, 24 tiles)
+  ld ix, stage2_boss_tiles + (STAGE2_BOSS_BANK1_TILES + STAGE2_BOSS_BANK2_HALF1) * BOSS_TILE_DESC_SIZE
+  ld b, STAGE2_BOSS_BANK2_HALF2
+  call upload_stage2_boss_palette_range
   ei
   ret
 
@@ -434,6 +461,16 @@ upload_stage2_boss_colors:
   ld b, stage2_boss_TILE_COUNT    ; 48 tiles
   jp upload_stage2_boss_color_range
 
+; Streams B x 8-byte color blocks starting at descriptor IX to VRAM address DE:
+; uploads normal blue palettes while stage2_boss_hp > STAGE2_BOSS_PHASE2_HP (25),
+; or remapped red palettes via stage2_boss_red_lut once stage2_boss_hp <= 25.
+; Call under DI. Destroys: A, BC, DE, HL, IX
+upload_stage2_boss_palette_range:
+  ld a, (stage2_boss_hp)
+  cp STAGE2_BOSS_PHASE2_HP + 1    ; HP <= 25 (25+ hits landed)?
+  jp c, upload_stage2_boss_enraged_range ; Yes -> enraged red palette
+  ; Fall through into normal blue color upload
+
 ; Streams B x 8-byte color blocks starting at descriptor IX to VRAM address DE.
 ; Call under DI. Destroys: A, BC, DE, HL, IX
 upload_stage2_boss_color_range:
@@ -451,18 +488,71 @@ upload_stage2_boss_color_range:
   jr nz, .s2b_cr_loop
   ret
 
-; Streams B copies of the 8-byte stage2_boss_flash_color palette to VRAM DE.
-; Call under DI. Destroys: A, BC, HL
+; Streams B x 8-byte color blocks starting at descriptor IX to VRAM address DE,
+; remapping each byte through stage2_boss_red_lut (256-byte page-aligned LUT:
+; MSX Dark Blue 4 -> MSX Dark Red 6, MSX Light Blue 5 / 7 -> MSX Red 8).
+; Unrolled 8 rows/tile (~2.20 ms for 24 tiles -> safe inside MSX1 NTSC VBlank).
+; Call under DI. Destroys: A, BC, DE, HL, IX
+upload_stage2_boss_enraged_range:
+  call set_vram_write_address     ; Latch VRAM destination DE (preserves BC, DE, HL, IX)
+  ld c, b                         ; C = remaining tiles (6, 18, or 24)
+.s2b_er_loop:
+  ld l, (ix + 4)                  ; Color pointer low byte
+  ld h, (ix + 5)                  ; Color pointer high byte
+  ld d, stage2_boss_red_lut >> 8  ; High byte of 256-byte aligned remap LUT
+  ld e, (hl)                      ; Row 0
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 1
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 2
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 3
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 4
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 5
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 6
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  inc hl
+  ld e, (hl)                      ; Row 7
+  ld a, (de)
+  out (VDP_DATA_PORT), a
+  ld de, BOSS_TILE_DESC_SIZE      ; +6 bytes to next tile descriptor
+  add ix, de
+  dec c
+  jr nz, .s2b_er_loop
+  ret
+
+; Writes B x 8 copies of stage2_boss_flash_color[0] ($F1 = WHITE on BLACK) to
+; VRAM DE using 8x-unrolled OUT (~101 T-states/tile -> ~1.35 ms for all 48 tiles).
+; Call under DI during VBlank only. Destroys: A, B
 upload_stage2_boss_flash_range:
   call set_vram_write_address     ; Latch VRAM destination DE (preserves BC, DE, HL)
-  ld a, b                         ; A = remaining tiles
-  ld c, VDP_DATA_PORT
+  ld a, (stage2_boss_flash_color) ; Uniform flash byte ($F1: WHITE fg, BLACK bg)
 .s2b_fr_loop:
-  ld hl, stage2_boss_flash_color  ; 8-byte flash palette (all white on black)
-  ld b, 8                         ; 8 color rows per tile
-  otir                            ; Stream 8 bytes to VDP
-  dec a
-  jr nz, .s2b_fr_loop
+  out (VDP_DATA_PORT), a          ; Row 0 (11 T-states: safe during TMS9918A VBlank)
+  out (VDP_DATA_PORT), a          ; Row 1
+  out (VDP_DATA_PORT), a          ; Row 2
+  out (VDP_DATA_PORT), a          ; Row 3
+  out (VDP_DATA_PORT), a          ; Row 4
+  out (VDP_DATA_PORT), a          ; Row 5
+  out (VDP_DATA_PORT), a          ; Row 6
+  out (VDP_DATA_PORT), a          ; Row 7
+  djnz .s2b_fr_loop
   ret
 
 ; Writes 8 bytes from (HL) to VDP_DATA_PORT. Preserves B and IX. Destroys: A, C, HL
@@ -473,3 +563,28 @@ write_8_vram_bytes:
   otir                            ; Stream 8 bytes to VDP
   pop bc                          ; Restore outer tile loop counter B
   ret
+
+
+; --- 256-Byte Page-Aligned Color Remap LUT for Stage 2 Boss Phase 2 (HP <= 25) ---
+; Remaps both nibbles of any SCREEN 2 color byte in 1 lookup:
+;   nibble 4 (DARK_BLUE / MSX Dark Blue)       -> 6 (RED / MSX Dark Red)
+;   nibble 5 (CYAN / MSX Light Blue) & 7       -> 8 (DARK_RED / MSX Red)
+;   all other colors                           -> unchanged
+  ds (($ + $FF) AND $FF00) - $, 0
+stage2_boss_red_lut:
+  defb $00,$01,$02,$03,$06,$08,$06,$08,$08,$09,$0A,$0B,$0C,$0D,$0E,$0F ; FG 0
+  defb $10,$11,$12,$13,$16,$18,$16,$18,$18,$19,$1A,$1B,$1C,$1D,$1E,$1F ; FG 1 (BLACK)
+  defb $20,$21,$22,$23,$26,$28,$26,$28,$28,$29,$2A,$2B,$2C,$2D,$2E,$2F ; FG 2
+  defb $30,$31,$32,$33,$36,$38,$36,$38,$38,$39,$3A,$3B,$3C,$3D,$3E,$3F ; FG 3
+  defb $60,$61,$62,$63,$66,$68,$66,$68,$68,$69,$6A,$6B,$6C,$6D,$6E,$6F ; FG 4 -> 6 (MSX Dark Red)
+  defb $80,$81,$82,$83,$86,$88,$86,$88,$88,$89,$8A,$8B,$8C,$8D,$8E,$8F ; FG 5 -> 8 (MSX Red)
+  defb $60,$61,$62,$63,$66,$68,$66,$68,$68,$69,$6A,$6B,$6C,$6D,$6E,$6F ; FG 6
+  defb $80,$81,$82,$83,$86,$88,$86,$88,$88,$89,$8A,$8B,$8C,$8D,$8E,$8F ; FG 7 -> 8 (MSX Red)
+  defb $80,$81,$82,$83,$86,$88,$86,$88,$88,$89,$8A,$8B,$8C,$8D,$8E,$8F ; FG 8
+  defb $90,$91,$92,$93,$96,$98,$96,$98,$98,$99,$9A,$9B,$9C,$9D,$9E,$9F ; FG 9
+  defb $A0,$A1,$A2,$A3,$A6,$A8,$A6,$A8,$A8,$A9,$AA,$AB,$AC,$AD,$AE,$AF ; FG A (YELLOW)
+  defb $B0,$B1,$B2,$B3,$B6,$B8,$B6,$B8,$B8,$B9,$BA,$BB,$BC,$BD,$BE,$BF ; FG B
+  defb $C0,$C1,$C2,$C3,$C6,$C8,$C6,$C8,$C8,$C9,$CA,$CB,$CC,$CD,$CE,$CF ; FG C
+  defb $D0,$D1,$D2,$D3,$D6,$D8,$D6,$D8,$D8,$D9,$DA,$DB,$DC,$DD,$DE,$DF ; FG D
+  defb $E0,$E1,$E2,$E3,$E6,$E8,$E6,$E8,$E8,$E9,$EA,$EB,$EC,$ED,$EE,$EF ; FG E (GRAY)
+  defb $F0,$F1,$F2,$F3,$F6,$F8,$F6,$F8,$F8,$F9,$FA,$FB,$FC,$FD,$FE,$FF ; FG F (WHITE)

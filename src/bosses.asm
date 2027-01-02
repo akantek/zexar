@@ -81,101 +81,101 @@ stage2_boss_FRAME_COUNT:  equ 1
 
   ; --- Tile Descriptor Table (48 tile(s), 6 bytes/entry) ---
 stage2_boss_tiles:
-  defb $80, $01 ; monster2_r0_c1 (solid)
+  defb $80, $03 ; monster2_r0_c1 (weak)
   defw _monster2_r0_c1_pattern, _boss_color_3
-  defb $81, $01 ; monster2_r0_c2 (solid)
+  defb $81, $03 ; monster2_r0_c2 (weak)
   defw _monster2_r0_c2_pattern, _boss_color_4
-  defb $82, $01 ; monster2_r0_c3 (solid)
+  defb $82, $03 ; monster2_r0_c3 (weak)
   defw _monster2_r0_c3_pattern, _boss_color_5
-  defb $83, $01 ; monster2_r0_c4 (solid)
+  defb $83, $03 ; monster2_r0_c4 (weak)
   defw _monster2_r0_c4_pattern, _boss_color_6
-  defb $84, $01 ; monster2_r0_c5 (solid)
+  defb $84, $03 ; monster2_r0_c5 (weak)
   defw _monster2_r0_c5_pattern, _boss_color_7
-  defb $85, $01 ; monster2_r0_c6 (solid)
+  defb $85, $03 ; monster2_r0_c6 (weak)
   defw _monster2_r0_c6_pattern, _boss_color_8
-  defb $86, $01 ; monster2_r1_c1 (solid)
+  defb $86, $03 ; monster2_r1_c1 (weak)
   defw _monster2_r1_c1_pattern, _boss_color_9
-  defb $87, $01 ; monster2_r1_c2 (solid)
+  defb $87, $03 ; monster2_r1_c2 (weak)
   defw _monster2_r1_c2_pattern, _boss_color_10
-  defb $88, $01 ; monster2_r1_c3 (solid)
+  defb $88, $03 ; monster2_r1_c3 (weak)
   defw _monster2_r1_c3_pattern, _boss_color_11
-  defb $89, $01 ; monster2_r1_c4 (solid)
+  defb $89, $03 ; monster2_r1_c4 (weak)
   defw _monster2_r1_c4_pattern, _boss_color_12
-  defb $8A, $01 ; monster2_r1_c5 (solid)
+  defb $8A, $03 ; monster2_r1_c5 (weak)
   defw _monster2_r1_c5_pattern, _boss_color_13
-  defb $8B, $01 ; monster2_r1_c6 (solid)
+  defb $8B, $03 ; monster2_r1_c6 (weak)
   defw _monster2_r1_c6_pattern, _boss_color_14
-  defb $8C, $01 ; monster2_r2_c1 (solid)
+  defb $8C, $03 ; monster2_r2_c1 (weak)
   defw _monster2_r2_c1_pattern, _boss_color_15
-  defb $8D, $01 ; monster2_r2_c2 (solid)
+  defb $8D, $03 ; monster2_r2_c2 (weak)
   defw _monster2_r2_c2_pattern, _boss_color_6
-  defb $8E, $01 ; monster2_r2_c3 (solid)
+  defb $8E, $03 ; monster2_r2_c3 (weak)
   defw _monster2_r2_c3_pattern, _boss_color_16
-  defb $8F, $01 ; monster2_r2_c4 (solid)
+  defb $8F, $03 ; monster2_r2_c4 (weak)
   defw _monster2_r2_c4_pattern, _boss_color_17
-  defb $90, $01 ; monster2_r2_c5 (solid)
+  defb $90, $03 ; monster2_r2_c5 (weak)
   defw _monster2_r2_c5_pattern, _boss_color_18
-  defb $91, $01 ; monster2_r2_c6 (solid)
+  defb $91, $03 ; monster2_r2_c6 (weak)
   defw _monster2_r2_c6_pattern, _boss_color_19
-  defb $92, $01 ; monster2_r3_c1 (solid)
+  defb $92, $03 ; monster2_r3_c1 (weak)
   defw _monster2_r3_c1_pattern, _boss_color_20
-  defb $93, $01 ; monster2_r3_c2 (solid)
+  defb $93, $03 ; monster2_r3_c2 (weak)
   defw _monster2_r3_c2_pattern, _boss_color_21
-  defb $94, $01 ; monster2_r3_c3 (solid)
+  defb $94, $03 ; monster2_r3_c3 (weak)
   defw _monster2_r3_c3_pattern, _boss_color_22
-  defb $95, $01 ; monster2_r3_c4 (solid)
+  defb $95, $03 ; monster2_r3_c4 (weak)
   defw _monster2_r3_c4_pattern, _boss_color_23
-  defb $96, $01 ; monster2_r3_c5 (solid)
+  defb $96, $03 ; monster2_r3_c5 (weak)
   defw _monster2_r3_c5_pattern, _boss_color_24
-  defb $97, $01 ; monster2_r3_c6 (solid)
+  defb $97, $03 ; monster2_r3_c6 (weak)
   defw _monster2_r3_c6_pattern, _boss_color_25
-  defb $98, $01 ; monster2_r4_c1 (solid)
+  defb $98, $03 ; monster2_r4_c1 (weak)
   defw _monster2_r4_c1_pattern, _boss_color_26
-  defb $99, $01 ; monster2_r4_c2 (solid)
+  defb $99, $03 ; monster2_r4_c2 (weak)
   defw _monster2_r4_c2_pattern, _boss_color_27
-  defb $9A, $01 ; monster2_r4_c3 (solid)
+  defb $9A, $03 ; monster2_r4_c3 (weak)
   defw _monster2_r4_c3_pattern, _boss_color_28
-  defb $9B, $01 ; monster2_r4_c4 (solid)
+  defb $9B, $03 ; monster2_r4_c4 (weak)
   defw _monster2_r4_c4_pattern, _boss_color_29
-  defb $9C, $01 ; monster2_r4_c5 (solid)
+  defb $9C, $03 ; monster2_r4_c5 (weak)
   defw _monster2_r4_c5_pattern, _boss_color_30
-  defb $9D, $01 ; monster2_r4_c6 (solid)
+  defb $9D, $03 ; monster2_r4_c6 (weak)
   defw _monster2_r4_c6_pattern, _boss_color_23
-  defb $9E, $01 ; monster2_r5_c1 (solid)
+  defb $9E, $03 ; monster2_r5_c1 (weak)
   defw _monster2_r5_c1_pattern, _boss_color_31
-  defb $9F, $01 ; monster2_r5_c2 (solid)
+  defb $9F, $03 ; monster2_r5_c2 (weak)
   defw _monster2_r5_c2_pattern, _boss_color_32
-  defb $A0, $01 ; monster2_r5_c3 (solid)
+  defb $A0, $03 ; monster2_r5_c3 (weak)
   defw _monster2_r5_c3_pattern, _boss_color_28
-  defb $A1, $01 ; monster2_r5_c4 (solid)
+  defb $A1, $03 ; monster2_r5_c4 (weak)
   defw _monster2_r5_c4_pattern, _boss_color_33
-  defb $A2, $01 ; monster2_r5_c5 (solid)
+  defb $A2, $03 ; monster2_r5_c5 (weak)
   defw _monster2_r5_c5_pattern, _boss_color_34
-  defb $A3, $01 ; monster2_r5_c6 (solid)
+  defb $A3, $03 ; monster2_r5_c6 (weak)
   defw _monster2_r5_c6_pattern, _boss_color_35
-  defb $A4, $01 ; monster2_r6_c1 (solid)
+  defb $A4, $03 ; monster2_r6_c1 (weak)
   defw _monster2_r6_c1_pattern, _boss_color_36
-  defb $A5, $01 ; monster2_r6_c2 (solid)
+  defb $A5, $03 ; monster2_r6_c2 (weak)
   defw _monster2_r6_c2_pattern, _boss_color_37
-  defb $A6, $01 ; monster2_r6_c3 (solid)
+  defb $A6, $03 ; monster2_r6_c3 (weak)
   defw _monster2_r6_c3_pattern, _boss_color_38
-  defb $A7, $01 ; monster2_r6_c4 (solid)
+  defb $A7, $03 ; monster2_r6_c4 (weak)
   defw _monster2_r6_c4_pattern, _boss_color_39
-  defb $A8, $01 ; monster2_r6_c5 (solid)
+  defb $A8, $03 ; monster2_r6_c5 (weak)
   defw _monster2_r6_c5_pattern, _boss_color_40
-  defb $A9, $01 ; monster2_r6_c6 (solid)
+  defb $A9, $03 ; monster2_r6_c6 (weak)
   defw _monster2_r6_c6_pattern, _boss_color_41
-  defb $AA, $01 ; monster2_r7_c1 (solid)
+  defb $AA, $03 ; monster2_r7_c1 (weak)
   defw _monster2_r7_c1_pattern, _boss_color_42
-  defb $AB, $01 ; monster2_r7_c2 (solid)
+  defb $AB, $03 ; monster2_r7_c2 (weak)
   defw _monster2_r7_c2_pattern, _boss_color_43
-  defb $AC, $01 ; monster2_r7_c3 (solid)
+  defb $AC, $03 ; monster2_r7_c3 (weak)
   defw _monster2_r7_c3_pattern, _boss_color_44
-  defb $AD, $01 ; monster2_r7_c4 (solid)
+  defb $AD, $03 ; monster2_r7_c4 (weak)
   defw _monster2_r7_c4_pattern, _boss_color_45
-  defb $AE, $01 ; monster2_r7_c5 (solid)
+  defb $AE, $03 ; monster2_r7_c5 (weak)
   defw _monster2_r7_c5_pattern, _boss_color_46
-  defb $AF, $01 ; monster2_r7_c6 (solid)
+  defb $AF, $03 ; monster2_r7_c6 (weak)
   defw _monster2_r7_c6_pattern, _boss_color_47
 
   ; --- Frame Table (1 frame(s), 8x8 tiles) ---

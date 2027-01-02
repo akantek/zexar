@@ -98,7 +98,7 @@ WHITE, BLACK
 
 [tiles]
 . = empty (passable)
-A = monster2_r0_c1 (solid):
+A = monster2_r0_c1 (weak):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
@@ -107,7 +107,7 @@ A = monster2_r0_c1 (solid):
   BLACK, BLACK
   BLACK, BLACK
   GRAY, BLACK
-B = monster2_r0_c2 (solid):
+B = monster2_r0_c2 (weak):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
@@ -116,7 +116,7 @@ B = monster2_r0_c2 (solid):
   BLACK, BLACK
   DARK_BLUE, BLACK
   GRAY, BLACK
-C = monster2_r0_c3 (solid):
+C = monster2_r0_c3 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -125,7 +125,7 @@ C = monster2_r0_c3 (solid):
   YELLOW, DARK_BLUE
   YELLOW, DARK_BLUE
   GRAY, DARK_BLUE
-D = monster2_r0_c4 (solid):
+D = monster2_r0_c4 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -134,7 +134,7 @@ D = monster2_r0_c4 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-E = monster2_r0_c5 (solid):
+E = monster2_r0_c5 (weak):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
@@ -143,7 +143,7 @@ E = monster2_r0_c5 (solid):
   GRAY, BLACK
   CYAN, BLACK
   GRAY, CYAN
-F = monster2_r0_c6 (solid):
+F = monster2_r0_c6 (weak):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
@@ -152,7 +152,7 @@ F = monster2_r0_c6 (solid):
   GRAY, BLACK
   CYAN, BLACK
   CYAN, BLACK
-G = monster2_r1_c1 (solid):
+G = monster2_r1_c1 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -161,7 +161,7 @@ G = monster2_r1_c1 (solid):
   CYAN, BLACK
   DARK_BLUE, BLACK
   BLACK, BLACK
-H = monster2_r1_c2 (solid):
+H = monster2_r1_c2 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -170,7 +170,7 @@ H = monster2_r1_c2 (solid):
   GRAY, DARK_BLUE
   CYAN, BLACK
   CYAN, BLACK
-I = monster2_r1_c3 (solid):
+I = monster2_r1_c3 (weak):
   CYAN, DARK_BLUE
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -179,7 +179,7 @@ I = monster2_r1_c3 (solid):
   GRAY, BLACK
   GRAY, BLACK
   GRAY, CYAN
-J = monster2_r1_c4 (solid):
+J = monster2_r1_c4 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -188,7 +188,7 @@ J = monster2_r1_c4 (solid):
   WHITE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-K = monster2_r1_c5 (solid):
+K = monster2_r1_c5 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -197,7 +197,7 @@ K = monster2_r1_c5 (solid):
   DARK_BLUE, BLACK
   BLACK, BLACK
   DARK_BLUE, BLACK
-L = monster2_r1_c6 (solid):
+L = monster2_r1_c6 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -206,7 +206,7 @@ L = monster2_r1_c6 (solid):
   CYAN, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
-M = monster2_r2_c1 (solid):
+M = monster2_r2_c1 (weak):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
@@ -215,7 +215,7 @@ M = monster2_r2_c1 (solid):
   DARK_BLUE, BLACK
   CYAN, BLACK
   GRAY, BLACK
-N = monster2_r2_c2 (solid):
+N = monster2_r2_c2 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -224,7 +224,7 @@ N = monster2_r2_c2 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-O = monster2_r2_c3 (solid):
+O = monster2_r2_c3 (weak):
   GRAY, CYAN
   GRAY, CYAN
   GRAY, CYAN
@@ -233,7 +233,7 @@ O = monster2_r2_c3 (solid):
   BLACK, BLACK
   CYAN, DARK_BLUE
   CYAN, BLACK
-P = monster2_r2_c4 (solid):
+P = monster2_r2_c4 (weak):
   DARK_BLUE, BLACK
   GRAY, DARK_BLUE
   CYAN, DARK_BLUE
@@ -242,7 +242,7 @@ P = monster2_r2_c4 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-Q = monster2_r2_c5 (solid):
+Q = monster2_r2_c5 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -251,7 +251,7 @@ Q = monster2_r2_c5 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
-R = monster2_r2_c6 (solid):
+R = monster2_r2_c6 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -260,7 +260,7 @@ R = monster2_r2_c6 (solid):
   CYAN, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
-S = monster2_r3_c1 (solid):
+S = monster2_r3_c1 (weak):
   WHITE, BLACK
   GRAY, BLACK
   GRAY, BLACK
@@ -269,7 +269,7 @@ S = monster2_r3_c1 (solid):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
-T = monster2_r3_c2 (solid):
+T = monster2_r3_c2 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -278,7 +278,7 @@ T = monster2_r3_c2 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-U = monster2_r3_c3 (solid):
+U = monster2_r3_c3 (weak):
   BLACK, BLACK
   DARK_BLUE, BLACK
   BLACK, BLACK
@@ -287,7 +287,7 @@ U = monster2_r3_c3 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-V = monster2_r3_c4 (solid):
+V = monster2_r3_c4 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -296,7 +296,7 @@ V = monster2_r3_c4 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-W = monster2_r3_c5 (solid):
+W = monster2_r3_c5 (weak):
   GRAY, BLACK
   GRAY, BLACK
   GRAY, BLACK
@@ -305,7 +305,7 @@ W = monster2_r3_c5 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-X = monster2_r3_c6 (solid):
+X = monster2_r3_c6 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -314,7 +314,7 @@ X = monster2_r3_c6 (solid):
   CYAN, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
-Y = monster2_r4_c1 (solid):
+Y = monster2_r4_c1 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -323,7 +323,7 @@ Y = monster2_r4_c1 (solid):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
-Z = monster2_r4_c2 (solid):
+Z = monster2_r4_c2 (weak):
   DARK_BLUE, BLACK
   GRAY, BLACK
   GRAY, BLACK
@@ -332,8 +332,8 @@ Z = monster2_r4_c2 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-a = monster2_r4_c3 (solid): DARK_BLUE, BLACK
-b = monster2_r4_c4 (solid):
+a = monster2_r4_c3 (weak): DARK_BLUE, BLACK
+b = monster2_r4_c4 (weak):
   DARK_BLUE, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
@@ -342,7 +342,7 @@ b = monster2_r4_c4 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-c = monster2_r4_c5 (solid):
+c = monster2_r4_c5 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -351,7 +351,7 @@ c = monster2_r4_c5 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-d = monster2_r4_c6 (solid):
+d = monster2_r4_c6 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -360,7 +360,7 @@ d = monster2_r4_c6 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-e = monster2_r5_c1 (solid):
+e = monster2_r5_c1 (weak):
   BLACK, BLACK
   BLACK, BLACK
   GRAY, BLACK
@@ -369,7 +369,7 @@ e = monster2_r5_c1 (solid):
   CYAN, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
-f = monster2_r5_c2 (solid):
+f = monster2_r5_c2 (weak):
   DARK_BLUE, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -378,8 +378,8 @@ f = monster2_r5_c2 (solid):
   GRAY, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-g = monster2_r5_c3 (solid): DARK_BLUE, BLACK
-h = monster2_r5_c4 (solid):
+g = monster2_r5_c3 (weak): DARK_BLUE, BLACK
+h = monster2_r5_c4 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -388,7 +388,7 @@ h = monster2_r5_c4 (solid):
   GRAY, BLACK
   CYAN, BLACK
   CYAN, BLACK
-i = monster2_r5_c5 (solid):
+i = monster2_r5_c5 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   BLACK, BLACK
@@ -397,7 +397,7 @@ i = monster2_r5_c5 (solid):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
-j = monster2_r5_c6 (solid):
+j = monster2_r5_c6 (weak):
   DARK_BLUE, BLACK
   CYAN, BLACK
   BLACK, BLACK
@@ -406,7 +406,7 @@ j = monster2_r5_c6 (solid):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
-k = monster2_r6_c1 (solid):
+k = monster2_r6_c1 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   BLACK, BLACK
@@ -415,7 +415,7 @@ k = monster2_r6_c1 (solid):
   BLACK, BLACK
   BLACK, BLACK
   BLACK, BLACK
-l = monster2_r6_c2 (solid):
+l = monster2_r6_c2 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   GRAY, DARK_BLUE
@@ -424,7 +424,7 @@ l = monster2_r6_c2 (solid):
   CYAN, BLACK
   CYAN, BLACK
   GRAY, DARK_BLUE
-m = monster2_r6_c3 (solid):
+m = monster2_r6_c3 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -433,7 +433,7 @@ m = monster2_r6_c3 (solid):
   DARK_BLUE, BLACK
   CYAN, BLACK
   CYAN, BLACK
-n = monster2_r6_c4 (solid):
+n = monster2_r6_c4 (weak):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -442,7 +442,7 @@ n = monster2_r6_c4 (solid):
   GRAY, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-o = monster2_r6_c5 (solid):
+o = monster2_r6_c5 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -451,7 +451,7 @@ o = monster2_r6_c5 (solid):
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
-p = monster2_r6_c6 (solid):
+p = monster2_r6_c6 (weak):
   BLACK, BLACK
   BLACK, BLACK
   CYAN, BLACK
@@ -460,7 +460,7 @@ p = monster2_r6_c6 (solid):
   DARK_BLUE, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
-q = monster2_r7_c1 (solid):
+q = monster2_r7_c1 (weak):
   BLACK, BLACK
   GRAY, BLACK
   DARK_BLUE, BLACK
@@ -469,7 +469,7 @@ q = monster2_r7_c1 (solid):
   CYAN, BLACK
   DARK_BLUE, BLACK
   BLACK, BLACK
-r = monster2_r7_c2 (solid):
+r = monster2_r7_c2 (weak):
   DARK_BLUE, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
@@ -478,7 +478,7 @@ r = monster2_r7_c2 (solid):
   GRAY, DARK_BLUE
   CYAN, BLACK
   BLACK, BLACK
-s = monster2_r7_c3 (solid):
+s = monster2_r7_c3 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   CYAN, BLACK
@@ -487,7 +487,7 @@ s = monster2_r7_c3 (solid):
   CYAN, BLACK
   BLACK, BLACK
   BLACK, BLACK
-t = monster2_r7_c4 (solid):
+t = monster2_r7_c4 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
@@ -496,7 +496,7 @@ t = monster2_r7_c4 (solid):
   CYAN, BLACK
   GRAY, BLACK
   DARK_BLUE, BLACK
-u = monster2_r7_c5 (solid):
+u = monster2_r7_c5 (weak):
   CYAN, BLACK
   CYAN, BLACK
   CYAN, BLACK
@@ -505,7 +505,7 @@ u = monster2_r7_c5 (solid):
   CYAN, BLACK
   CYAN, BLACK
   DARK_BLUE, BLACK
-v = monster2_r7_c6 (solid):
+v = monster2_r7_c6 (weak):
   CYAN, BLACK
   DARK_BLUE, BLACK
   DARK_BLUE, BLACK
