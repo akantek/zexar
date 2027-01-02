@@ -20,8 +20,10 @@ METEOR_SPEED_Y_SLOW:  equ 1                     ; Slow vertical speed (+1 px/fra
 METEOR_SPEED_Y_MED:   equ 2                     ; Medium vertical speed (+2 px/frame)
 METEOR_SPEED_Y_FAST:  equ 3                     ; Fast vertical speed (+3 px/frame)
 METEOR_SPEED_Y_SUPER: equ 4                     ; Very fast vertical speed (+4 px/frame)
-METEOR_HIT_W:         equ 13                    ; Meteor collision hitbox width (px)
-METEOR_HIT_H:         equ 13                    ; Meteor collision hitbox height (px)
+METEOR_HIT_X_OFF:     equ 1                     ; Hitbox left inset inside 16x16 sprite (art is centred)
+METEOR_HIT_Y_OFF:     equ 1                     ; Hitbox top inset inside 16x16 sprite (art is centred)
+METEOR_HIT_W:         equ 13                    ; Meteor collision hitbox width (px, covers X+1..X+13)
+METEOR_HIT_H:         equ 13                    ; Meteor collision hitbox height (px, covers Y+1..Y+13)
 METEOR_EXPLODE_PHASE: equ 20                    ; Frames per explosion sprite (20f frame 0 + 20f frame 1)
 METEOR_EXPLODE_TOTAL: equ METEOR_EXPLODE_PHASE * 2 ; 40 frames total explosion duration
 METEOR_STOP_SCROLL_COL: equ 32                  ; Stop respawning at Stage 2 midpoint (viewport centered on col 48)
@@ -453,6 +455,7 @@ check_player_meteor_collision:
   ld a, (ix + METEOR_OFF_Y)
   cp SCREEN_HEIGHT                ; Hidden off bottom (Y >= 192)?
   jr nc, .player_meteor_next      ; Yes -> skip
+  add a, METEOR_HIT_Y_OFF         ; A = my = hitbox top (Y + 1, max 192)
 
   ; Vertical Overlap Check: compare A (my) vs E (py)
   sub e                           ; A = my - py (C set if my < py, player below)
@@ -472,7 +475,9 @@ check_player_meteor_collision:
   or a                            ; Early Clock active ($80)?
   jr nz, .player_meteor_check_x_ec
 
-  ld a, (ix + METEOR_OFF_X)       ; Normal meteor X (mx)
+  ld a, (ix + METEOR_OFF_X)       ; Normal meteor sprite X
+  add a, METEOR_HIT_X_OFF         ; A = mx = hitbox left (X + 1)
+  jr c, .player_meteor_next       ; Hitbox starts past X = 255 -> no overlap
   sub d                           ; A = mx - px (C set if mx < px, player right)
   jr c, .player_meteor_right
   cp PLAYER_HIT_W                 ; mx >= px: overlap iff (mx - px) < PLAYER_HIT_W (16)
@@ -486,9 +491,9 @@ check_player_meteor_collision:
   jr .player_meteor_hit
 
 .player_meteor_check_x_ec:
-  ; Early Clock: meteor right edge = sat_x - 32 + METEOR_HIT_W = sat_x - 19
+  ; Early Clock: hitbox right edge = sat_x - 32 + X_OFF + W = sat_x - 18
   ld a, (ix + METEOR_OFF_X)
-  sub 32 - METEOR_HIT_W           ; A = visible right edge (> 0 iff no borrow & nonzero)
+  sub 32 - METEOR_HIT_X_OFF - METEOR_HIT_W ; A = visible right edge (> 0 iff no borrow & nonzero)
   jr c, .player_meteor_next       ; Fully left of X = 0 -> no overlap
   jr z, .player_meteor_next       ; Right edge at 0 -> no overlap
   cp d                            ; Overlap iff px (D) < right_edge (A) -> A > D
@@ -544,6 +549,7 @@ check_laser_meteor_collision:
   ld a, (ix + METEOR_OFF_Y)
   cp SCREEN_HEIGHT                ; Hidden off bottom (Y >= 192)?
   jr nc, .laser_meteor_next
+  add a, METEOR_HIT_Y_OFF         ; A = my = hitbox top (Y + 1, max 192)
 
   ; Vertical Overlap Check: compare A (my) vs E (ly)
   sub e                           ; A = my - ly (C set if my < ly, laser below)
@@ -563,7 +569,9 @@ check_laser_meteor_collision:
   or a                            ; Early Clock active ($80)?
   jr nz, .laser_meteor_check_x_ec
 
-  ld a, (ix + METEOR_OFF_X)       ; Normal meteor X (mx)
+  ld a, (ix + METEOR_OFF_X)       ; Normal meteor sprite X
+  add a, METEOR_HIT_X_OFF         ; A = mx = hitbox left (X + 1)
+  jr c, .laser_meteor_next        ; Hitbox starts past X = 255 -> no overlap
   sub d                           ; A = mx - lx (C set if mx < lx, laser right)
   jr c, .laser_meteor_right
   cp LASER_HIT_W                  ; mx >= lx: overlap iff (mx - lx) < 5
@@ -577,9 +585,9 @@ check_laser_meteor_collision:
   jr .laser_meteor_hit
 
 .laser_meteor_check_x_ec:
-  ; Early Clock: meteor visible right edge = sat_x - 32 + METEOR_HIT_W = sat_x - 19
+  ; Early Clock: hitbox right edge = sat_x - 32 + X_OFF + W = sat_x - 18
   ld a, (ix + METEOR_OFF_X)
-  sub 32 - METEOR_HIT_W           ; Visible right edge (> 0 iff no borrow & nonzero)
+  sub 32 - METEOR_HIT_X_OFF - METEOR_HIT_W ; Visible right edge (> 0 iff no borrow & nonzero)
   jr c, .laser_meteor_next
   jr z, .laser_meteor_next
   cp d                            ; Overlap iff lx (D) < right_edge (A) -> A > D
