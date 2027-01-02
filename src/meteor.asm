@@ -79,25 +79,57 @@ reset_meteor_state:
 ; ==============================================================================
 ; Routine:      update_meteor
 ; Description:  1) Advances the shared 8-frame (45-deg) meteor rotation timer
-;                  and sets meteor_dirty = 1 when a new VRAM_SPT upload is due.
-;               2) For each meteor:
-;                  - If exploding: counts down 40 frames (20f frame 0, then 20f
-;                    frame 1) at the impact position, then respawns at the top.
-;                  - If falling: moves diagonally down-left (X -= 1,
-;                    Y += speed_y), triggers the 2-frame explosion on hitting a
-;                    TILE_SOLID tile, handles MSX1 Early Clock down to X = -31,
-;                    hides off bottom once Y >= 192 (avoiding $D0), and respawns
-;                    at (start_x, METEOR_START_Y) once Y >= 192 + 31.
+;                  via .tick_meteor_rotation.
+;               2) Updates all METEOR_COUNT meteors in meteor_table, dispatching
+;                  each to .update_meteor_exploding or .update_meteor_falling.
 ; Inputs:       enemy_anim_timer, meteor_frame, meteor_table
 ; Outputs:      Updates meteor_frame, meteor_dirty, meteor_table, and
-;               Sprites 6..9 in shadow_sat
+;               Sprites 6..15 in shadow_sat
 ; Destroys:     A, BC, DE, HL, IX
 ; ==============================================================================
 update_meteor:
-  ; --- 1. Advance 8-Frame Rotation Timer ---
+  call .tick_meteor_rotation      ; Advance shared 8-frame 45-deg spin timer
+
+  ld ix, meteor_table             ; IX = &meteor_table[0] (+4 bytes per meteor)
+  ld hl, METEOR_SAT_BASE          ; HL = &sprite6_y (+8 bytes per 2-layer meteor)
+  ld de, meteor_cfg_table         ; DE = &meteor_cfg_table[0] (start_x, speed_y)
+  ld b, METEOR_COUNT              ; Loop over all active meteors
+
+.update_meteor_loop:
+  ld a, (de)                      ; Load this meteor's start X
+  ld c, a                         ; Save start X in C for respawn
+  inc de                          ; DE -> this meteor's speed_y
+
+  ld a, (ix + METEOR_OFF_EXPLODE) ; 0=falling, 1..40/$81..$A8=exploding, $FF=dead
+  or a
+  jr z, .update_meteor_do_fall
+  call .update_meteor_exploding   ; Tick explosion, die, or respawn (HL += 8)
+  jr .update_meteor_next
+
+.update_meteor_do_fall:
+  call .update_meteor_falling     ; Step Y/X, test solid hit, sync SAT (HL += 8)
+
+.update_meteor_next:
+  inc de                          ; Advance past speed_y to next meteor's start X
+  inc ix                          ; Advance IX by METEOR_ENTRY_SIZE (4 bytes)
+  inc ix
+  inc ix
+  inc ix
+  djnz .update_meteor_loop        ; Repeat for remaining meteors
+  ret                             ; Return to caller
+
+
+; ==============================================================================
+; Internal Helper: .tick_meteor_rotation
+; Description:  Counts down enemy_anim_timer; when it hits 0, reloads
+;               METEOR_ANIM_DELAY, advances meteor_frame (0..7), and sets
+;               meteor_dirty = 1 for VBlank pattern streaming.
+; Destroys:     A, HL
+; ==============================================================================
+.tick_meteor_rotation:
   ld hl, enemy_anim_timer         ; Countdown until next 45-deg step
   dec (hl)                        ; Tick 1 VBlank
-  jr nz, .update_meteor_move      ; Not time to rotate yet -> still update meteors
+  ret nz                          ; Not time to rotate yet -> fast exit
   ld (hl), METEOR_ANIM_DELAY      ; Reload step delay
 
   ld a, (meteor_frame)            ; Advance rotation index 0..7
@@ -106,25 +138,22 @@ update_meteor:
   ld (meteor_frame), a
   ld a, 1                         ; Request 64-byte VRAM_SPT upload in VBlank
   ld (meteor_dirty), a
+  ret
 
-  ; --- 2. Update All Meteors (Explode / Fall / Solid-Tile Check / Respawn) ---
-.update_meteor_move:
-  ld ix, meteor_table             ; IX = &meteor_table[0]
-  ld hl, METEOR_SAT_BASE          ; HL = &sprite6_y (8 bytes per 2-layer meteor)
-  ld de, meteor_cfg_table         ; DE = &meteor_cfg_table[0] (start_x, speed_y)
-  ld b, METEOR_COUNT              ; Loop over all meteors
 
-.update_meteor_loop:
-  ld a, (de)                      ; Load this meteor's start X (200 / 150)
-  ld c, a                         ; Save start X in C
-  inc de                          ; DE -> this meteor's speed_y
-
-  ; Check if this meteor is dead ($FF) or currently exploding (1..40 or $81..$A8)
-  ld a, (ix + METEOR_OFF_EXPLODE)
-  or a
-  jr z, .meteor_falling           ; 0 -> normal diagonal fall
+; ==============================================================================
+; Internal Helper: .update_meteor_exploding
+; Description:  Handles dead ($FF) and exploding (1..40 or $81..$A8) meteors:
+;               ticks the 40-frame countdown, switches to explosion frame 1 at
+;               20 frames left, and either hides permanently (laser kill or past
+;               Stage 2 midpoint) or respawns at (C, METEOR_START_Y).
+; Inputs:       A = (ix + METEOR_OFF_EXPLODE) (!= 0), C = start_x,
+;               IX = meteor entry, HL = SAT Layer 0 Y, DE = &speed_y (preserved)
+; Outputs:      Advances HL by +8; preserves B, DE, IX
+; ==============================================================================
+.update_meteor_exploding:
   cp METEOR_STATE_DEAD            ; Permanently destroyed ($FF)?
-  jr z, .meteor_skip_sat          ; Yes -> stay hidden off-screen forever
+  jp z, .advance_meteor_sat       ; Yes -> stay hidden off-screen forever
 
   dec a                           ; Tick countdown while keeping bit 7 (permanent flag)
   ld (ix + METEOR_OFF_EXPLODE), a
@@ -132,7 +161,7 @@ update_meteor:
   jr z, .meteor_explode_done      ; Finished all 40 frames -> respawn or die permanently
 
   cp METEOR_EXPLODE_PHASE         ; Reached 20 frames left -> switch to frame 1?
-  jr nz, .meteor_skip_sat         ; Still in same phase -> keep SAT untouched
+  jp nz, .advance_meteor_sat      ; Still in same phase -> keep SAT untouched
 
   ; Switch SAT patterns from explosion frame 0 to explosion frame 1
   inc hl                          ; -> Layer 0 X
@@ -145,7 +174,7 @@ update_meteor:
   ld (hl), SPRITE_METEOR_EXPLOSION_1_YELLOW
   inc hl                          ; -> Layer 1 Color
   inc hl                          ; -> Next meteor's Layer 0 Y (+8 bytes total)
-  jp .meteor_next
+  ret
 
 .meteor_explode_done:
   bit METEOR_EXPLODE_PERM_BIT, (ix + METEOR_OFF_EXPLODE) ; Killed by player laser?
@@ -156,22 +185,29 @@ update_meteor:
 
 .meteor_die:
   ld (ix + METEOR_OFF_EXPLODE), METEOR_STATE_DEAD ; Mark permanently destroyed
-  jp .meteor_sat_hide             ; Hide both SAT layers off-screen (192)
+  jp .hide_meteor_sat             ; Hide both SAT layers off-screen (192)
 
-.meteor_skip_sat:
-  inc hl                          ; Advance HL by 8 bytes without modifying SAT
-  inc hl
-  inc hl
-  inc hl
-  inc hl
-  inc hl
-  inc hl
-  inc hl
-  jp .meteor_next
+.meteor_respawn:
+  ld (ix + METEOR_OFF_X), c       ; Respawn at this meteor's start X
+  xor a                           ; Clear Early Clock / hidden state & explode timer
+  ld (ix + METEOR_OFF_EC), a
+  ld (ix + METEOR_OFF_EXPLODE), a
+  ld (ix + METEOR_OFF_Y), METEOR_START_Y ; Respawn at Y = 16
+  jr .draw_meteor_normal_sat      ; Sync SAT with normal meteor patterns
 
-.meteor_falling:
-  ; Advance Y by per-meteor speed_y; at Y >= 223 respawn if before midpoint, else die
-  ld a, (de)                      ; A = speed_y (2 for meteor 0, 3 for meteor 1)
+
+; ==============================================================================
+; Internal Helper: .update_meteor_falling
+; Description:  Advances a falling meteor by (-1, +speed_y), checks solid-tile
+;               collision (starting a respawnable 40-frame explosion on hit),
+;               handles Early Clock / bottom hiding, and respawns (or dies past
+;               Stage 2 midpoint) once Y >= METEOR_RESPAWN_Y.
+; Inputs:       C = start_x, IX = meteor entry, HL = SAT Layer 0 Y,
+;               DE = &speed_y (preserved)
+; Outputs:      Advances HL by +8; preserves B, DE, IX
+; ==============================================================================
+.update_meteor_falling:
+  ld a, (de)                      ; A = per-meteor speed_y (+1..+4)
   add a, (ix + METEOR_OFF_Y)      ; Y += speed_y
   cp METEOR_RESPAWN_Y             ; Reached HEIGHT + 31 (223)?
   jr c, .meteor_y_ok              ; Still < 223 -> keep falling
@@ -179,91 +215,101 @@ update_meteor:
   ld a, (scroll_col)              ; Still before Stage 2 midpoint?
   cp METEOR_STOP_SCROLL_COL
   jr nc, .meteor_die              ; Past midpoint -> hide permanently instead of respawning
-
-.meteor_respawn:
-  ld (ix + METEOR_OFF_X), c       ; Respawn at this meteor's start X (200 / 150)
-  xor a                           ; Clear Early Clock / hidden state & explode timer
-  ld (ix + METEOR_OFF_EC), a
-  ld (ix + METEOR_OFF_EXPLODE), a
-  ld (ix + METEOR_OFF_Y), METEOR_START_Y ; Respawn at Y = 16
-  jr .meteor_write_sat
+  jr .meteor_respawn              ; Respawn at (start_x, METEOR_START_Y)
 
 .meteor_y_ok:
   ld (ix + METEOR_OFF_Y), a       ; Store updated logical Y
-
-  ; Advance X by -1 (with MSX1 Early Clock down to -31)
-  ld a, (ix + METEOR_OFF_EC)      ; 0 = normal, $80 = Early Clock, 1 = hidden
-  cp METEOR_EC_HIDDEN             ; Already reached -31?
-  jr z, .meteor_write_sat         ; Stay hidden until Y reaches HEIGHT + 31
-
-  or a                            ; Early Clock already active ($80)?
-  jr nz, .meteor_step_x_ec        ; Yes -> step inside -1..-31 range
-
-  ld a, (ix + METEOR_OFF_X)       ; Normal X (0..255)
-  or a                            ; At X = 0?
-  jr z, .meteor_enter_ec          ; Crossing 0 -> -1: enable Early Clock
-  sub METEOR_SPEED_X              ; X -= 1
-  ld (ix + METEOR_OFF_X), a
+  call .step_meteor_x             ; Step X -= 1 (with Early Clock down to -31)
 
   ; Onscreen normal X: check if meteor hit a TILE_SOLID tile
+  ld a, (ix + METEOR_OFF_EC)
+  or a                            ; Early Clock or hidden?
+  jr nz, .draw_meteor_normal_sat  ; Skip tile collision when off left edge
   ld a, (ix + METEOR_OFF_Y)
   cp SCREEN_HEIGHT                ; Still inside visible screen?
-  jr nc, .meteor_write_sat        ; Off bottom -> no tile collision check
+  jr nc, .draw_meteor_normal_sat  ; Off bottom -> hide without tile check
 
   push hl                         ; Preserve SAT pointer
   push de                         ; Preserve meteor_cfg_table pointer
   call .check_meteor_solid_hit    ; NZ = hit TILE_SOLID
   pop de
   pop hl
-  jr z, .meteor_write_sat         ; No solid tile hit -> draw normal meteor
+  jr z, .draw_meteor_normal_sat   ; No solid hit -> draw normal falling meteor
 
-  ; --- Solid Tile Hit: Start 40-Frame 2-Phase Explosion at Impact (X, Y) ---
-  ld (ix + METEOR_OFF_EXPLODE), METEOR_EXPLODE_TOTAL ; 20f frame 0 + 20f frame 1
+  ; Solid Tile Hit: start respawnable 40-frame explosion at impact (X, Y)
+  ld (ix + METEOR_OFF_EXPLODE), METEOR_EXPLODE_TOTAL
+  push de                         ; Preserve meteor_cfg_table pointer
+  ld d, SPRITE_METEOR_EXPLOSION_0_DARK_RED
+  ld e, SPRITE_METEOR_EXPLOSION_0_YELLOW
+  call .write_meteor_sat          ; Write impact SAT with explosion frame 0 (HL += 8)
+  pop de
+  ret
+
+.draw_meteor_normal_sat:
+  ld a, (ix + METEOR_OFF_EC)
+  cp METEOR_EC_HIDDEN             ; Hidden past X = -31?
+  jr z, .hide_meteor_sat
   ld a, (ix + METEOR_OFF_Y)
-  sub SPRITE_Y_BIAS               ; A = SAT Y (Y - 1)
-  ld c, a                         ; Save SAT Y in C
-  ld (hl), c                      ; Layer 0 Y
-  inc hl
-  ld a, (ix + METEOR_OFF_X)
-  ld (hl), a                      ; Layer 0 X
-  inc hl
-  ld (hl), SPRITE_METEOR_EXPLOSION_0_DARK_RED ; Layer 0: explosion frame 0
-  inc hl
-  ld (hl), DARK_RED               ; Layer 0 Color (EC off)
-  inc hl
-  ld (hl), c                      ; Layer 1 Y
-  inc hl
-  ld a, (ix + METEOR_OFF_X)
-  ld (hl), a                      ; Layer 1 X
-  inc hl
-  ld (hl), SPRITE_METEOR_EXPLOSION_0_YELLOW   ; Layer 1: explosion frame 0
-  inc hl
-  ld (hl), YELLOW                 ; Layer 1 Color (EC off)
-  inc hl                          ; -> Next meteor's Layer 0 Y (+8 bytes total)
-  jp .meteor_next
+  cp SCREEN_HEIGHT                ; Off bottom of screen (Y >= 192)?
+  jr nc, .hide_meteor_sat
 
-.meteor_enter_ec:
+  push de                         ; Preserve meteor_cfg_table pointer
+  ld d, SPRITE_METEOR_ROT0_DARK_RED
+  ld e, SPRITE_METEOR_ROT0_RED
+  call .write_meteor_sat          ; Write visible meteor SAT (HL += 8)
+  pop de
+  ret
+
+
+; ==============================================================================
+; Internal Helper: .step_meteor_x
+; Description:  Steps meteor X left by METEOR_SPEED_X (1 px/frame), enabling
+;               MSX1 Early Clock ($80) when crossing X = 0 -> -1 and setting
+;               METEOR_EC_HIDDEN once X reaches -31 (SAT X <= 1).
+; Inputs:       IX = meteor entry
+; Destroys:     A (preserves BC, DE, HL, IX)
+; ==============================================================================
+.step_meteor_x:
+  ld a, (ix + METEOR_OFF_EC)      ; 0 = normal, $80 = Early Clock, 1 = hidden
+  cp METEOR_EC_HIDDEN             ; Already reached -31?
+  ret z                           ; Stay hidden until Y reaches HEIGHT + 31
+
+  or a                            ; Early Clock already active ($80)?
+  jr nz, .step_meteor_x_ec
+
+  ld a, (ix + METEOR_OFF_X)       ; Normal X (0..255)
+  or a                            ; At X = 0?
+  jr z, .step_meteor_enter_ec     ; Crossing 0 -> -1: enable Early Clock
+  sub METEOR_SPEED_X              ; X -= 1
+  ld (ix + METEOR_OFF_X), a
+  ret
+
+.step_meteor_enter_ec:
   ld (ix + METEOR_OFF_EC), SPRITE_EC_MASK ; Early Clock ON ($80)
   ld (ix + METEOR_OFF_X), 31      ; SAT X = 31 -> screen X = 31 - 32 = -1
-  jr .meteor_write_sat
+  ret
 
-.meteor_step_x_ec:
+.step_meteor_x_ec:
   ld a, (ix + METEOR_OFF_X)
   sub METEOR_SPEED_X              ; Step left inside Early Clock
   ld (ix + METEOR_OFF_X), a
   cp 2                            ; Reached SAT X <= 1 (screen X <= -31)?
-  jr nc, .meteor_write_sat        ; Still >= -30 -> keep sliding off left edge
+  ret nc                          ; Still >= -30 -> keep sliding off left edge
   ld (ix + METEOR_OFF_EC), METEOR_EC_HIDDEN ; Achieved -31 -> hide meteor
+  ret
 
-.meteor_write_sat:
-  ld a, (ix + METEOR_OFF_EC)
-  cp METEOR_EC_HIDDEN             ; Hidden past X = -31?
-  jr z, .meteor_sat_hide
+
+; ==============================================================================
+; Internal Helpers: .write_meteor_sat / .hide_meteor_sat / .advance_meteor_sat
+; Description:  SAT update helpers for one 2-layer meteor entry (8 bytes).
+;               Each returns with HL advanced by +METEOR_SAT_STRIDE (8) and
+;               preserves B and IX.
+;   .write_meteor_sat:   Writes (Y-1, X, D, EC|DARK_RED) and (Y-1, X, E, EC|YELLOW)
+;   .hide_meteor_sat:    Writes SPRITE_OFFSCREEN_Y (192) to both layers (preserves DE)
+;   .advance_meteor_sat: Skips 8 bytes without modifying SAT (preserves DE)
+; ==============================================================================
+.write_meteor_sat:
   ld a, (ix + METEOR_OFF_Y)
-  cp SCREEN_HEIGHT                ; Off bottom of screen (Y >= 192)?
-  jr nc, .meteor_sat_hide
-
-  ; Visible: write Y-1, X, meteor patterns, and Color|EC to both layers
   sub SPRITE_Y_BIAS               ; A = SAT Y (Y - 1)
   ld c, a                         ; Save SAT Y in C
   ld (hl), c                      ; Layer 0 Y
@@ -271,7 +317,7 @@ update_meteor:
   ld a, (ix + METEOR_OFF_X)
   ld (hl), a                      ; Layer 0 X
   inc hl
-  ld (hl), SPRITE_METEOR_ROT0_DARK_RED ; Layer 0: streamed meteor pattern
+  ld (hl), d                      ; Layer 0 Pattern
   inc hl
   ld a, (ix + METEOR_OFF_EC)      ; 0 or $80 (Early Clock bit)
   or DARK_RED                     ; Layer 0 Color | EC
@@ -282,35 +328,30 @@ update_meteor:
   ld a, (ix + METEOR_OFF_X)
   ld (hl), a                      ; Layer 1 X
   inc hl
-  ld (hl), SPRITE_METEOR_ROT0_RED ; Layer 1: streamed meteor pattern
+  ld (hl), e                      ; Layer 1 Pattern
   inc hl
   ld a, (ix + METEOR_OFF_EC)      ; 0 or $80 (Early Clock bit)
   or YELLOW                       ; Layer 1 Color | EC
   ld (hl), a
   inc hl                          ; -> Next meteor's Layer 0 Y (+8 bytes total)
-  jr .meteor_next
+  ret
 
-.meteor_sat_hide:
+.hide_meteor_sat:
+  push de                         ; Preserve caller's DE
   ld (hl), SPRITE_OFFSCREEN_Y     ; Hide Layer 0 safely off-screen (192, never $D0)
-  inc hl
-  inc hl
-  inc hl
-  inc hl                          ; -> Layer 1 Y
+  ld de, SAT_ENTRY_SIZE           ; +4 -> Layer 1 Y
+  add hl, de
   ld (hl), SPRITE_OFFSCREEN_Y     ; Hide Layer 1 safely off-screen
-  inc hl
-  inc hl
-  inc hl
-  inc hl                          ; -> Next meteor's Layer 0 Y (+8 bytes total)
+  add hl, de                      ; +4 -> Next meteor's Layer 0 Y (+8 bytes total)
+  pop de                          ; Restore caller's DE
+  ret
 
-.meteor_next:
-  inc de                          ; Advance DE past speed_y to next meteor's start X
-  inc ix                          ; Advance IX by 4 bytes (meteor_table stride)
-  inc ix
-  inc ix
-  inc ix
-  dec b
-  jp nz, .update_meteor_loop      ; Repeat for remaining meteors
-  ret                             ; Return to caller
+.advance_meteor_sat:
+  push de                         ; Preserve caller's DE
+  ld de, METEOR_SAT_STRIDE        ; +8 bytes -> next meteor's Layer 0 Y
+  add hl, de
+  pop de                          ; Restore caller's DE
+  ret
 
 
 ; ==============================================================================
